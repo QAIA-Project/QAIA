@@ -1,0 +1,8 @@
+{
+  "name": "qaia-skill-evals-toolchain",
+  "private": true,
+  "description": "Claude Code, epingle par les octets pour `.github/workflows/skill-evals.yml` : ce job detient une cle payante. Hors de Dependabot expres : changer de version change la mesure.",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.358"
+  }
+}

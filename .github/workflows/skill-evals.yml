@@ -1,0 +1,126 @@
+# Mesure `judge` ou `generate` avec `claude plugin eval` : chaque cas est joue avec et sans le
+# plugin, puis note (#141). C'est le SEUL workflow de ce depot qui depense de l'argent et qui
+# detient une cle.
+#
+# Lancement manuel, et rien d'autre : jamais sur une pull request, une issue ou un commentaire.
+# Un texte exterieur ne doit pas atteindre un job qui detient un secret.
+# `eval/tools/check_skill_evals.py` refuse tout autre declencheur.
+#
+# Depense bornee par `max_cost_usd`, verifie avant chaque passage, un passage a la fois : le
+# depassement possible est celui d'un seul passage.
+name: Skill evals (paid, manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Skill a mesurer
+        type: choice
+        options: [judge, generate]
+        default: judge
+      model:
+        description: Modele mesure (Opus coute le double de Sonnet)
+        type: choice
+        options: [claude-sonnet-5-6, claude-opus-5-6]
+        default: claude-sonnet-5-6
+      runs:
+        description: Passages par cas et par bras (1 = simple essai, trop bruite pour conclure)
+        type: choice
+        options: ['1', '3']
+        default: '3'
+      baseline:
+        description: Mesurer aussi sans le plugin (double le nombre de passages)
+        type: boolean
+        default: true
+      max_cost_usd:
+        description: Plafond de depense de ce lancement, en dollars
+        type: choice
+        options: ['1', '2', '5', '10']
+        default: '5'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skill-evals
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    name: ${{ inputs.suite }} (${{ inputs.model }}, max ${{ inputs.max_cost_usd }} $)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    # Y mettre une approbation obligatoire suffit a bloquer chaque depense
+    # (Settings > Environments > skill-evals > Required reviewers).
+    environment: skill-evals
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install the pinned Claude Code
+        run: |
+          npm ci --prefix .github/skill-evals --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.github/skill-evals/node_modules/.bin" >> "$GITHUB_PATH"
+
+      # `judge` lance son scoreur : `claude plugin eval` exige alors un bac a sable, et Ubuntu
+      # 24.04 l'interdit sans ce profil. L'essai final echoue AVANT toute depense.
+      - name: Shell sandbox
+        if: inputs.suite == 'judge'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq bubblewrap socat
+          sudo tee /etc/apparmor.d/bwrap > /dev/null <<'EOF'
+          abi <abi/4.0>,
+          include <tunables/global>
+
+          profile bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+            include if exists <local/bwrap>
+          }
+          EOF
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap
+          bwrap --ro-bind / / --proc /proc --dev /dev --unshare-all true
+
+      # Seule etape qui voit la cle. Sa limite est plus courte que celle du job, et au-dessus du pire
+      # cas des suites (270 min) : une mesure payee est toujours resumee et publiee.
+      - name: Run the evals
+        timeout-minutes: 300
+        env:
+          # Le secret a ete annonce sous deux orthographes ; celle qui existe est prise.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_KEY || secrets.ANTROPIC_KEY }}
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+          SUITE: ${{ inputs.suite }}
+          MODEL: ${{ inputs.model }}
+          RUNS: ${{ inputs.runs }}
+          BASELINE: ${{ inputs.baseline }}
+          MAX_COST_USD: ${{ inputs.max_cost_usd }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Aucun secret ANTHROPIC_KEY (ni ANTROPIC_KEY) n'est visible de ce job."
+            exit 1
+          fi
+          bash .github/scripts/run-skill-evals.sh "$RUNNER_TEMP/skill-evals"
+
+      - name: Summary with the cost
+        if: ${{ !cancelled() }}
+        run: |
+          results="$RUNNER_TEMP/skill-evals/results.json"
+          if [ -f "$results" ]; then
+            python3 .github/scripts/summarize-skill-evals.py "$results" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Aucun resultat : la mesure n'a pas demarre." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publish the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: skill-evals-${{ inputs.suite }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/skill-evals/
+          retention-days: 90
+          if-no-files-found: ignore
