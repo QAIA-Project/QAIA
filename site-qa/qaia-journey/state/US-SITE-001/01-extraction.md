@@ -40,6 +40,7 @@ C'est dit ici plutôt que découvert plus tard, et deux choses en découlent :
 | **AC5** | Chaque destination de navigation interne **répond**, `/demo/` compris. |
 | **AC6** | Les lecteurs machine sont servis : `robots.txt` désigne un `sitemap.xml` qui existe, et **le sitemap liste exactement les points d'entrée publiés** — ni plus, ni moins. |
 | **AC7** | Chaque page déclare sa langue et porte un titre qui lui est propre. |
+| **AC8** | *(ajouté le 2026-12-30, #138)* Chaque page se lit **sur un téléphone** (375 px) et **au clavier** : rien ne déborde, aucun constat axe grave, un repère `main`, des titres dans l'ordre. |
 
 ## Ce que le site publie, et par quel chemin
 

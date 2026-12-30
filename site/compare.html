@@ -31,7 +31,7 @@
   code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:.92em}
   .wrap{max-width:900px;margin:0 auto;padding:0 20px}
   header.site{border-bottom:1px solid var(--line)}
-  header.site .wrap{display:flex;align-items:center;gap:16px;height:56px}
+  header.site .wrap{display:flex;align-items:center;gap:16px;min-height:56px;padding-top:8px;padding-bottom:8px}
   .brand{font-weight:700;font-size:18px;text-decoration:none;color:var(--fg);letter-spacing:-.02em}
   .brand span{color:var(--accent)}
   nav.top{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
@@ -71,10 +71,10 @@
   </div>
 </header>
 
-<div class="wrap">
+<main class="wrap">
 
   <h1>Which QA tool should you install into Claude Code?</h1>
-  <p class="muted">Including the cases where the answer is not QAIA. Last updated 10 August 2026; competitor figures read 8 August 2026.</p>
+  <p class="muted">Including the cases where the answer is not QAIA. Last updated 30 December 2026; competitor figures read 8 August 2026.</p>
 
   <div class="note">
     <strong>Conflict of interest, declared up front.</strong> This page is written by the maintainers of one of the tools compared. That is a reason to distrust it, so it is built to be checkable: every claim about another project comes from its public repository or site, linked inline, and the option that beats all four — <em>install nothing and prompt Claude directly</em> — is measured and stated first, above our own. Where a rival is simply better for a job, the page says so and names it. If you find a claim here that is wrong or unfair, <a href="https://github.com/QAIA-Project/QAIA/issues">open an issue</a> — corrections get made, and the page carries a date so you can tell whether it went stale.
@@ -83,8 +83,8 @@
   <h2>The option this page nearly forgot: just prompt Claude directly</h2>
   <div class="card">
     <h3>Install nothing, and write a good prompt</h3>
-    <p>It is the baseline every experienced tester weighs first, and leaving it out would have been the most self-serving omission available. We measured it, on the same ticket, and published the result: a single direct prompt cost <strong>46,548 tokens against QAIA's 133,100 — QAIA is ~2.9× more expensive</strong>. On strict recall of the planted ambiguities, <strong>the direct prompt matched or slightly beat QAIA on that run.</strong> QAIA scored better structurally on average (72 vs 47/100) but still failed the structural gate on 2 of 7 files. The one clean separation: the direct prompt silently invented four business rules and folded them into the output; the QAIA arm invented none and traced every assumption to a numbered question.</p>
-    <p style="margin-bottom:0">So: if your output goes to you and stops there, <strong>prompt directly</strong> — it is cheaper and on this evidence no worse at finding things. Pay the 3× when someone downstream will ask why. One run per arm, so treat it as a signal, not a verdict — and measured in July 2026 on the journey as six separate skills, before it became one; not re-measured yet (<a href="https://github.com/QAIA-Project/QAIA/issues/96">#96</a>). <a href="https://github.com/QAIA-Project/QAIA/blob/main/eval/baselines/qaia-vs-direct-prompt-benchmark-2026-07-28.md">The full benchmark →</a></p>
+    <p>It is the baseline every experienced tester weighs first, and leaving it out would have been the most self-serving omission available. We measured it on 30 December 2026: one QAIA <code>generate</code> run used <strong>104k to 119k tokens, against 64k to 72k</strong> for a careful direct prompt — <strong>about 1.6 times as many</strong>. A judge model, given anonymous copies, rated both <strong>equally usable, 4 out of 5</strong>, and neither clearly found more of the planted ambiguities (14 of 16 against 20 of 24). On our own structural score they are level too: 93 to 100 for the direct prompt, 92 to 98 for <code>generate</code>, replaying today's scorer on the stored books (the report itself gives 93 to 99 against 80 to 91, because the scorer did not yet read "the booking is refused" as an expected result). The one separation: across six runs the direct prompt invented four behaviours without saying so; the four QAIA runs invented none and recorded their assumptions as numbered questions.</p>
+    <p style="margin-bottom:0">So: if your output goes to you and stops there, <strong>prompt directly</strong> — it is cheaper and on this evidence no worse at finding things. Pay the difference when someone downstream will ask why. Four QAIA runs, two requirements written by this project, one model: treat it as a signal, not a verdict. <a href="https://github.com/QAIA-Project/QAIA/blob/main/eval/generate-vs-direct-2026-12-30/REPORT.md">The full report →</a> The first benchmark, in July 2026, on the journey as six separate skills and with one run per arm, had put the cost at ~2.9×; <a href="https://github.com/QAIA-Project/QAIA/blob/main/eval/baselines/qaia-vs-direct-prompt-benchmark-2026-07-28.md">it is kept as history</a>.</p>
   </div>
 
   <h2>If you do want a tool</h2>
@@ -144,7 +144,7 @@
   <h2>The one thing worth stealing from this page</h2>
   <p>Whichever tool you pick, ask it the same question: <em>when the story is ambiguous, what does it do?</em> A generator that quietly picks an interpretation produces a test suite that looks complete and encodes a guess — and the guess is invisible precisely where it matters most, at the boundary. That failure mode is not specific to any tool here, including this one, and it is worth ten minutes of your evaluation regardless of what you install.</p>
 
-</div>
+</main>
 
 <footer>
   <div class="wrap">

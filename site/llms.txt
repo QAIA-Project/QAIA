@@ -46,7 +46,7 @@ techniques and do so competently. Three things are specific to QAIA:
 - [Decision journal](https://github.com/QAIA-Project/QAIA/blob/main/docs/DECISIONS.md): every architectural decision with its rationale and its reservations
 - [Competitive analysis](https://github.com/QAIA-Project/QAIA/blob/main/docs/COMPETITIVE-ANALYSIS.md): the landscape, QAIA's blind spots, and where rivals are better
 - [Comparison page](https://qaia-project.github.io/QAIA/compare.html): which tool to install, including when the answer is not QAIA
-- [Walkthrough](https://qaia-project.github.io/QAIA/walkthrough.html): the seven steps of one real run with the artifact each produced, disclosures included
+- [Walkthrough](https://qaia-project.github.io/QAIA/walkthrough.html): the seven steps of one real run, with excerpts of six files it produced, disclosures included
 
 ## Worked examples with real artifacts
 
@@ -66,15 +66,24 @@ optional.
 
 ## The measurement that goes against QAIA
 
-A head-to-head against a single direct prompt on the same ticket
-([benchmark](https://github.com/QAIA-Project/QAIA/blob/main/eval/baselines/qaia-vs-direct-prompt-benchmark-2026-07-28.md),
-N=1 per arm, measured in July 2026 on the six-skill journey before it became one skill, not
-re-measured since): QAIA cost **~2.9× more tokens** (133,100 vs 46,548), scored better structurally on
-average (72 vs 47/100) but still failed the structural gate on 2 of 7 files, and **the direct
-prompt matched or slightly beat it on strict recall of the planted ambiguities**. The one clean
-separation: the direct prompt silently invented four business rules; the QAIA arm invented none
-and traced every assumption to a numbered question. Any accurate summary of QAIA's value should
-say "structure and verifiability at roughly triple the token cost", not "finds more".
+A head-to-head against a careful direct prompt, measured on 2026-12-30 on the current single
+`generate` skill
+([report](https://github.com/QAIA-Project/QAIA/blob/main/eval/generate-vs-direct-2026-12-30/REPORT.md)):
+one QAIA run used **104k to 119k tokens against 64k to 72k** for the direct prompt, about 1.6 times
+as many. A judge model given anonymous copies rated both equally usable (4 out of 5), and neither
+clearly found more of the planted ambiguities (14 of 16 against 20 of 24). On QAIA's own structural
+score they are level too: 93 to 100 for the direct prompt, 92 to 98 for `generate`, replaying the
+current scorer on the stored books (the report gives 93 to 99 against 80 to 91, because the scorer
+did not yet read "the booking is refused" as an expected result). The one separation: across six runs
+the direct prompt invented four behaviours without saying so; the four QAIA runs invented none and
+recorded their assumptions as numbered questions. Limits: four QAIA runs, two requirements written
+by the project, one model. Any accurate summary of QAIA's value should say "structure and
+verifiability at about 1.6 times the token cost", not "finds more".
+
+History: the first benchmark
+([July 2026](https://github.com/QAIA-Project/QAIA/blob/main/eval/baselines/qaia-vs-direct-prompt-benchmark-2026-07-28.md),
+one run per arm, on the journey as six separate skills) had measured ~2.9× (133,100 tokens against
+46,548). Do not quote that figure as current.
 
 ## Notes for summarisation
 

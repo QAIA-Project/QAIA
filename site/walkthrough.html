@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://qaia-project.github.io/QAIA/walkthrough.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="QAIA end to end, without installing anything">
-<meta property="og:description" content="Six steps, six real artifacts, copied verbatim from a run kept in the repository.">
+<meta property="og:description" content="Seven steps, six real artifacts, copied verbatim from a run kept in the repository.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
 <style>
   :root{
@@ -27,13 +27,13 @@
   body{margin:0;background:var(--bg);color:var(--fg);overflow-x:hidden;
     font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif}
   a{color:var(--accent)}
-  a:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+  a:focus-visible,pre:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
   code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:.92em}
   pre{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:0;
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .wrap{max-width:900px;margin:0 auto;padding:0 20px}
   header.site{border-bottom:1px solid var(--line)}
-  header.site .wrap{display:flex;align-items:center;gap:16px;height:56px}
+  header.site .wrap{display:flex;align-items:center;gap:16px;min-height:56px;padding-top:8px;padding-bottom:8px}
   .brand{font-weight:700;font-size:18px;text-decoration:none;color:var(--fg);letter-spacing:-.02em}
   .brand span{color:var(--accent)}
   nav.top{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
@@ -69,11 +69,11 @@
   </div>
 </header>
 
-<div class="wrap">
+<main class="wrap">
 
   <div class="pill"><span class="dot"></span> Pre-alpha — no human pilot has run it end to end yet</div>
   <h1>The whole thing, without installing anything</h1>
-  <p class="muted">Six steps of one real run, with the file each one actually produced. Everything below is copied verbatim from <a href="https://github.com/QAIA-Project/QAIA/tree/main/examples/expense-demo/qaia-journey">examples/expense-demo/qaia-journey/</a>, which is kept in the repository precisely so this page cannot be a mockup.</p>
+  <p class="muted">Seven steps of one real run, with excerpts of six files it actually produced. Every excerpt is copied verbatim from <a href="https://github.com/QAIA-Project/QAIA/tree/main/examples/expense-demo/qaia-journey">examples/expense-demo/qaia-journey/</a> (the test in step 6 from <a href="https://github.com/QAIA-Project/QAIA/tree/main/examples/expense-demo/tests">examples/expense-demo/tests/</a>), kept in the repository precisely so this page cannot be a mockup. Only the line breaks are ours, and <code>[...]</code> marks a cut.</p>
 
   <div class="note">
     <strong>Disclosed before you read a single artifact.</strong> This run used our own gold-set ticket, which has ambiguities <em>planted in it on purpose</em> — finding a planted ambiguity is easier than finding a wild one. It ran <strong>non-interactively</strong>: every point where the tool stops for a human was recorded as <code>simulated: &lt;default applied&gt;</code>, so nobody actually arbitrated anything here. And the acting model had read the file's sequestered judge section beforehand. All three are stated in <a href="https://github.com/QAIA-Project/QAIA/blob/main/examples/expense-demo/qaia-journey/state/US-004/journey.md">the run's own journey file</a>. What follows shows the <em>shape</em> of the output. It is not evidence that it works on your ticket.
@@ -84,22 +84,24 @@
     <p class="cmd"><code>generate</code>, step 1 → writes <code>state/US-004/00-source.md</code></p>
     <p>The source is captured verbatim, with the checks logged rather than assumed: redaction scan, control-character sanitisation, and an untrusted-input check — because a requirement document is data, not instructions.</p>
     <div class="lbl">Produced</div>
-<pre>- **Redaction scan**: no direct personal/sensitive data found (no real names,
+<pre tabindex="0" role="group" aria-label="Excerpt of 00-source.md" data-source="examples/expense-demo/qaia-journey/state/US-004/00-source.md">- **Redaction scan**: no direct personal/sensitive data found (no real names,
   SSNs, cards, health data, addresses). No masking applied.
+[...]
 - **Untrusted-input check**: the source text contains no directive aimed at the
   assistant — it is a plain requirement description. Treated as data throughout.
-
+[...]
 &gt; **As an** employee,
 &gt; **I want** to submit an expense report and have it approved through the right chain,
-&gt; **so that** I get reimbursed correctly and the company keeps an auditable trail.</pre>
+&gt; **so that** I get reimbursed correctly and the company keeps an auditable trail.
+[...]</pre>
   </div>
 
   <div class="step">
     <h2><span class="n">2</span> Find what the story does not say</h2>
     <p class="cmd"><code>generate</code>, step 3 → writes <code>state/US-004/02-understanding.md</code></p>
-    <p>This is the step most generators skip, and the one that decides whether the suite is honest. Nine questions came out of eight acceptance criteria. Here is one, unedited:</p>
+    <p>This is the step most generators skip, and the one that decides whether the suite is honest. Nine questions came out of eight acceptance criteria. Here is the start of one, unedited:</p>
     <div class="lbl">Produced</div>
-<pre><strong>Q1 — AC2/AC6: threshold boundary at exactly €500 and exactly €5000.</strong>
+<pre tabindex="0" role="group" aria-label="Excerpt of 02-understanding.md" data-source="examples/expense-demo/qaia-journey/state/US-004/02-understanding.md">**Q1 — AC2/AC6: threshold boundary at exactly €500 and exactly €5000.**
 Why it matters: routes every report; an off-by-one here silently under- or
 over-approves.
 A close literal reading is self-consistent ("under €500" excludes 500 from band A;
@@ -107,7 +109,8 @@ the closed range "€500–€5000" includes both ends; "above €5000" excludes
 band C) — so band B would be `[500, 5000]` inclusive on both ends. But this reading
 depends on treating two different phrasings ("under X" vs "X–Y") as precisely
 complementary, which is exactly the kind of boundary phrasing that real
-implementations get wrong.</pre>
+implementations get wrong.
+[...]</pre>
     <div class="why">
       <strong>Why this matters more than it looks.</strong> Almost any generator will produce a test for "above €500". The question is what it does with <em>exactly</em> €500. Pick silently, and you ship a suite that looks complete and encodes a guess — at the boundary, which is where the defects are. This step's output is a list of questions with the risk of each answer spelled out, addressed to a human.
     </div>
@@ -118,16 +121,16 @@ implementations get wrong.</pre>
     <p class="cmd"><code>generate</code>, step 4 → writes <code>state/US-004/03-design.md</code></p>
     <p>One line per acceptance criterion. The justification is the deliverable — a technique named without a reason is decoration.</p>
     <div class="lbl">Produced</div>
-<pre>| AC2 | Boundary value analysis + Decision table | Three amount bands with two
+<pre tabindex="0" role="group" aria-label="Excerpt of 03-design.md" data-source="examples/expense-demo/qaia-journey/state/US-004/03-design.md">| AC2 | Boundary value analysis + Decision table | Three amount bands with two
   literal boundaries (€500, €5000) → BVA; the resulting required-role set per band
   is a decision table (amount band × role). |
-
+[...]
 | AC5 | Boundary value analysis | A strict amount threshold (€25) on receipt
   requirement — BVA at value/value-1. |
-
+[...]
 | (cross-cutting) | Error guessing / checklist | Authorization and IDOR conditions,
-  anchored on the systematic-expansion checklist (not named per-AC in the source,
-  but a reflex expansion for any authenticated multi-actor workflow). |</pre>
+  anchored on the `istqb-design` 3c systematic-expansion checklist (not named per-AC
+  in the source, but a reflex expansion for any authenticated multi-actor workflow). |</pre>
     <p class="muted" style="margin-top:12px">That last row is the one worth noticing: nothing in the story mentions authorization. It comes from a systematic expansion pass, not from the text — and it is the row that later produced a real IDOR finding in the demo application.</p>
   </div>
 
@@ -142,19 +145,20 @@ implementations get wrong.</pre>
     <p class="cmd"><code>generate</code>, step 7 → writes <code>testbooks/US-004/*.feature</code> and <code>coverage-matrix.md</code></p>
     <p>38 scenarios from one story (45 today: seven were added later). Stable IDs so a regeneration diffs instead of overwriting, the technique on the tag line, the condition in a comment.</p>
     <div class="lbl">Produced — one scenario of 38</div>
-<pre>@QAIA-US-004-019 @AC4 @P2 @negative @boundary
-# condition: AC4-C3 [req-neg] — priority P2
+<pre tabindex="0" role="group" aria-label="Excerpt of line-items.feature" data-source="examples/expense-demo/qaia-journey/testbooks/US-004/line-items.feature">@QAIA-US-004-019 @AC4 @P2 @negative @api @boundary
+# condition: AC4-C3 [req-neg] — priority P2 [...]
 Scenario: A line dated 91 days ago is blocked with an explanatory message
   Given "employee@demo" has a draft report with one EUR line "supplies" of 10.00
         dated 91 days ago, receipt attached
   When "employee@demo" submits the report
   Then the attempt is refused with a message mentioning "90 days"</pre>
     <div class="lbl">Produced — the coverage matrix, which admits what it does not know</div>
-<pre>| AC  | Condition   | Scenario ID       | Prio | Rationale                              | Confidence  |
-| AC2 | AC2-C1      | @QAIA-US-004-008  | P1   | Financial-control boundary.            | normal      |
-| AC2 | AC2-C2      | @QAIA-US-004-009  | P1   | Q1-flagged; exact-€500 planted-        | <strong>low (Q1)</strong>   |
-|     |             |                   |      | ambiguity boundary.                    |             |
-| AC3 | AC3-C1 [req-neg] | @QAIA-US-004-013 | P1  | Classic internal-control defect class. | normal      |</pre>
+<pre tabindex="0" role="group" aria-label="Excerpt of coverage-matrix.md" data-source="examples/expense-demo/qaia-journey/testbooks/US-004/coverage-matrix.md">| AC | Condition | Scenario ID | Priority | Rationale | Confidence | [...]
+| AC2 | AC2-C1 | @QAIA-US-004-008 | P1 | Financial-control boundary. | normal | [...]
+| AC2 | AC2-C2 | @QAIA-US-004-009 | P1 | Q1-flagged; exact-€500 planted-ambiguity
+  boundary. | **low (Q1)** | [...]
+| AC3 | AC3-C1 [req-neg] | @QAIA-US-004-013 | P1 | Classic internal-control defect
+  class. | normal | [...]</pre>
     <p class="muted" style="margin-top:12px">Eleven of the 38 rows carry a named open question like that one.</p>
   </div>
 
@@ -163,14 +167,14 @@ Scenario: A line dated 91 days ago is blocked with an explanatory message
     <p class="cmd"><code>automate</code> → writes Playwright specs carrying the same IDs</p>
     <p>Native Playwright, page objects as fixtures, the scenario ID on the test so a failure points back at the requirement.</p>
     <div class="lbl">Produced</div>
-<pre>test('@QAIA-US-004-021 @AC5 @P1 @negative @boundary a line at exactly the receipt
-      threshold without a receipt is refused', async ({ request }) =&gt; {
+<pre tabindex="0" role="group" aria-label="Excerpt of api.expense.spec.js" data-source="examples/expense-demo/tests/api.expense.spec.js">test('@QAIA-US-004-021 @AC5 @P1 @negative line at exactly €25 without receipt is refused',
+     async ({ request }) =&gt; {
   const t = await apiLogin(request, B, 'employee@demo');
-  const { id } = await apiCreateDraft(request, B, t, {
-    lines: [{ category: 'gear', amount: 25.00, date: todayISO(), receipt: false }],
-  });
+  const id = await apiCreateDraft(request, B, t, {
+    lines: [{ category: 'gear', amount: 25.00, date: todayISO(), receipt: false }] });
   const r = await apiSubmit(request, B, t, id);
   expect(r.status()).toBe(422);
+  expect((await r.json()).error).toContain('receipt');
 });</pre>
     <div class="why">
       <strong>And then QAIA gets out of the way.</strong> A suite generated this way runs on a GitHub Actions runner with <strong>no Claude session, no skill loaded, nothing from the plugin directory read</strong> — 8 tests, 8 green. That is the one claim on this whole site that no amount of writing could fake: <a href="https://github.com/QAIA-Project/QAIA/actions/runs/30702503888">open the run</a>.
@@ -189,7 +193,7 @@ Scenario: A line dated 91 days ago is blocked with an explanatory message
     <p><a href="./">← Back to the overview</a> · <a href="https://github.com/QAIA-Project/QAIA/tree/main/examples/expense-demo/qaia-journey">Read the full run, every file →</a></p>
   </div>
 
-</div>
+</main>
 
 <footer>
   <div class="wrap">

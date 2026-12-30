@@ -6,7 +6,7 @@ lastSaved: 2026-08-11
 
 # 03-design — conditions, techniques, niveaux
 
-Source : `01-extraction.md` (US-SITE-001, 7 critères). Niveaux assignés selon
+Source : `01-extraction.md` (US-SITE-001, 8 critères). Niveaux assignés selon
 [ADR 0008](../../../../docs/adr/0008-test-level-is-a-design-property.md) — **l'interface par
 laquelle la promesse est observable**.
 
@@ -42,8 +42,12 @@ laquelle la promesse est observable**.
 | C12 | Chaque ancre de navigation a une cible existante dans la page | AC5 | `e2e` | ep | — |
 | C13 | Chaque page déclare une langue | AC7 | `e2e` | ep | — |
 | C14 | Les titres des trois pages sont distincts | AC7 | `e2e` | pairwise | — |
+| C15 | Chaque page tient dans 375 px, liens de l'en-tête compris | AC8 | `e2e` | ep | — |
+| C16 | Aucun constat axe grave ou critique, à 375 et 1280 px ; `main` et ordre des titres respectés | AC8 | `e2e` | ep | — |
+| C17 | Chaque extrait est identique au fichier qu'il cite, coupures signalées | AC4 | `e2e` | ep | — |
 
-**7 conditions `api`, 7 conditions `e2e`. Une seule `[req-neg]` : C2.**
+**7 conditions `api`, 10 conditions `e2e`. Une seule `[req-neg]` : C2.** C15 à C17 ajoutées le
+2026-12-30 (#136, #138).
 
 *Corrigé le 2026-08-11, après relecture.* Six conditions étaient marquées `[req-neg]` et cinq
 scénarios étiquetés `@negative` alors que **leur issue attendue est un succès ou une cohérence**,

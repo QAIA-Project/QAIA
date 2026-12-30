@@ -1,0 +1,467 @@
+<testsuites id="" name="" tests="43" failures="12" skipped="0" errors="0" time="18.437535">
+<testsuite name="api.site.spec.js" timestamp="2026-12-30T11:51:02.957Z" hostname="api" tests="15" failures="0" skipped="0" time="0.184" errors="0">
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/&quot; is served" classname="api.site.spec.js" time="0.035">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/compare.html&quot; is served" classname="api.site.spec.js" time="0.014">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/walkthrough.html&quot; is served" classname="api.site.spec.js" time="0.011">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/demo/&quot; is served" classname="api.site.spec.js" time="0.012">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/llms.txt&quot; is served" classname="api.site.spec.js" time="0.013">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/robots.txt&quot; is served" classname="api.site.spec.js" time="0.006">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/sitemap.xml&quot; is served" classname="api.site.spec.js" time="0.008">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-002 @AC5 an address never published is not served" classname="api.site.spec.js" time="0.015">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-003 @AC6 robots.txt points at a sitemap that answers" classname="api.site.spec.js" time="0.025">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-004 @AC6 the sitemap lists exactly the published entry points" classname="api.site.spec.js" time="0.019">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-005 @AC5 &quot;/&quot; is served as HTML" classname="api.site.spec.js" time="0.006">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-005 @AC5 &quot;/compare.html&quot; is served as HTML" classname="api.site.spec.js" time="0.005">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-005 @AC5 &quot;/walkthrough.html&quot; is served as HTML" classname="api.site.spec.js" time="0.005">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-006 @AC6 llms.txt is served and is not empty" classname="api.site.spec.js" time="0.005">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-007 @AC5 the demo is served from the second assembly source" classname="api.site.spec.js" time="0.005">
+</testcase>
+</testsuite>
+<testsuite name="e2e.rendering.spec.js" timestamp="2026-12-30T11:51:02.957Z" hostname="e2e-desktop" tests="17" failures="12" skipped="0" time="9.57" errors="0">
+<testcase name="@QAIA-US-SITE-001-015 @AC8 &quot;/&quot; fits a 375 px wide screen" classname="e2e.rendering.spec.js" time="0.716">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-f7971-8-fits-a-375-px-wide-screen-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="largeur du contenu, en pixels" type="expect.toBeLessThanOrEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:12:3 › @QAIA-US-SITE-001-015 @AC8 "/" fits a 375 px wide screen 
+
+    Error: largeur du contenu, en pixels
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 375
+    Received:    581
+
+      16 |     // du contenu qui compte, pas la presence d'une barre de defilement.
+      17 |     const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    > 18 |     expect(width, 'largeur du contenu, en pixels').toBeLessThanOrEqual(375);
+         |                                                    ^
+      19 |     // Une barre de hauteur fixe poussait la premiere ligne de liens au-dessus de l'ecran, ou aucun
+      20 |     // defilement ne va la chercher : la largeur seule ne le voit pas.
+      21 |     const outside = await page.locator('header a').evaluateAll((links) => links.filter((l) => {
+        at site-qa/tests/e2e.rendering.spec.js:18:52
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-f7971-8-fits-a-375-px-wide-screen-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-015 @AC8 &quot;/compare.html&quot; fits a 375 px wide screen" classname="e2e.rendering.spec.js" time="0.446">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-7df4a-l-fits-a-375-px-wide-screen-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="liens de navigation hors de l&apos;ecran" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:12:3 › @QAIA-US-SITE-001-015 @AC8 "/compare.html" fits a 375 px wide screen 
+
+    Error: liens de navigation hors de l'ecran
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 5
+
+    - Array []
+    + Array [
+    +   "Home",
+    +   "Walkthrough",
+    +   "Demo app",
+    + ]
+
+      23 |       return box.top < 0 || box.left < 0 || box.right > 375;
+      24 |     }).map((l) => l.textContent.trim()));
+    > 25 |     expect(outside, 'liens de navigation hors de l\'ecran').toEqual([]);
+         |                                                             ^
+      26 |   });
+      27 | }
+      28 |
+        at site-qa/tests/e2e.rendering.spec.js:25:61
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-7df4a-l-fits-a-375-px-wide-screen-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-015 @AC8 &quot;/walkthrough.html&quot; fits a 375 px wide screen" classname="e2e.rendering.spec.js" time="0.295">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-015 @AC8 &quot;/try.html&quot; fits a 375 px wide screen" classname="e2e.rendering.spec.js" time="0.313">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-c49ac-l-fits-a-375-px-wide-screen-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="liens de navigation hors de l&apos;ecran" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:12:3 › @QAIA-US-SITE-001-015 @AC8 "/try.html" fits a 375 px wide screen 
+
+    Error: liens de navigation hors de l'ecran
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 5
+
+    - Array []
+    + Array [
+    +   "Walkthrough",
+    +   "Try it",
+    +   "GitHub",
+    + ]
+
+      23 |       return box.top < 0 || box.left < 0 || box.right > 375;
+      24 |     }).map((l) => l.textContent.trim()));
+    > 25 |     expect(outside, 'liens de navigation hors de l\'ecran').toEqual([]);
+         |                                                             ^
+      26 |   });
+      27 | }
+      28 |
+        at site-qa/tests/e2e.rendering.spec.js:25:61
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-c49ac-l-fits-a-375-px-wide-screen-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-015 @AC8 &quot;/demo/&quot; fits a 375 px wide screen" classname="e2e.rendering.spec.js" time="0.215">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/&quot; at 375 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.973">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-74218-rious-accessibility-finding-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:31:5 › @QAIA-US-SITE-001-016 @AC8 "/" at 375 px has no serious accessibility finding 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "scrollable-region-focusable : #what > pre",
+    + ]
+
+      37 |           .filter((v) => ['serious', 'critical'].includes(v.impact))
+      38 |           .map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    > 39 |         expect(serious).toEqual([]);
+         |                         ^
+      40 |         // Le repere `main` et l'ordre des titres sont « moderate » pour axe : exiges par AC8,
+      41 |         // donc nommes ici plutot que perdus sous le seuil de gravite.
+      42 |         const structure = violations
+        at site-qa/tests/e2e.rendering.spec.js:39:25
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-74218-rious-accessibility-finding-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/&quot; at 1280 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.921">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-2c59c-rious-accessibility-finding-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:31:5 › @QAIA-US-SITE-001-016 @AC8 "/" at 1280 px has no serious accessibility finding 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "heading-order",
+    +   "landmark-one-main",
+    + ]
+
+      42 |         const structure = violations
+      43 |           .filter((v) => ['landmark-one-main', 'heading-order'].includes(v.id)).map((v) => v.id);
+    > 44 |         expect(structure).toEqual([]);
+         |                           ^
+      45 |       });
+      46 |   }
+      47 | }
+        at site-qa/tests/e2e.rendering.spec.js:44:27
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-2c59c-rious-accessibility-finding-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/compare.html&quot; at 375 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.784">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-08dd0-rious-accessibility-finding-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:31:5 › @QAIA-US-SITE-001-016 @AC8 "/compare.html" at 375 px has no serious accessibility finding 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "landmark-one-main",
+    + ]
+
+      42 |         const structure = violations
+      43 |           .filter((v) => ['landmark-one-main', 'heading-order'].includes(v.id)).map((v) => v.id);
+    > 44 |         expect(structure).toEqual([]);
+         |                           ^
+      45 |       });
+      46 |   }
+      47 | }
+        at site-qa/tests/e2e.rendering.spec.js:44:27
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-08dd0-rious-accessibility-finding-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/compare.html&quot; at 1280 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.829">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-30835-rious-accessibility-finding-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:31:5 › @QAIA-US-SITE-001-016 @AC8 "/compare.html" at 1280 px has no serious accessibility finding 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "landmark-one-main",
+    + ]
+
+      42 |         const structure = violations
+      43 |           .filter((v) => ['landmark-one-main', 'heading-order'].includes(v.id)).map((v) => v.id);
+    > 44 |         expect(structure).toEqual([]);
+         |                           ^
+      45 |       });
+      46 |   }
+      47 | }
+        at site-qa/tests/e2e.rendering.spec.js:44:27
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-30835-rious-accessibility-finding-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/walkthrough.html&quot; at 375 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.684">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-08289-rious-accessibility-finding-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:31:5 › @QAIA-US-SITE-001-016 @AC8 "/walkthrough.html" at 375 px has no serious accessibility finding 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "scrollable-region-focusable : .step:nth-child(5) > pre, .step:nth-child(6) > pre, .step:nth-child(7) > pre, .step:nth-child(9) > pre:nth-child(5), pre:nth-child(7), .step:nth-child(10) > pre",
+    + ]
+
+      37 |           .filter((v) => ['serious', 'critical'].includes(v.impact))
+      38 |           .map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    > 39 |         expect(serious).toEqual([]);
+         |                         ^
+      40 |         // Le repere `main` et l'ordre des titres sont « moderate » pour axe : exiges par AC8,
+      41 |         // donc nommes ici plutot que perdus sous le seuil de gravite.
+      42 |         const structure = violations
+        at site-qa/tests/e2e.rendering.spec.js:39:25
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-08289-rious-accessibility-finding-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/walkthrough.html&quot; at 1280 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.643">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-c65e0-rious-accessibility-finding-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:31:5 › @QAIA-US-SITE-001-016 @AC8 "/walkthrough.html" at 1280 px has no serious accessibility finding 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "scrollable-region-focusable : pre:nth-child(7)",
+    + ]
+
+      37 |           .filter((v) => ['serious', 'critical'].includes(v.impact))
+      38 |           .map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    > 39 |         expect(serious).toEqual([]);
+         |                         ^
+      40 |         // Le repere `main` et l'ordre des titres sont « moderate » pour axe : exiges par AC8,
+      41 |         // donc nommes ici plutot que perdus sous le seuil de gravite.
+      42 |         const structure = violations
+        at site-qa/tests/e2e.rendering.spec.js:39:25
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-c65e0-rious-accessibility-finding-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/try.html&quot; at 375 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.641">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-b6ba5-rious-accessibility-finding-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:31:5 › @QAIA-US-SITE-001-016 @AC8 "/try.html" at 375 px has no serious accessibility finding 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "scrollable-region-focusable : #installPre",
+    + ]
+
+      37 |           .filter((v) => ['serious', 'critical'].includes(v.impact))
+      38 |           .map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    > 39 |         expect(serious).toEqual([]);
+         |                         ^
+      40 |         // Le repere `main` et l'ordre des titres sont « moderate » pour axe : exiges par AC8,
+      41 |         // donc nommes ici plutot que perdus sous le seuil de gravite.
+      42 |         const structure = violations
+        at site-qa/tests/e2e.rendering.spec.js:39:25
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-b6ba5-rious-accessibility-finding-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/try.html&quot; at 1280 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.67">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/demo/&quot; at 375 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.469">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/demo/&quot; at 1280 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.501">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-017 @AC4 every excerpt of &quot;/&quot; is identical to its source" classname="e2e.rendering.spec.js" time="0.231">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-c3b13--is-identical-to-its-source-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:53:3 › @QAIA-US-SITE-001-017 @AC4 every excerpt of "/" is identical to its source 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 5
+
+    - Array []
+    + Array [
+    +   "source absente ou introuvable (null) : # in Claude Code /plugin marketplace add https://github.com/QAIA-Project/QAIA /p",
+    +   "source absente ou introuvable (null) : As an employee, I want to submit an expense report and have it approved through ",
+    +   "source absente ou introuvable (null) : @QAIA-US-004-019 @AC4 @P2 @negative @boundary # condition: AC4-C3 [req-neg] — pr",
+    + ]
+
+      72 |         }
+      73 |       }
+    > 74 |       expect(wrong).toEqual([]);
+         |                     ^
+      75 |     });
+      76 | }
+      77 |
+        at site-qa/tests/e2e.rendering.spec.js:74:21
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-c3b13--is-identical-to-its-source-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="@QAIA-US-SITE-001-017 @AC4 every excerpt of &quot;/walkthrough.html&quot; is identical to its source" classname="e2e.rendering.spec.js" time="0.239">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../..site-qa/tests/test-results/e2e.rendering--QAIA-US-SIT-15d43--is-identical-to-its-source-e2e-desktop/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [e2e-desktop] › e2e.rendering.spec.js:53:3 › @QAIA-US-SITE-001-017 @AC4 every excerpt of "/walkthrough.html" is identical to its source 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   "source absente ou introuvable (null) : - **Redaction scan**: no direct personal/sensitive data found (no real names, SS",
+    +   "source absente ou introuvable (null) : Q1 — AC2/AC6: threshold boundary at exactly €500 and exactly €5000. Why it matte",
+    +   "source absente ou introuvable (null) : | AC2 | Boundary value analysis + Decision table | Three amount bands with two l",
+    +   "source absente ou introuvable (null) : @QAIA-US-004-019 @AC4 @P2 @negative @boundary # condition: AC4-C3 [req-neg] — pr",
+    +   "source absente ou introuvable (null) : | AC | Condition | Scenario ID | Prio | Rationale | Confidence | | AC2 | AC2-C1 ",
+    +   "source absente ou introuvable (null) : test('@QAIA-US-004-021 @AC5 @P1 @negative @boundary a line at exactly the receip",
+    + ]
+
+      72 |         }
+      73 |       }
+    > 74 |       expect(wrong).toEqual([]);
+         |                     ^
+      75 |     });
+      76 | }
+      77 |
+        at site-qa/tests/e2e.rendering.spec.js:74:21
+
+    Error Context: test-results/e2e.rendering--QAIA-US-SIT-15d43--is-identical-to-its-source-e2e-desktop/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+<testsuite name="e2e.site.spec.js" timestamp="2026-12-30T11:51:02.957Z" hostname="e2e-desktop" tests="11" failures="0" skipped="0" time="3.113" errors="0">
+<testcase name="@QAIA-US-SITE-001-008 @AC1 @low-confidence the first screen states what goes in and what comes out" classname="e2e.site.spec.js" time="0.422">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-009 @AC2 &quot;/&quot; discloses the pre-alpha status" classname="e2e.site.spec.js" time="0.283">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-009 @AC2 &quot;/compare.html&quot; discloses the pre-alpha status" classname="e2e.site.spec.js" time="0.293">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-009 @AC2 &quot;/walkthrough.html&quot; discloses the pre-alpha status" classname="e2e.site.spec.js" time="0.256">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-010 @AC3 the install block can be copied as it stands" classname="e2e.site.spec.js" time="0.25">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-011 @AC4 the proof claim points at the artifact behind it" classname="e2e.site.spec.js" time="0.271">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-012 @AC5 every in-page navigation anchor has a target" classname="e2e.site.spec.js" time="0.267">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-013 @AC7 &quot;/&quot; declares its language" classname="e2e.site.spec.js" time="0.246">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-013 @AC7 &quot;/compare.html&quot; declares its language" classname="e2e.site.spec.js" time="0.254">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-013 @AC7 &quot;/walkthrough.html&quot; declares its language" classname="e2e.site.spec.js" time="0.205">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-014 @AC7 the three pages carry three different titles" classname="e2e.site.spec.js" time="0.366">
+</testcase>
+</testsuite>
+</testsuites>

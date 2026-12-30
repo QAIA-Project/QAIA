@@ -43,7 +43,8 @@
   .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
   header.site{border-bottom:1px solid var(--line);position:sticky;top:0;
     background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);z-index:10}
-  header.site .wrap{display:flex;align-items:center;gap:20px;height:56px}
+  header.site .wrap{display:flex;align-items:center;gap:20px;min-height:56px;padding-top:8px;padding-bottom:8px}
+  @media (max-width:760px){header.site{position:static}}
   .brand{font-weight:700;font-size:19px;color:var(--fg)}
   .brand span{color:var(--accent)}
   nav.top{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap;font-size:14.5px;align-items:center}
@@ -80,6 +81,7 @@
   .score small{font-size:20px;color:var(--muted);font-weight:600}
   .gate{font-size:14px;font-weight:800;letter-spacing:.06em;padding:7px 14px;border-radius:10px;text-transform:uppercase}
   .gate.PASS{background:var(--ok-soft);color:var(--ok)}
+  .gate.UNSCORED{background:var(--code-bg);color:var(--muted)}
   .gate.CONCERNS{background:var(--warn-soft);color:var(--warn)}
   .gate.FAIL{background:var(--bad-soft);color:var(--bad)}
   .reason{margin:14px 0 6px;font-size:15px;color:var(--fg)}
@@ -105,6 +107,7 @@
     border-radius:8px;padding:14px 16px;color:var(--fg);font-size:14.5px;margin-top:16px}
   pre{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;
     font-size:13.5px;line-height:1.55;margin:10px 0 0}
+  pre:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   footer{border-top:1px solid var(--line);margin-top:48px;padding:26px 0;color:var(--muted);font-size:14px}
   .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
 </style>
@@ -162,7 +165,7 @@
   <section class="band" id="real">
     <h2 data-i="realTitle"></h2>
     <p class="lede" style="max-width:62ch" data-i="realLede"></p>
-    <pre id="installPre"></pre>
+    <pre id="installPre" tabindex="0" role="group" aria-label="Install commands"></pre>
     <div class="cta-row">
       <a class="btn btn-primary" href="https://github.com/QAIA-Project/QAIA" data-i="getBtn"></a>
       <a class="btn btn-ghost" href="./walkthrough.html" data-i="walkBtn"></a>
@@ -172,6 +175,84 @@
 
 <footer><div class="wrap"><span data-i="footer"></span></div></footer>
 
+<script type="application/json" id="scorer-rules">{
+ "patterns": {
+  "marker": [
+   [
+    "\\[\\s*(?:À|A)\\s*D[EÉ]FINIR[^\\]]*\\]|\\btodo\\s*:|\\bFIXME\\b|\u003c\\s*placeholder\\s*>|\\bXXX\\b|\\bTBD\\b",
+    "iu"
+   ],
+   [
+    "(?\u003c!\\w-)\\bTODO\\b(?!-\\d)",
+    "u"
+   ]
+  ],
+  "quotedData": [
+   [
+    "\"\\s*(?:XXX|TBD)\\s*\"",
+    "iu"
+   ]
+  ],
+  "hollow": [
+   [
+    "\\b(voir|see|cf\\.?|selon|according to|refers? to|referred to|se r[ée]f[ée]rer (à|au)|consulter|conforme (au|à l['’]|aux)|correspond(ent|s)? (au|à|aux)|as (shown|depicted) (in|on))\\s+(le\\s+|la\\s+|les\\s+|the\\s+|l['’])?(tableau|table|image|screenshot|capture d.?[ée]cran|copie d.?[ée]cran|annexe|maquette)\\b|\\b(exactement\\s+)?(exactly\\s+)?(tel(le)?\\s+que|as)\\s+(dessin[ée]|dessin[ée]e|drawn|configur[ée]|configured|sp[ée]cifi[ée]|specified|document[ée]|documented|d[ée]crit(e)?|described|illustr[ée]|illustrated|[ée]crit(e)?|written)\\b",
+    "iu"
+   ]
+  ],
+  "vague": [
+   [
+    "\\b(correct(e|ement|ly)?|comme attendu|as expected|works?|fonctionne|r[ée]pond correctement|responds? correctly|behaves? correctly|works? correctly|le syst[eè]me r[ée]pond|properly|ok|sans erreur|no error|success(fully)?|appropri[ée]e?(ment)?|appropriately|as appropriate|(une\\s+)?r[èe]gle\\s+d[ée]terministe|deterministic rule|\\bconsistent(e|ly)?\\b|\\bcoh[ée]rent(e|s)?\\b|(is|est|sont|are)\\s+(the\\s+|le\\s+|la\\s+|les\\s+)?(sum|somme|total|full amount|montant (complet|int[ée]gral)|correct amount|montant correct))\\b",
+    "iu"
+   ]
+  ],
+  "assertion": [
+   [
+    "\\d|\"[^\"]+\"|'[^']+'|\\d|\\b(status|code|HTTP|=|==|>=|\u003c=|>|\u003c|equals?|[ée]gal|contains?|contient|affiche|displays?|redirect|returns?|retourne|is (not )?(visible|present|enabled|disabled)|est (visible|pr[ée]sent|absent))\\b|\\b(?:is|are|was|were|has been|have been|remains?|stays?|becomes?)\\s+(?:not\\s+|no longer\\s+|still\\s+|immediately\\s+|automatically\\s+)?(?:refused|rejected|denied|blocked|accepted|allowed|approved|created|added|saved|stored|recorded|updated|changed|unchanged|deleted|removed|cancell?ed|sent|redirected|shown|hidden|displayed|listed|offered|selected|checked|unchecked|locked|unlocked|expired|closed|opened|empty|absent|available|unavailable|logged (?:in|out)|signed (?:in|out))\\b|\\b(?:appears?|disappears?)\\b|\\b(?:est|sont|a [ée]t[ée]|ont [ée]t[ée]|reste(?:nt)?|devien(?:t|nent))\\s+(?:pas\\s+|plus\\s+|toujours\\s+|imm[ée]diatement\\s+|automatiquement\\s+)?(?:(?:refus|rejet|bloqu|accept|autoris|approuv|valid|cr[ée]|ajout|enregistr|modifi|supprim|annul|envoy|redirig|affich|masqu|list|propos|s[ée]lectionn|coch|d[ée]coch|verrouill|d[ée]verrouill|expir|ferm|connect|d[ée]connect|activ|d[ée]sactiv)[ée]e?s?|interdite?s?|vides?|inchang[ée]e?s?|absente?s?|pr[ée]sente?s?|visibles?|indisponibles?|disponibles?|ouverte?s?)(?!\\w)|\\b(?:is|are|be|see|est|sont|vaut|valent|voit|voient)\\s+\u003c[^\u003c>\\s][^\u003c>]*>|\\b(?:appara[iî]t|disparaît|disparait|apparaissent|disparaissent)(?!\\w)",
+    "iu"
+   ]
+  ],
+  "assertOutsideQuotes": [
+   [
+    "\\d|\\b(status|code|HTTP|=|==|>=|\u003c=|>|\u003c|equals?|[ée]gal|contains?|contient|affiche|displays?|redirect|returns?|retourne|is (not )?(visible|present|enabled|disabled)|est (visible|pr[ée]sent|absent))\\b|\\b(?:is|are|was|were|has been|have been|remains?|stays?|becomes?)\\s+(?:not\\s+|no longer\\s+|still\\s+|immediately\\s+|automatically\\s+)?(?:refused|rejected|denied|blocked|accepted|allowed|approved|created|added|saved|stored|recorded|updated|changed|unchanged|deleted|removed|cancell?ed|sent|redirected|shown|hidden|displayed|listed|offered|selected|checked|unchecked|locked|unlocked|expired|closed|opened|empty|absent|available|unavailable|logged (?:in|out)|signed (?:in|out))\\b|\\b(?:appears?|disappears?)\\b|\\b(?:est|sont|a [ée]t[ée]|ont [ée]t[ée]|reste(?:nt)?|devien(?:t|nent))\\s+(?:pas\\s+|plus\\s+|toujours\\s+|imm[ée]diatement\\s+|automatiquement\\s+)?(?:(?:refus|rejet|bloqu|accept|autoris|approuv|valid|cr[ée]|ajout|enregistr|modifi|supprim|annul|envoy|redirig|affich|masqu|list|propos|s[ée]lectionn|coch|d[ée]coch|verrouill|d[ée]verrouill|expir|ferm|connect|d[ée]connect|activ|d[ée]sactiv)[ée]e?s?|interdite?s?|vides?|inchang[ée]e?s?|absente?s?|pr[ée]sente?s?|visibles?|indisponibles?|disponibles?|ouverte?s?)(?!\\w)|\\b(?:is|are|be|see|est|sont|vaut|valent|voit|voient)\\s+\u003c[^\u003c>\\s][^\u003c>]*>|\\b(?:appara[iî]t|disparaît|disparait|apparaissent|disparaissent)(?!\\w)",
+    "iu"
+   ]
+  ],
+  "assertNearQuote": [
+   [
+    "\\b(?:is|are|est|sont|shows?|displays?|affiche(?:nt)?|equals?|[ée]gal(?:e|es)?|contains?|contient|returns?|retourne(?:nt)?|redirects?)\\s+(?:not\\s+)?(?:to\\s+)?[\"'][^\"']+[\"']",
+    "iu"
+   ]
+  ],
+  "requirement": [
+   [
+    "@(?:[A-Z]{2,}(?:[-_][A-Za-z0-9]+)*[-_]\\d+|(?:AC|US|REQ|TC|FR|NFR|PBI|STORY|EPIC|BUG|ISSUE)\\d+)",
+    "u"
+   ]
+  ]
+ },
+ "steps": [
+  [
+   "given",
+   "Given|[ÉE]tant donn[ée]e?s?(?:\\s+qu(?:e\\b|['’]))?|Sachant(?:\\s+qu(?:e\\b|['’]))?|Soit"
+  ],
+  [
+   "when",
+   "When|Quand|Lorsqu(?:e\\b|['’])"
+  ],
+  [
+   "then",
+   "Then|Alors|Donc"
+  ],
+  [
+   "and",
+   "And|But|Et(?:\\s+qu(?:e\\b|['’]))?|Mais(?:\\s+qu(?:e\\b|['’]))?"
+  ],
+  [
+   "any",
+   "\\*"
+  ]
+ ]
+}</script>
 <script>
 const T = {
   en:{
@@ -193,10 +274,11 @@ const T = {
     previewTag:"⚠ Browser preview only — install QAIA for the binding /100 verdict.",
     k1:"Structural score", v1:"Deterministic · replayable", k2:"Who decides", v2:"Gate, not a model's mood",
     emptyPrompt:"Paste a Gherkin book and press <b>Judge it</b>.",
-    pv_bad:"Preview: a forced-STOP defect is present (hollow coverage or no verifiable outcome).",
-    pv_warn:"Preview: nothing fatal, but worth a look.",
+    pv_bad:"Preview: this book would not pass. The reasons are below.",
+    pv_warn:"Preview: no forced STOP, but too many points lost for a PASS.",
     pv_ok:"Preview: nothing obvious caught — nice.",
-    pv_none:"No scenario found — is this a Gherkin book?", pv_nothing:"Nothing to score yet.",
+    pv_none:"No scenario could be read, so there is no verdict.", pv_nothing:"The preview and the scorer read English and French Gherkin keywords only.",
+    pv_old:"This browser is too old to run the preview, so there is no verdict.", pv_oldFix:"Use a recent browser, or run the scorer from QAIA.",
     pv_noclean:"No obvious defect in this quick preview."
   },
   fr:{
@@ -218,10 +300,11 @@ const T = {
     previewTag:"⚠ Aperçu navigateur — installe QAIA pour le verdict /100 qui fait foi.",
     k1:"Score structurel", v1:"Déterministe · rejouable", k2:"Qui décide", v2:"La porte, pas l'humeur d'un modèle",
     emptyPrompt:"Colle un cahier Gherkin et clique <b>Juge-le</b>.",
-    pv_bad:"Aperçu : un défaut à arrêt forcé est présent (couverture creuse ou résultat non vérifiable).",
-    pv_warn:"Aperçu : rien de fatal, mais à regarder.",
+    pv_bad:"Aperçu : ce cahier ne passerait pas. Les raisons sont ci-dessous.",
+    pv_warn:"Aperçu : pas d'arrêt forcé, mais trop de points perdus pour un PASS.",
     pv_ok:"Aperçu : rien d'évident détecté — joli.",
-    pv_none:"Aucun scénario trouvé — est-ce bien du Gherkin ?", pv_nothing:"Rien à noter pour l'instant.",
+    pv_none:"Aucun scénario n'a pu être lu, donc pas de verdict.", pv_nothing:"L'aperçu et le scoreur ne lisent que les mots-clés Gherkin anglais et français.",
+    pv_old:"Ce navigateur est trop ancien pour l'aperçu, donc pas de verdict.", pv_oldFix:"Prends un navigateur récent, ou lance le scoreur de QAIA.",
     pv_noclean:"Aucun défaut évident dans cet aperçu rapide."
   }
 };
@@ -298,8 +381,8 @@ Scenario: Soumission de la facture
     label:{en:"Invented data",fr:"Données inventées"},
     reason:{en:"Unresolved placeholders cost points. With the source requirement attached, the anti-fabrication sniffer also flags untraceable technical values and the gate drops to FAIL.",
             fr:"Les marqueurs non résolus coûtent des points. Avec l’exigence source, le renifleur anti-fabrication signale aussi des valeurs techniques non traçables et la porte tombe à FAIL."},
-    findings:[{k:"warn",t:{en:"2 unresolved markers: [À DÉFINIR PAR LE TESTEUR], TODO — −5.",
-                           fr:"2 marqueurs non résolus : [À DÉFINIR PAR LE TESTEUR], TODO — −5."}},
+    findings:[{k:"warn",t:{en:"2 unresolved markers: [À DÉFINIR PAR LE TESTEUR], TODO — −10.",
+                           fr:"2 marqueurs non résolus : [À DÉFINIR PAR LE TESTEUR], TODO — −10."}},
               {k:"bad",t:{en:"With a source: http://tarif-prod-07.internal:8453, 137.50 EUR, TARIF-9987 trace to nothing → fabrication → FAIL.",
                          fr:"Avec une source : http://tarif-prod-07.internal:8453, 137.50 EUR, TARIF-9987 ne tracent à rien → fabrication → FAIL."}}],
     book:`# ACs: AC1,AC2
@@ -316,30 +399,30 @@ Scenario: Seuil de majoration
   When la facturation est calculée
   Then le montant inclut la majoration TODO`},
 
-  redundant:{ score:91, gate:"PASS", auth:true, signal:true,
+  redundant:{ score:100, gate:"PASS", auth:true, signal:true,
     label:{en:"Pesticide paradox",fr:"Paradoxe du pesticide"},
     reason:{en:"PASS, with a signal — never a forced STOP. Three scenarios share the same Given/When shape; only a literal changes. No new partition is tested.",
             fr:"PASS, avec un signal — jamais un arrêt forcé. Trois scénarios partagent la même forme Given/When ; seule une valeur change. Aucune nouvelle partition testée."},
-    findings:[{k:"warn",t:{en:"Same shape ×3 (only the age changes) — reported for human judgment, −9. Not failed: a boundary set and a copy-paste read as the same text, and that is a judgement about the domain.",
-                           fr:"Même forme ×3 (seul l’âge change) — signalé pour jugement humain, −9. Pas d’échec : un jeu de bornes et un copier-coller se lisent pareil, et c’est un jugement sur le domaine."}}],
+    findings:[{k:"warn",t:{en:"Same shape ×3 (only the age changes) — reported for human judgment, no points lost: a boundary set and a copy-paste read as the same text, and that is a judgement about the domain.",
+                           fr:"Même forme ×3 (seul l’âge change) — signalé pour jugement humain, sans perte de points : un jeu de bornes et un copier-coller se lisent pareil, et c’est un jugement sur le domaine."}}],
     book:`# ACs: AC1
 @QAIA-BILL-001 @AC1
 Scenario: Majoration à 80 ans
   Given un patient de 80 ans
   When la facturation est calculée
-  Then le montant inclut la majoration MCS
+  Then le montant inclut la majoration MCS de 5.00 EUR
 
 @QAIA-BILL-002 @AC1
 Scenario: Majoration à 85 ans
   Given un patient de 85 ans
   When la facturation est calculée
-  Then le montant inclut la majoration MCS
+  Then le montant inclut la majoration MCS de 5.00 EUR
 
 @QAIA-BILL-003 @AC1
 Scenario: Majoration à 90 ans
   Given un patient de 90 ans
   When la facturation est calculée
-  Then le montant inclut la majoration MCS`}
+  Then le montant inclut la majoration MCS de 5.00 EUR`}
 };
 
 const ORDER = ["good","hollow","noexpected","fabrication","redundant"];
@@ -379,41 +462,107 @@ document.getElementById("judge").onclick=()=>{
   if(current && !dirty){ render(EX[current], true); return; }
   lastPreview=preview(bookEl.value); render(lastPreview, false); };
 
+// Apercu : les memes regles que `structural_score.py`, profil universel. Les motifs ne sont pas
+// recopies a la main, ils viennent du scoreur (`#scorer-rules`) ; `check_site_preview.py` echoue
+// s'ils datent, ou si la porte rendue ici differe de celle du scoreur sur ses cahiers temoins.
+const RULES = JSON.parse(document.getElementById("scorer-rules").textContent);
+// `\b` et `\w` ignorent les lettres accentuees en JavaScript, pas en Python.
+const W = "[\\p{L}\\p{N}_]", WB = `(?:(?<=${W})(?!${W})|(?<!${W})(?=${W}))`;
+const rx = ([src,flags]) => new RegExp(src.replace(/\\b/g,WB).replace(/\\w/g,W), flags);
+// Compiles au premier usage : Safari et iOS avant 16.4 refusent `(?<=`, et une erreur au chargement
+// viderait toute la page.
+let RX, STEP;
+function compile(){
+  if(RX) return;
+  STEP = rx(["^(?:"+RULES.steps.map(([,p])=>"("+p+")").join("|")+")(?:\\b|\\s|(?<=['’]))(.*)","iu"]);
+  RX = Object.fromEntries(Object.entries(RULES.patterns).map(([k,list])=>[k,list.map(rx)]));
+}
+const hit = (k,s) => RX[k].some(r=>r.test(s));
+// Un motif scinde en deux (`TODO` et `todo:`) ne compte qu'une fois un texte que les deux lisent.
+const count = (k,s) => { let n=0, end=0;
+  RX[k].flatMap(r=>[...s.matchAll(new RegExp(r.source,r.flags+"g"))]).sort((a,b)=>a.index-b.index)
+    .forEach(m=>{ if(m.index>=end){ n++; end=m.index+m[0].length; } });
+  return n; };
+
 function preview(text){
-  const scen=splitScenarios(text), F=[]; let stop=false;
-  if(!scen.length) return {score:null,gate:"CONCERNS",auth:false,reasonKey:"pv_none",findings:[{k:"warn",tk:"pv_nothing"}]};
+  try{ compile(); }catch(e){
+    return {score:null,gate:"UNSCORED",auth:false,reasonKey:"pv_old",findings:[{k:"warn",tk:"pv_oldFix"}]}; }
+  const scen=splitScenarios(text), F=[], n=scen.length;
+  if(!n) return {score:null,gate:"UNSCORED",auth:false,reasonKey:"pv_none",findings:[{k:"warn",tk:"pv_nothing"}]};
+  const say=(k,s,en,fr)=>F.push({k,name:s&&s.name,en,fr});
+  const lost=new Set(), broken=new Set(); let stop=false, truncated=false, traced=0, named=0;
   scen.forEach(s=>{
-    const then=s.then.join(" ").toLowerCase(), gw=(s.given.concat(s.when)).join(" ");
-    if(/\[\s*(à|a)\s*d[eé]finir|todo|fixme|<\s*placeholder\s*>|\bxxx\b|\btbd\b/i.test(s.raw)) F.push({k:"warn",lit:(LANG==="fr"?`‘${s.name}’ — marqueur non résolu.`:`‘${s.name}’ — unresolved placeholder.`)});
-    if(!s.then.length){ F.push({k:"bad",lit:(LANG==="fr"?`‘${s.name}’ — aucun Then : pas un test. (C2)`:`‘${s.name}’ — no Then at all: not a test. (C2)`)}); stop=true; return; }
-    if(/\b(voir|see|cf\.?|selon|according to)\b.*(image|tableau|table|screenshot|capture|annexe|maquette)/i.test(then)){ F.push({k:"bad",lit:(LANG==="fr"?`‘${s.name}’ — le Then renvoie à une image/un tableau : couverture creuse. (C1)`:`‘${s.name}’ — Then defers to an image/table: hollow coverage. (C1)`)}); stop=true; }
-    else if(!/\d|"[^"]+"|status|http|=|égal|equal|contient|contains|affiche|displays|rejet|reject|\b(est|is)\b/i.test(then) && /correct|comme attendu|as expected|works?|fonctionne|properly|sans erreur|ok\b/i.test(then)){ F.push({k:"bad",lit:(LANG==="fr"?`‘${s.name}’ — le Then n’affirme rien de vérifiable. (C2)`:`‘${s.name}’ — Then asserts nothing verifiable. (C2)`)}); stop=true; }
-    if(/(…|\.\.\.|\bet|\bla)\s*$/i.test(gw) || s.when.some(w=>w.split(/\s+/).length<2)) F.push({k:"warn",lit:(LANG==="fr"?`‘${s.name}’ — un pas semble tronqué.`:`‘${s.name}’ — a step looks truncated.`)});
-    if(!s.tags.some(t=>/@QAIA-|@[A-Z]{2,}-?\d/.test(t))) F.push({k:"warn",lit:(LANG==="fr"?`‘${s.name}’ — pas d’@ID stable : non traçable.`:`‘${s.name}’ — no stable @ID: not traceable.`)});
+    const steps=s.steps.map(x=>x.text), then=s.then;
+    if(s.name && steps.length) named++;
+    if(s.tags.some(t=>new RegExp("^(?:"+RX.requirement[0].source+")","u").test(t))) traced++;
+    if(steps.some(t=>/(…|\.\.\.|,|-)$/.test(t))){ truncated=true; broken.add(s);
+      say("warn",s,"a step looks truncated.","un pas semble tronqué."); }
+    if(!then.length){
+      lost.add(s);
+      if(steps.length && s.steps.every(x=>x.role==="any")){
+        say("warn",s,"uses only `*` steps: its expected result was not assessed.","n’a que des pas `*` : son résultat attendu n’a pas été évalué."); return; }
+      broken.add(s); stop=true;
+      say("bad",s,"no expected result: not a test. (C2)","aucun résultat attendu : pas un test. (C2)"); return; }
+    if(then.every(t=>hit("hollow",t))){ lost.add(s); stop=true;
+      say("bad",s,"the Then defers to an image, a table or a document: hollow coverage. (C1)","le Then renvoie à une image, un tableau ou un document : couverture creuse. (C1)"); return; }
+    const strict=t=>hit("assertOutsideQuotes",t.replace(/"[^"]*"|'[^']*'/g," ")) || hit("assertNearQuote",t);
+    if(!then.some(strict) && then.some(t=>hit("vague",t))){ lost.add(s); stop=true;
+      say("bad",s,"the Then asserts nothing verifiable. (C2)","le Then n’affirme rien de vérifiable. (C2)"); return; }
+    if(!then.some(t=>hit("assertion",t))){ lost.add(s);
+      say("warn",s,"no concrete value, state or status recognised in the Then.","aucune valeur, aucun état ni statut concret reconnu dans le Then."); }
   });
-  const bad=F.some(f=>f.k==="bad");
-  return {score:null, gate:bad?"FAIL":(F.length?"CONCERNS":"PASS"), auth:false,
-    reasonKey: bad?"pv_bad":(F.length?"pv_warn":"pv_ok"),
+  const markers=count("marker", text.replace(new RegExp(RX.quotedData[0].source,"giu"),'""'));
+  if(markers){ say("warn",null,`${markers} unresolved marker(s): TODO, TBD, placeholder…`,`${markers} marqueur(s) non résolu(s) : TODO, TBD, placeholder…`);
+    if(markers>=3) stop=true; }
+  // copies : memes pas, docstrings et lignes d'Examples, comme `group_by_shape`
+  const flat=t=>t.replace(/\s+/g," ").trim().toLowerCase(), shapes={};
+  scen.forEach(s=>{ let inThen=false; const shape=[];
+    s.steps.forEach(x=>{ if(x.role==="then") inThen=true; else if(x.role==="given"||x.role==="when") inThen=false;
+      if(!inThen) shape.push([x.role, flat(x.text.replace(/"[^"]*"|'[^']*'/g,"<val>").replace(/\d+/g,"<num>"))]); });
+    const k=JSON.stringify(shape), g=shapes[k]=shapes[k]||{texts:{}};
+    const t=JSON.stringify([s.steps.map(x=>[flat(x.text),x.docs]),s.rows]); (g.texts[t]=g.texts[t]||[]).push(s); });
+  let copies=0; Object.values(shapes).flatMap(g=>Object.values(g.texts)).filter(g=>g.length>1).forEach(g=>{ copies+=g.length;
+    say("warn",g[0],`${g.length} scenarios with identical steps.`,`${g.length} scénarios aux pas identiques.`); });
+  const base=25*named/n + 30*(n-lost.size)/n + 20*(1-broken.size/n), rescaled=base*100/75;
+  const raw=traced ? Math.max(base+25*traced/n, rescaled) : rescaled;
+  const score=Math.max(0, Math.round(raw-Math.min(25,5*markers)-Math.min(15,3*copies)));
+  let gate = stop||score<60 ? "FAIL" : score<80 ? "CONCERNS" : "PASS";
+  if(truncated && gate==="PASS") gate="CONCERNS";
+  return {score:null, gate, auth:false,
+    reasonKey: gate==="FAIL"?"pv_bad":(gate==="CONCERNS"?"pv_warn":"pv_ok"),
     findings: F.length?F:[{k:"ok",tk:"pv_noclean"}]};
 }
 function splitScenarios(text){
-  const out=[]; let cur=null,inThen=false,tags=[];
-  text.split("\n").forEach(raw=>{ const l=raw.trim();
+  const out=[], common=[]; let cur=null, tags=[], ruleSteps=[], inRule=false, background=null, inExamples=false, doc=null, margin=0, body=null;
+  text.split(/\r?\n/).forEach(raw=>{ const l=raw.trim();
+    const into=background||(cur&&cur.own);
+    if(doc){ if(l.startsWith(doc)) doc=null;
+      else if(body) body.push(raw.slice(0,margin).trim() ? raw.trimStart() : raw.slice(margin)); return; }
+    if(l.startsWith('"""')||l.startsWith("```")){ doc=l.slice(0,3); margin=raw.length-raw.trimStart().length; body=null;
+      if(into && into.length){ body=[l.slice(3).trim()]; into[into.length-1].docs.push(body); } return; }
     if(l.startsWith("@")){ tags=tags.concat(l.split(/\s+/)); return; }
-    let m=l.match(/^(Scenario Outline|Scenario Template|Scenario|Scénario|Example|Exemple)\s*:\s*(.*)/i);
-    if(m){ if(cur)out.push(cur); cur={name:m[2]||"(unnamed)",raw:"",given:[],when:[],then:[],tags}; tags=[]; inThen=false; return; }
-    if(!cur) return; cur.raw+=" "+l;
-    let s=l.match(/^(Given|When|Then|And|But|Soit|Quand|Alors|Et|Mais)\b(.*)/i);
-    if(s){ const k=s[1].toLowerCase(), t=(s[2]||"").trim();
-      if(k==="then"||k==="alors"){inThen=true;cur.then.push(t);}
-      else if(k==="given"||k==="soit"){inThen=false;cur.given.push(t);}
-      else if(k==="when"||k==="quand"){inThen=false;cur.when.push(t);}
-      else { (inThen?cur.then:cur.when).push(t); } }
+    if(/^(Background|Contexte)\s*:/i.test(l)){ background=inRule?ruleSteps:common; cur=null; inExamples=false; return; }
+    if(/^(Rule|R[ée]gle)\s*:/i.test(l)){ inRule=true; ruleSteps=[]; background=null; cur=null; inExamples=false; return; }
+    if(/^(Examples|Exemples|Scenarios)\s*:/i.test(l)){ inExamples=true; return; }
+    if(l.startsWith("|")){ if(inExamples && cur) cur.rows.push(l.replace(/^\|+|\|+$/g,"").split("|").map(c=>c.trim()));
+      else if(into && into.length){ const last=into[into.length-1];
+        last.text=(last.text+" "+l.replace(/^[| ]+|[| ]+$/g,"").replace(/\|/g," ")).trim(); } return; }
+    const m=l.match(/^(Scenario Outline|Scenario Template|Scenario|Sc[ée]nario|Plan du sc[ée]nario|Example|Exemple)\s*:\s*(.*)/i);
+    if(m){ background=null; inExamples=false; cur={name:m[2].trim(),tags,own:[],rows:[],before:[common,ruleSteps]}; out.push(cur); tags=[]; return; }
+    if(!l.startsWith("#") && cur) tags=[];
+    const s=l.match(STEP);
+    if(s && into){ const i=RULES.steps.findIndex((_,k)=>s[k+1]!==undefined);
+      into.push({role:RULES.steps[i][0], text:s[RULES.steps.length+1].trim(), docs:[]}); }
   });
-  if(cur)out.push(cur); return out;
+  out.forEach(s=>{ s.steps=[...s.before[0],...s.before[1],...s.own]; s.then=[]; let inThen=false;
+    s.steps.forEach(x=>{ if(x.role==="then") inThen=true; else if(x.role==="given"||x.role==="when") inThen=false;
+      if(inThen && (x.role==="then"||x.role==="and")) s.then.push(x.text); }); });
+  return out;
 }
 
-function fText(f){ return f.t ? f.t[LANG] : (f.tk ? T[LANG][f.tk] : f.lit); }
+// Le nom du scenario vient du texte colle : il est echappe avant d'entrer dans la page.
+const esc = s => s.replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function fText(f){ return f.t ? f.t[LANG] : f.tk ? T[LANG][f.tk] : (f.name ? `‘${esc(f.name)}’ — ` : "") + f[LANG]; }
 function render(v, auth){
   const t=T[LANG];
   const scoreHtml = v.score==null ? '<div class="score" style="color:var(--muted)">–<small>/100</small></div>'
