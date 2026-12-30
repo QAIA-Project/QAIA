@@ -18,7 +18,7 @@
 #   1. `working-directory` points at the campaign suite instead of `tests/`, because that is
 #      where the generated suite lives in this repository. The template assumes the suite sits
 #      at the repo root, which is the normal case for a user.
-#   2. Actions are pinned by commit SHA rather than by `@v4` tag, per this repository's own
+#   2. Actions are pinned by commit SHA rather than by major tag, per this repository's own
 #      supply-chain rule (decision T15). The template keeps tags because a pinned SHA in a
 #      generated file rots silently for the user.
 #   3. `API_TOKEN` is dropped: this suite authenticates against nothing. Keeping a reference to
@@ -66,7 +66,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: eval/skill-eval-campaign-2026-07-29/US-EVAL-001-saucedemo-login/automation/tests/package-lock.json
 
@@ -84,10 +84,16 @@ jobs:
       - name: Run Playwright suite (excludes @quarantine)
         run: npx playwright test --grep-invert "@quarantine"
 
+      # `--pass-with-no-tests` keeps this step green when nothing is quarantined, the normal case.
+      # Its reports get their own names: with the default ones, this run would overwrite the
+      # JUnit and HTML reports of the blocking run above.
       - name: Run quarantined tests (non-blocking, reported separately)
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: npx playwright test --grep "@quarantine" --output=quarantine-results
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: quarantine-junit.xml
+          PLAYWRIGHT_HTML_OUTPUT_DIR: quarantine-report
+        run: npx playwright test --grep "@quarantine" --pass-with-no-tests --output=quarantine-results --reporter=list,junit,html
 
       # Uploaded whether the suite passed or failed. A CI that only keeps evidence of its green
       # runs is the one shape of evidence this project has no use for.
@@ -101,5 +107,8 @@ jobs:
             eval/skill-eval-campaign-2026-07-29/US-EVAL-001-saucedemo-login/automation/tests/results.json
             eval/skill-eval-campaign-2026-07-29/US-EVAL-001-saucedemo-login/automation/tests/playwright-report/
             eval/skill-eval-campaign-2026-07-29/US-EVAL-001-saucedemo-login/automation/tests/test-results/
+            eval/skill-eval-campaign-2026-07-29/US-EVAL-001-saucedemo-login/automation/tests/quarantine-junit.xml
+            eval/skill-eval-campaign-2026-07-29/US-EVAL-001-saucedemo-login/automation/tests/quarantine-report/
+            eval/skill-eval-campaign-2026-07-29/US-EVAL-001-saucedemo-login/automation/tests/quarantine-results/
           retention-days: 14
           if-no-files-found: warn
