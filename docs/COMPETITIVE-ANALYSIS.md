@@ -11,8 +11,9 @@
 > - **Pas « 100 % Markdown »** : depuis le 2026-08-09, `qaia-score` livre ses scoreurs en Python
 >   lisible et épinglé, qui ne s'exécute que lorsque l'utilisateur invoque `judge`. Rien ne
 >   s'exécute à l'installation ; aucun hook, agent ou serveur MCP.
-> - **Le coût** (~2,9× un prompt direct) a été mesuré sur le parcours à six skills, avant la
->   fusion ; il n'a pas été remesuré ([#96](https://github.com/QAIA-Project/QAIA/issues/96)).
+> - **Le coût** a été remesuré le 2026-12-30 : 104 à 119 k tokens par passage contre 64 à 72 k pour
+>   un prompt direct, à utilisabilité jugée égale
+>   ([rapport](../eval/generate-vs-direct-2026-12-30/REPORT.md)).
 > - **Toujours 0 étoile et 0 pilote** ([`STATUS.md`](STATUS.md)).
 
 Demande fondateur (D67, mandat élargi post-M0) : regarder ce qui existe déjà sur le marché
@@ -368,3 +369,32 @@ là où deux des leurs sont signalées sans qu'aucun scénario ne les incarne.
 **Et l'épreuve nous a trouvé un défaut** : notre cahier assère 17 codes HTTP que l'exigence ne
 mentionne jamais ([#83](https://github.com/QAIA-Project/QAIA/issues/83)). Il passait inaperçu parce
 que nous avons aussi écrit l'application — un oracle circulaire.
+
+## 2026-12-30 — les deux absents : Playwright Test Agents et BMAD TEA
+
+Le comparatif citait le premier en une ligne et le second pas du tout. Lu dans leur documentation, **aucun
+des deux n'a été exécuté**.
+
+| | Playwright Test Agents | BMAD TEA | QAIA |
+|---|---|---|---|
+| Point de départ | une demande et un test d'amorce ; exigence facultative, « pour le contexte » | exigences, risques, code existant | une exigence, ou un cahier et une suite existants |
+| Ce qui sort | plan Markdown, puis tests Playwright | huit parcours : conception, tests, revue, matrice, porte | cahier Gherkin tracé, puis tests Playwright |
+| Test rouge | un réparateur corrige le test, **ou le saute s'il croit la fonction cassée** | revue et porte PASS / CONCERNS / FAIL | rien n'est réparé en silence ; la quarantaine est une décision humaine |
+| Note d'une suite | aucune | 0 à 100, formule publiée (10, 5, 2 ou 1 point par défaut) | 0 à 100, par un script lisible et rejouable |
+| Traçabilité à l'exigence | aucune annoncée | oui, matrice et décision de porte | oui |
+| Installation | incluse dans Playwright | `npx skills add`, puis `bmad setup tea` (Node, uv) | trois plugins Claude Code, rien à compiler |
+
+**Ce que cela change pour QAIA.**
+
+- **Générer du Playwright n'est plus un argument.** L'outil officiel le fait, dans VS Code, Claude
+  Code, Codex et OpenCode. C'est un élément pour #111, pas une décision.
+- **TEA est le concurrent le plus proche de `judge`** : il note des tests existants, trace et rend une
+  porte. Sa documentation donne la formule mais ne dit pas qui compte les défauts, un script ou le
+  modèle. Le nôtre est un script : même fichier, même note.
+- **Ce qui reste propre à QAIA** : noter un cahier Gherkin écrit par n'importe qui, mesuré sur 244
+  fichiers étrangers, et garder l'ambiguïté attachée au scénario. Le README commence désormais par là.
+
+Sources : [Playwright Test Agents](https://playwright.dev/docs/test-agents),
+[TEA, commandes](https://bmad-code-org.github.io/bmad-method-test-architecture-enterprise/reference/commands/),
+[TEA, dépôt](https://github.com/bmad-code-org/bmad-method-test-architecture-enterprise) (MIT, 115 étoiles
+à la dernière copie consultée).

@@ -93,7 +93,10 @@ The weights are **rescaled to 100 over the dimensions assessed**. A dimension no
 named in `scoreScope.excluded` and in `notes`, never scored zero; `--profile qaia` assesses all
 five. Read `scoreScope` before the number: a score over two dimensions is narrow, and says so.
 Timing discipline joined the two always-assessed dimensions on 2026-11-23 (#112): before it, a
-foreign suite with fixed waits on the meter could display 100.0.
+foreign suite with fixed waits on the meter could display 100.0. A fixed deduction per wait was
+measured against it on seven foreign suites and refused: 8 of their 22 waits prove an *absence* (no
+XSS fired, no layout shift), where a delay is the test itself. **Read the findings, not only the
+total**: a large suite dilutes its waits.
 
 **Findings that are blocking regardless of score:**
 
@@ -141,6 +144,8 @@ nothing.
   track usable against any target — including public sites nobody owns — and keeps the score
   comparable between runs. Never mutate the SUT.
 - **Survivors are blocking.** Report each with `file:line` and the inversion applied.
+- A spec file that is a symbolic link leading out of the suite is never mutated: it is listed in
+  `mutation.outside_suite` and blocks, because its assertions were not tested.
 - If the suite cannot run, report `mutation.status = blocked` and say plainly that **the
   assertions have not been shown to be load-bearing.** Do not let a good static score stand in
   for it, and do not present the run as scored. The same sentence is owed for **any** state that

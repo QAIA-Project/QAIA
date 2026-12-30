@@ -737,11 +737,11 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     # pas en Gherkin. Elles ne comptaient deja pas dans le score, mais elles produisaient 493
     # constats sur les 666 d'un corpus etranger : un bruit qui noyait les 159 constats reels.
     # Elles ne sont donc plus emises que sous le profil `qaia`, demande explicitement.
-    if profile == "qaia":
-        if no_priority:
-            findings.append(f"missing priority tag (@P1/@P2/@P3): {no_priority}")
-        if technique_hits:
-            findings.append(f"technique tag count != 1 from the closed list: {technique_hits}")
+    # `audit_tags` est le seul endroit qui en decide : hors de ce profil, les deux sont absents.
+    if no_priority:
+        findings.append(f"missing priority tag (@P1/@P2/@P3): {no_priority}")
+    if technique_hits:
+        findings.append(f"technique tag count != 1 from the closed list: {technique_hits}")
     if not tag_audit["negativeRatioAssessed"]:
         notes.append("negative ratio NOT ASSESSED: no scenario carries the @negative tag, so "
                      "there is no negative-path convention to measure here. The ratio is null, "

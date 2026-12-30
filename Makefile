@@ -40,6 +40,7 @@ check: ## Lance tous les controles que la CI lance (skills, provenance, outillag
 	# Depuis la racine : les manifestes de `examples/` et `site-qa/` comptent aussi.
 	python eval/tools/validate_manifest.py --batch .
 	python eval/tools/check_universal_default.py
+	python eval/tools/mutate_guards.py
 	python eval/tools/check_skill_cli_claims.py
 	python eval/tools/check_repo_structure.py
 	# Le produit passe son propre outil : la suite et les cahiers de la demo ExpenseFlow.

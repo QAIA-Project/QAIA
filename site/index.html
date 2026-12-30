@@ -229,7 +229,7 @@ Scenario: A line at exactly the receipt
     </details>
 
     <h3>And a coverage matrix that admits what it doesn't know</h3>
-    <p class="lede">This is the part most generators skip. Every scenario traces back to an acceptance criterion and a condition — and where the story is ambiguous, the row says so instead of quietly picking an interpretation. The run raised nine open questions; eleven of its 38 scenarios carry one by name.</p>
+    <p class="lede">This is the part most generators skip. Every scenario traces back to an acceptance criterion and a condition — and where the story is ambiguous, the row says so instead of quietly picking an interpretation. The run raised nine open questions; eleven of its 38 scenarios carry one by name. (The book holds 45 today: seven were added later, for behaviours the test suite exercised and the book had missed.)</p>
     <div class="scroll" tabindex="0" role="region">
       <table>
         <caption class="sr-only">Five rows from the coverage matrix of one QAIA run: acceptance criterion, condition, scenario ID, priority, rationale and confidence.</caption>
@@ -246,7 +246,7 @@ Scenario: A line at exactly the receipt
     <p class="lede" style="margin-top:14px">Q1, Q2 and the rest are not decoration — they are questions put to a human before the book is accepted, each with the trade-off spelled out. The tool proposes; you arbitrate; nothing is silently resolved. That is the design. <strong>It is also the part with the least evidence behind it</strong> — the run above was batch-executed with every arbitration defaulted, and no human has yet sat through the interactive path on real work.</p>
 
     <div class="grid3" style="margin-top:26px">
-      <div class="card"><span class="num">38</span><p>scenarios derived from one user story, each traced to an AC and a condition</p></div>
+      <div class="card"><span class="num">38</span><p>scenarios the run derived from one user story, each traced to an AC and a condition</p></div>
       <div class="card"><span class="num">24</span><p>carry <code>@negative</code> or <code>@boundary</code>. What actually gates is narrower and stricter: every rule that can refuse or deny must have a scenario exercising that path. The raw ratio is reported as a happy-path-bias signal, never a threshold to pad toward — <a href="https://github.com/QAIA-Project/QAIA/blob/main/docs/adr/0001-negative-coverage-gate.md">ADR 0001</a> explains why the ratio gate was scrapped</p></div>
       <div class="card"><span class="num">11</span><p>rows flagged low-confidence with the open question named</p></div>
     </div>

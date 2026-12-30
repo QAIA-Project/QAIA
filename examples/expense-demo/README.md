@@ -73,7 +73,8 @@ full, real journey output under `qaia-journey/`, exactly as the skills specify:
 - `qaia-journey/state/US-004/00-source.md` … `04-priorities.md` — ingestion, extraction, ambiguity
   hunt (9 questions, 5 open / 4 assumption), ISTQB technique map + 37 conditions, risk-based
   priorities.
-- `qaia-journey/testbooks/US-004/*.feature` — 38 Gherkin scenarios (`@QAIA-US-004-001..038`),
+- `qaia-journey/testbooks/US-004/*.feature` — 45 Gherkin scenarios: `001..038` from the run,
+  `039..045` added later for behaviours the suite exercised and the book had missed,
   `coverage-matrix.md`, `synthesis.md`, `generated.snapshot.md`.
 
 Execution was **non-interactive** (batch mode, `simulated: <default applied>` at every

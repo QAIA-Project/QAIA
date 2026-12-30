@@ -15,6 +15,11 @@ your session beyond what you already send to Claude.
 **▶ [Try it live](https://qaia-project.github.io/QAIA/try.html)** — paste a Gherkin test book and
 watch QAIA judge it. A high score can still fail; the demo shows why.
 
+**Already have `.feature` files or a Playwright suite?** Start there: `judge` scores what you wrote,
+whatever its conventions, in English or in French, and says what each verdict rests on.
+[Install only `qaia-score`](#install), then *"judge the test books in `features/`"*. On 244 public
+files we did not write, 124 pass; the [dashboard](docs/STATUS-en.md) shows how to replay it.
+
 ## The whole product in one screen
 
 One acceptance criterion from [`eval/gold-set/US-004-expense-approval.md`](eval/gold-set/US-004-expense-approval.md):
@@ -42,7 +47,8 @@ human can overturn it in one line instead of finding it in production. A stable 
 regeneration, the criterion it came from, the technique that produced it, and the ambiguity
 declared rather than guessed away.
 
-38 scenarios came from that one story, 11 flagged low-confidence. **Disclosed, because a demo
+38 scenarios came from that one story, 11 flagged low-confidence (the book holds 45 today: seven
+were added later, for behaviours the test suite exercised and the book had missed). **Disclosed, because a demo
 should be:** that ticket is our own gold-set fixture with ambiguities planted on purpose, the run
 was non-interactive (every human decision recorded as `simulated`), and the acting model had read
 the file's sequestered judge section — all three stated in
@@ -119,7 +125,7 @@ has ever run it end to end**, and what it produces for a real user is unmeasured
 
 ## Status and limits
 
-**Pre-alpha, in active development.** `qaia-core` 0.7.0 (1 skill, `generate`), `qaia-playwright` 0.3.2
+**Pre-alpha, in active development.** `qaia-core` 0.7.0 (1 skill, `generate`), `qaia-playwright` 0.3.3
 (2 skills, `automate` and `probe`), `qaia-score` 0.4.0 (**1 skill**, `judge`) — **4 skills** — all
 validating `--strict`, proven end-to-end on two independent domains: healthcare
 ([`examples/medibook/`](examples/medibook), 26 tests / 32 executions, all green) and finance/HR

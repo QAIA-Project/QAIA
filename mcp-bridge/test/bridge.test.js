@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listSkills, getSkillContent, getOutputContract } from '../src/skills.js';
+import { listSkills, getSkillContent, getSkillPage, getOutputContract } from '../src/skills.js';
 import { scoreFeature, validateManifest } from '../src/tools.js';
-import { readdirSync, existsSync } from 'node:fs';
+import { readdirSync, existsSync, readFileSync } from 'node:fs';
 
 // The count is READ FROM DISK, never hard-coded. The previous version asserted
 // `length >= 29` under a title claiming "all 29" — the repository had 35 by then, so the
@@ -39,7 +39,6 @@ test('list_skills exposes every shipped skill, each with a name and description'
 test('get_skill_content reads a real skill end to end', async () => {
   const skills = await listSkills();
   // `istqb-design` was the target until 2026-08-24, when it became a step page of `generate`.
-  // get_skill_content serves a SKILL.md only, so the target follows the skill, not the page.
   const target = skills.find((s) => s.id === 'qaia-core/generate');
   assert.ok(target, 'generate should be listed');
   const content = await getSkillContent(target.id);
@@ -49,6 +48,33 @@ test('get_skill_content reads a real skill end to end', async () => {
 
 test('get_skill_content refuses a path-traversal id', async () => {
   await assert.rejects(() => getSkillContent('../../../../etc/passwd'), /refused|invalid/);
+});
+
+// Every page a SKILL.md names must be reachable, or the client cannot follow the journey (#122).
+test('every page named in a SKILL.md is served', async () => {
+  let named = 0;
+  for (const s of await listSkills()) {
+    const body = await getSkillContent(s.id);
+    for (const page of new Set(body.match(/(?<![\w/])references\/[\w-]+\.md|(?:\.\.\/)+[\w-]+\.md/g) || [])) {
+      const [plugin, dir] = s.id.split('/');
+      const onDisk = readFileSync(new URL(`../../plugins/${plugin}/skills/${dir}/${page}`, import.meta.url), 'utf8');
+      assert.equal(await getSkillPage(s.id, page), onDisk, `${s.id} ${page}`);
+      named += 1;
+    }
+  }
+  assert.ok(named >= 15, `only ${named} pages found in the SKILL.md files: the test reads nothing`);
+});
+
+test('get_skill_page refuses anything list_skills did not return', async () => {
+  for (const [id, page] of [
+    ['qaia-core/generate', '../../../../package.json'],
+    ['qaia-core/generate', 'references/../../../../../README.md'],
+    ['qaia-core/generate', '/etc/passwd'],
+    ['qaia-core/generate', 'references/nope.md'],
+    ['../../eval', 'README.md'],
+  ]) {
+    await assert.rejects(() => getSkillPage(id, page), /refused|invalid/, `${id} ${page}`);
+  }
 });
 
 test('get_output_contract reads the real contract doc', async () => {

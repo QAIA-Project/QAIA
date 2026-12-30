@@ -11,7 +11,8 @@ un detecteur qui signale tout passerait la premiere et serait inutilisable.
   3. le nom commun « todo » etait lu comme le marqueur `TODO` ;
   4. `Lorsque` et `Étant donné` n'etaient pas lus comme des pas ;
   5. un test ecrit sur une seule ligne etait declare vide ;
-  6. `automation_score.py` executait la suite jugee sans qu'on le lui demande.
+  6. `automation_score.py` executait la suite jugee sans qu'on le lui demande ;
+  7. sa piste mutation ecrivait, a travers un lien symbolique, hors de la suite designee.
 
 Run: python eval/tools/selfcheck_false_verdicts.py
 """
@@ -219,6 +220,54 @@ try:
           json.loads(p.stdout.decode("utf-8"))["mutation"]["status"], "ok")
 finally:
     shutil.rmtree(d, ignore_errors=True)
+
+# --- 7. muter ne sort pas de la suite ----------------------------------------------------------
+# D'abord sans lien, pour les machines Windows qui n'ont pas le droit d'en creer.
+d = scratch("a.spec.ts", BODY % ("  await %s;" % VISIBLE))
+ext = scratch("b.spec.ts", BODY % ("  await %s;" % VISIBLE))
+try:
+    m = A.mutation_track([os.path.join(d, "a.spec.ts"), os.path.join(ext, "b.spec.ts")], d, d,
+                         [sys.executable, "-c", ""], 0, 30)
+    check("un fichier hors de la suite n'est pas mute", (m["total"], len(m["outside_suite"])), (1, 1))
+    commonpath = A.os.path.commonpath
+    try:
+        A.os.path.commonpath = lambda _p: (_ for _ in ()).throw(ValueError("different drives"))
+        check("un autre lecteur Windows est hors de la suite", A.outside(ext, d), True)
+    finally:
+        A.os.path.commonpath = commonpath
+finally:
+    shutil.rmtree(d, ignore_errors=True)
+    shutil.rmtree(ext, ignore_errors=True)
+
+d = scratch("a.spec.ts", BODY % ("  await %s;" % VISIBLE))
+ext = scratch("b.spec.ts", BODY % ("  await %s;" % VISIBLE))
+try:
+    os.symlink(os.path.join(ext, "b.spec.ts"), os.path.join(d, "b.spec.ts"))
+except (OSError, NotImplementedError):
+    pass                                    # Windows sans droit de creer un lien
+else:
+    # Le faux lanceur note l'etat du fichier exterieur a CHAQUE execution : apres coup, la
+    # restauration l'aurait deja remis en place et la faute serait invisible.
+    seen = os.path.join(ext, "vus")
+    with open(os.path.join(ext, "b.spec.ts"), encoding="utf-8") as fh:
+        before = fh.read()
+    probe = os.path.join(ext, "runner.py")
+    with open(probe, "w", encoding="utf-8") as fh:
+        fh.write("open(%r, 'a').write(str(open(%r).read() == %r) + '\\n')\n"
+                 % (seen, os.path.join(ext, "b.spec.ts"), before))
+    m = A.mutation_track(A.find_spec_files(d)[0], d, d, [sys.executable, probe], 0, 30)
+    with open(seen, encoding="utf-8") as fh:
+        check("le fichier lie hors de la suite n'est jamais mute", set(fh.read().split()), {"True"})
+    check("... il est nomme", m["outside_suite"], ["b.spec.ts"])
+    check("... et le fichier de la suite l'est toujours", m["total"], 1)
+    p = subprocess.run([sys.executable, os.path.join(HERE, "automation_score.py"), "--tests-dir", d,
+                        "--run-cmd", '"%s" "%s"' % (sys.executable, probe)],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    check("... et le verdict le dit au lieu d'annoncer zero survivante",
+          "symbolic links" in " ".join(json.loads(p.stdout.decode("utf-8"))["blocking"]["reasons"]), True)
+finally:
+    shutil.rmtree(d, ignore_errors=True)
+    shutil.rmtree(ext, ignore_errors=True)
 
 if failures:
     print("selfcheck_false_verdicts: %d ECHEC(S)\n" % len(failures))

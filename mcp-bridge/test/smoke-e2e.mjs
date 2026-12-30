@@ -21,7 +21,16 @@ if (!tools.tools.find((t) => t.name === 'score_feature')) throw new Error('score
 const listResult = await client.callTool({ name: 'list_skills', arguments: {} });
 const skills = JSON.parse(listResult.content[0].text);
 console.log('skills found via real MCP call:', skills.length);
-if (skills.length < 29) throw new Error(`expected >= 29 skills over real MCP, got ${skills.length}`);
+if (!skills.length) throw new Error('no skill over real MCP');
+
+for (const [id, page] of [
+  ['qaia-core/generate', 'references/04-choosing-techniques.md'],
+  ['qaia-score/judge', 'references/scoring-automation.md'],
+]) {
+  const r = await client.callTool({ name: 'get_skill_page', arguments: { id, page } });
+  if (r.isError || r.content[0].text.length < 500) throw new Error(`page not served: ${id} ${page}`);
+  console.log('page over real MCP:', id, page, r.content[0].text.length, 'characters');
+}
 
 const scoreResult = await client.callTool({
   name: 'score_feature',

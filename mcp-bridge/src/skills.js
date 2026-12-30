@@ -2,7 +2,7 @@
 // (Cursor, Copilot, ...) to read and follow the same way Claude Code reads a local skill file.
 // No business logic here beyond "find the file, read it" -- the interpretation of the content
 // is entirely up to the calling model, exactly as it already is inside Claude Code.
-import { readFile, readdir } from 'node:fs/promises';
+import { lstat, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,6 +32,27 @@ function parseFrontmatter(text) {
     return line ? line.slice(key.length + 1).trim() : null;
   };
   return { name: get('name'), description: get('description') };
+}
+
+// The files a SKILL.md sends its reader to: everything in its own folder, plus the contract
+// shared by the skills of the plugin and the two plugin-level files they cite. Symbolic links are not files here, so they
+// are never listed -- and only a listed page can be read.
+const ABOVE = ['../README.md', '../../README.md', '../../OUTPUT-CONTRACT.md'];
+
+async function listPages(skillPath, below = '') {
+  const pages = [];
+  for (const entry of await readdir(path.join(skillPath, below), { withFileTypes: true })) {
+    const page = path.posix.join(below, entry.name);
+    if (entry.isDirectory()) pages.push(...(await listPages(skillPath, page)));
+    else if (entry.isFile() && page !== 'SKILL.md') pages.push(page);
+  }
+  if (!below) {
+    for (const page of ABOVE) {
+      const stat = await lstat(path.join(skillPath, page)).catch(() => null);
+      if (stat?.isFile()) pages.push(page);
+    }
+  }
+  return pages.sort();
 }
 
 // Enumerates every SKILL.md under plugins/*/skills/*/ -- the exact same set the CI frontmatter
@@ -64,6 +85,7 @@ export async function listSkills() {
         plugin: plugin.name,
         name: name || skillDir.name,
         description: description || '',
+        pages: await listPages(path.join(skillsDir, skillDir.name)),
       });
     }
   }
@@ -83,6 +105,18 @@ export async function getSkillContent(id) {
     throw new Error('resolved path escapes plugins/ -- refused');
   }
   return readFile(skillPath, 'utf8');
+}
+
+// Reads one page of a skill. Both names must be ones list_skills returned: the client picks from a
+// list, it never supplies a path.
+export async function getSkillPage(id, page) {
+  const skill = (await listSkills()).find((s) => s.id === id);
+  if (!skill) throw new Error('invalid skill id, expected one returned by list_skills');
+  if (!skill.pages.includes(page)) {
+    throw new Error(`refused: "${page}" is not a page of ${id}. Pages: ${skill.pages.join(', ')}`);
+  }
+  const [plugin, skillDir] = id.split('/');
+  return readFile(path.join(PLUGINS_DIR, plugin, 'skills', skillDir, page), 'utf8');
 }
 
 export async function getOutputContract() {

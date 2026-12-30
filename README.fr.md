@@ -16,6 +16,12 @@ envoyez déjà à Claude.
 **▶ [Essayer en ligne](https://qaia-project.github.io/QAIA/try.html)** — colle un cahier Gherkin
 et regarde QAIA le juger. Un score élevé peut quand même échouer ; la démo montre pourquoi.
 
+**Vous avez déjà des `.feature` ou une suite Playwright ?** Commencez par là : `judge` note ce que
+vous avez écrit, quelles que soient vos conventions, en français ou en anglais, et dit sur quoi repose chaque
+verdict. [N'installez que `qaia-score`](#installer), puis *« juge les cahiers de `features/` »*. Sur
+244 fichiers publics que nous n'avons pas écrits, 124 passent ; le [tableau de bord](docs/STATUS.md)
+dit comment rejouer la mesure.
+
 ## Le produit entier en un écran
 
 Un critère d'acceptation, tiré de [`eval/gold-set/US-004-expense-approval.md`](eval/gold-set/US-004-expense-approval.md)
@@ -44,7 +50,9 @@ fichier** — pour qu'un humain la renverse en une ligne au lieu de la découvri
 identifiant stable qui survit à la régénération, le critère dont il vient, la technique qui l'a
 produit, et l'ambiguïté déclarée plutôt que devinée.
 
-38 scénarios sont sortis de cette seule histoire, 11 marqués « confiance basse ». **Divulgué,
+38 scénarios sont sortis de cette seule histoire, 11 marqués « confiance basse » (le cahier en
+compte 45 aujourd'hui : sept ont été ajoutés ensuite, pour des comportements que la suite exerçait et
+que le cahier avait manqués). **Divulgué,
 parce qu'une démo doit l'être :** ce ticket est notre propre fixture de gold set avec des
 ambiguïtés plantées exprès, le parcours a été exécuté en non-interactif (chaque décision humaine
 consignée `simulated`), et le modèle avait lu la section juge séquestrée du fichier — les trois
@@ -124,7 +132,7 @@ utilisateur reste non mesuré.
 
 ## État et limites
 
-**Pré-alpha, en développement actif.** `qaia-core` 0.7.0 (1 skill, `generate`), `qaia-playwright` 0.3.2
+**Pré-alpha, en développement actif.** `qaia-core` 0.7.0 (1 skill, `generate`), `qaia-playwright` 0.3.3
 (2 skills, `automate` et `probe`), `qaia-score` 0.4.0 (**1 skill**, `judge`) — **4 skills** —
 validant tous `--strict`, prouvés bout-en-bout sur deux domaines indépendants : santé
 ([`examples/medibook/`](examples/medibook), 26 tests / 32 exécutions, tous verts) et finance/RH
