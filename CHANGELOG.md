@@ -10,6 +10,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## 2026-12-30 — tag `v0.4.0-prealpha` · `qaia-score` 0.6.0
+
+### `qaia-score` 0.6.0: the Gherkin scorer explains every point it takes
+
+Guarded by `eval/tools/selfcheck_structural_score.py`. On the pinned 244-file foreign corpus no gate moves
+and three scores do.
+
+#### Changed
+- **`structural_score.py --batch` reads subfolders**, and `file` is the path relative to the folder
+  given. `node_modules` and an `export/` file identical to the book next to it are left out and
+  announced on stderr (#146). **Breaking** for a caller that relied on the first level only.
+- It refuses what it does not apply, with `BROKEN:` and exit 2: `--acs` or `--source` with `--batch`, a
+  second file, an unknown option. They were ignored without a word. An option without its value ends the
+  same way instead of a traceback (#147, this scorer). **Breaking** for a caller that passed them.
+- Findings on hollow, vague and truncated steps quote the step, and markers give their line.
+  **Breaking** for a caller that parsed the list of names.
+
+#### Fixed
+- The `Background` of a `Rule` no longer applies to the other rules: two different scenarios were
+  billed as an exact copy (#143).
+- Two scenarios that differ only by a docstring or by their `Examples` rows are no longer charged as an
+  exact copy, and one different scenario no longer hides real copies of the same shape. Three files of
+  the foreign corpus change score (91 and 94 to 100, 100 to 94).
+- `executableCases` adds up the rows of every `Examples` block; only the last one counted (#144).
+- A file that is not UTF-8, or cannot be opened, is UNSCORED with the reason, and the other books of
+  the batch are still scored. One such file used to stop the whole run (#145).
+- Every lost point has a finding that names the scenario and the step. On the foreign corpus, 73 books
+  scored under 100 with no finding; none does now (#150).
+- `structural-pass.md` promised to report near-duplicates; it now describes the exact-copy rule and
+  what it lets through (#152).
+
 ## 2026-12-30 — tag `v0.3.0-prealpha` · `qaia-core` 0.7.0 · `qaia-playwright` 0.3.3 · `qaia-score` 0.5.0
 
 Also contains everything merged since `v0.2.0-prealpha`, listed under the three versions below.

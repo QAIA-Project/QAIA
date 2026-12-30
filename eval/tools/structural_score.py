@@ -35,6 +35,11 @@ Usage: python3 structural_score.py <file.feature> [--acs AC1,AC2,...] [--source 
                                                   [--profile universal|qaia]
        python3 structural_score.py --batch <dir> [--profile universal|qaia] [--format json|md]
 
+  --batch <dir>        note chaque .feature sous <dir>, sous-dossiers compris ; `file` est alors le
+                       chemin relatif a <dir>. Laisses de cote, et annonces sur stderr :
+                       `node_modules`, et les copies conformes que l'export range dans `export/`.
+                       Un dossier atteint par un lien symbolique n'est pas suivi.
+  --acs, --source      decrivent UN cahier : refuses avec --batch, qui les ignorait sans le dire.
   --format md          rapport lisible par un humain, trie par gravite (mode --batch). Sans lui,
                        la sortie est du JSON, une ligne par fichier -- utilisable pour trois
                        fichiers, illisible pour trois cents.
@@ -47,7 +52,7 @@ Usage: python3 structural_score.py <file.feature> [--acs AC1,AC2,...] [--source 
                        cahier qui les a adoptees.
 """
 import re
-import sys, sys, os, json, glob
+import sys, os, json
 
 # Kept in sync with istqb-design/SKILL.md's technique palette (D109 reorganization) -- stale
 # vs. that palette caused false "wrong tag count" findings on legitimate @crud/@metamorphic/
@@ -234,23 +239,34 @@ def parse_scenarios(text):
     scen, cur = [], None
     tags_pending = []
     in_examples = False
-    background = []      # les pas d'un `Background:` valent pour chaque scenario du fichier
-    in_background = False
+    # Le `Background:` de la Feature vaut pour tous ses scenarios, celui d'une `Rule:` pour les
+    # siens seulement. Une liste unique donnait a chaque regle les pas des autres (#143).
+    feature_bg = background = []
+    in_background = in_header = False
     in_docstring = None
+    docs = []                      # (liste de pas, rang du pas, type annonce et lignes du docstring)
     for raw in text.splitlines():
         line = raw.strip()
+        steps = background if in_background else cur["steps"] if cur is not None else None
         # Un docstring (`"""` ou ```` ``` ````) est une DONNEE attachee au pas qui le precede.
         # Son contenu n'etait pas distingue du reste : chez `behave/behave`, dont les features
         # embarquent d'autres features en docstring pour se tester, chaque `Scenario:` imbrique
         # devenait un scenario du fichier -- sans `Then` puisque coupe de son contexte -- et le
         # fichier prenait un FAIL « no expected result » pour un test qu'il n'avait pas ecrit.
         # Meme defaut que le parseur de check_nl_projection (#106), un etage plus bas.
+        # Il ne compte pas comme resultat attendu, mais il distingue deux tests : le jeter faisait
+        # facturer comme copies deux scenarios qui n'envoient pas le meme corps (2026-12-30).
         if in_docstring:
             if line.startswith(in_docstring):
                 in_docstring = None
+            elif steps:
+                # Gherkin retire la marge du delimiteur ouvrant, le reste est du contenu.
+                docs[-1][2].append(raw[margin:] if not raw[:margin].strip() else raw.lstrip())
             continue
         if line.startswith('"""') or line.startswith("```"):
-            in_docstring = line[:3]
+            in_docstring, margin = line[:3], len(raw) - len(raw.lstrip())
+            if steps:
+                docs.append((steps, len(steps), [line[3:].strip()]))
             continue
         if line.startswith("@"):
             tags_pending += line.split()
@@ -258,13 +274,17 @@ def parse_scenarios(text):
         # `Background:` et `Rule:` etaient ignores : les pas communs disparaissaient, et un
         # scenario qui s'appuyait dessus se lisait comme incomplet (B24).
         if re.match(r"(Background|Contexte)\s*:", line, re.I):
-            in_background = True
+            in_background, in_examples = True, False
             if cur:
                 scen.append(cur)
                 cur = None
             continue
         if re.match(r"(Rule|R[ée]gle)\s*:", line, re.I):
-            in_background = False
+            in_background = in_examples = False
+            if cur:
+                scen.append(cur)
+                cur = None
+            background = []
             continue
         # Une table de donnees sous un `Then` PORTE les valeurs attendues. Les ignorer faisait
         # noter « aucune assertion concrete » des cahiers dont c'est justement la forme (B24).
@@ -276,17 +296,19 @@ def parse_scenarios(text):
         # sinon `Scenarios:` serait lu comme un `Scenario` sans titre (#105).
         if re.match(r"(Examples|Exemples|Scenarios)\s*:", line, re.I):
             in_examples = True
-            # -1 : la premiere ligne de pipes qui suit est l'EN-TETE de la table, pas un cas.
-            # Le defaut a -1 dans le compteur ne servait a rien puisque la cle est initialisee a
-            # 0 a la creation du scenario -- l'Outline a 6 exemples rendait 7 (2026-08-10).
-            if cur is not None: cur["examples"] = -1
+            # La premiere ligne de pipes de CHAQUE bloc est son en-tete, pas un cas ; les lignes
+            # des blocs s'additionnent (#144).
+            in_header = True
+            if cur is not None: cur["examples"] = cur["examples"] or 0
             continue
         if line.startswith("|") and in_examples and cur is not None:
-            cur["examples"] = cur.get("examples", 0) + 1
+            if not in_header: cur["examples"] += 1
+            cur["rows"].append(tuple(c.strip() for c in line.strip("|").split("|")))
+            in_header = False
             continue
-        if line.startswith("|") and cur is not None and cur["steps"]:
-            kw, txt = cur["steps"][-1]
-            cur["steps"][-1] = (kw, (txt + " " + line.strip("| ").replace("|", " ")).strip())
+        if line.startswith("|") and steps:
+            kw, txt = steps[-1]
+            steps[-1] = (kw, (txt + " " + line.strip("| ").replace("|", " ")).strip())
             continue
         # Alias officiels de Gherkin 6, absents jusqu'au 2026-08-10 : `Example:` pour
         # `Scenario:`, `Scenario Template:` pour `Scenario Outline:`. Un cahier ecrit avec
@@ -299,7 +321,8 @@ def parse_scenarios(text):
             if cur: scen.append(cur)
             in_examples = False
             cur = {"name": m.group(2).strip(), "tags": tags_pending, "steps": [], "then": [],
-                   "examples": 0}
+                   "rows": [], "examples": None,      # None : aucun bloc `Examples:` ; 0 : un bloc sans ligne
+                   "background": [feature_bg] + ([background] if background is not feature_bg else [])}
             tags_pending = []
             continue
         # tags only bind to the next scenario, but a comment line between the tags and the
@@ -314,14 +337,16 @@ def parse_scenarios(text):
         # jamais captures : `then` restait vide et C2 prononcait un FAIL force sur des suites
         # correctes qui tournent en production (#103, 2026-08-10).
         sm = STEP_RE.match(line)
-        if sm and (cur is not None or in_background):
-            kw, txt = sm.group(1), sm.group(2).strip()
-            (background if in_background else cur["steps"]).append((kw, txt))
+        if sm and steps is not None:
+            steps.append((sm.group(1), sm.group(2).strip()))
     if cur: scen.append(cur)
     # Les pas du `Background:` prefixent chaque scenario : c'est ce qu'ils sont.
-    if background:
-        for sc in scen:
-            sc["steps"] = list(background) + sc["steps"]
+    for sc in scen:
+        blocks, sc["steps"], sc["docstrings"] = sc.pop("background") + [sc["steps"]], [], []
+        for block in blocks:
+            sc["docstrings"] += [(len(sc["steps"]) + rank, tuple(body))
+                                 for owner, rank, body in docs if owner is block]
+            sc["steps"] = sc["steps"] + block
     # attach 'then' steps: a Then and the And/But that follow it
     for s in scen:
         in_then = False
@@ -333,19 +358,32 @@ def parse_scenarios(text):
     return scen
 
 
-def unscored(path, profile):
-    """Le rendu d'un fichier dont aucun scenario n'a pu etre extrait : aucun chiffre."""
+NO_SCENARIO = ("no scenario could be extracted",
+               "no scenario could be extracted from this file. "
+               "It may use Gherkin keywords this scorer does not know, a "
+               "localisation it does not carry, or contain no scenario at all.")
+
+
+def unreadable(exc):
+    """Pourquoi un fichier n'a pas pu etre lu : (raison courte, constat)."""
+    if isinstance(exc, UnicodeDecodeError):
+        short = "not valid UTF-8 (byte 0x%02x at offset %d)" % (exc.object[exc.start], exc.start)
+        return short, short + ". Nothing in it was judged. Save the file as UTF-8 and run again."
+    short = "cannot be read (%s)" % (exc.strerror or exc)
+    return short, short + ". Nothing in it was judged."
+
+
+def unscored(path, profile, why=NO_SCENARIO):
+    """Le rendu d'un fichier qu'on n'a pas su lire : aucun chiffre, et la raison."""
     return {"file": os.path.basename(path), "scenarios": 0, "executableCases": 0,
             "outlines": 0, "unmappableDialect": 0,
             "scoreable": False, "score": None, "gate": "UNSCORED", "forced_stop": False,
             "readability": None, "completeness": None, "coherence": None,
             "traceability": None, "traceabilityAssessed": False, "profile": profile,
-            "gateReason": "not scoreable: no scenario could be extracted",
+            "gateReason": "not scoreable: " + why[0],
             "notes": [], "penalties": {}, "tag_audit": {},
-            "findings": ["not scoreable: no scenario could be extracted from this file. "
-                         "It may use Gherkin keywords this scorer does not know, a "
-                         "localisation it does not carry, or contain no scenario at all. "
-                         "No score is emitted -- a number here would be fabricated."]}
+            "findings": ["not scoreable: " + why[1] +
+                         " No score is emitted -- a number here would be fabricated."]}
 
 
 # pesticide-paradox / redundancy detector (#24 mode 3b): group scenarios by the
@@ -373,7 +411,10 @@ def shape_key(s):
 
 
 def raw_key(s):
-    return "\n".join(re.sub(r"\s+", " ", t).strip().lower() for _kw, t in s["steps"])
+    # Les lignes d'`Examples:` sont les cas du Plan : d'autres lignes, d'autres tests.
+    # Le docstring se compare tel quel, marge du bloc exceptee : casse et espaces y sont des donnees.
+    return ("\n".join(re.sub(r"\s+", " ", t).strip().lower() for _kw, t in s["steps"]),
+            tuple(s["docstrings"]), tuple(s["rows"]))
 
 
 def group_by_shape(scen):
@@ -430,11 +471,13 @@ def group_by_shape(scen):
     for group in shape_groups.values():
         if len(group) < 2:
             continue
-        names = [s["name"] for s in group]
-        if len({raw_key(s) for s in group}) == 1:
-            duplicate_groups.append(names)     # texte identique : aucune lecture n'en fait deux tests
-        else:
-            variant_groups.append(names)       # litteraux ou `Then` differents : un humain tranche
+        # Par texte, pas par groupe : un seul membre different blanchissait deux vraies copies.
+        texts = {}
+        for s in group:
+            texts.setdefault(raw_key(s), []).append(s["name"])
+        duplicate_groups += [names for names in texts.values() if len(names) > 1]
+        if len(texts) > 1:                 # litteraux, donnees ou `Then` differents : un humain tranche
+            variant_groups.append([s["name"] for s in group])
     return duplicate_groups, variant_groups
 
 
@@ -524,6 +567,11 @@ def decide_gate(score, causes, has_truncated):
     return gate, gate_reason
 
 
+def read_text(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
 def score_feature(path, declared_acs=None, source_text=None, profile="universal",
                   third_party=None):
     """Note un cahier Gherkin. Le barème UNIVERSEL est le chemin par defaut.
@@ -548,7 +596,11 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     if third_party is not None:
         profile = "universal" if third_party else "qaia"
     try:
-        text = open(path, encoding="utf-8").read()
+        text = read_text(path)
+    except UnicodeDecodeError as exc:
+        # Pas de lecture de secours dans un autre encodage : deviner donnerait une note a un texte
+        # peut-etre faux. Le fichier est nomme, non note, et la sortie vaut 1 (#145).
+        return unscored(path, profile, unreadable(exc))
     except (IOError, OSError) as exc:
         # Convention du depot : « BROKEN », pas une trace Python. Une trace, dans une CI, se lit
         # comme un plantage de l'outil et non comme un chemin mal ecrit (B26).
@@ -568,7 +620,9 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     n = len(scen)
 
     # --- detectors ---
-    markers = MARKER_RE.findall(QUOTED_XXX_TBD_RE.sub('""', text))
+    unquoted = QUOTED_XXX_TBD_RE.sub('""', text)
+    markers = ["line %d: %s" % (unquoted.count("\n", 0, m.start()) + 1, m.group(0))
+               for m in MARKER_RE.finditer(unquoted)]
     # Indexes par POSITION, pas par nom : un Scenario Outline donne le meme nom a tous ses
     # exemples, et un copier-coller aussi. Indexer par nom faisait qu'un scenario vague
     # excluait son homonyme parfaitement assertif de la completude (revue dev, 2026-08-09).
@@ -576,8 +630,9 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     # Ne restent tronques que les pas qui s'interrompent visiblement (ponctuation suspendue) --
     # les monosyllabes deviennent un constat non penalisant. L'heuristique plafonnait un PASS a
     # CONCERNS sans aucune echappatoire (B25).
-    truncated_i = set(i for i, s in enumerate(scen)
-                      if any(t.endswith(("…", "...", ",", "-")) for _, t in s["steps"] if t))
+    def is_truncated(t):
+        return t.endswith(("…", "...", ",", "-"))
+    truncated_i = set(i for i, s in enumerate(scen) if any(is_truncated(t) for _, t in s["steps"]))
     terse_i = set(i for i, s in enumerate(scen)
                   if i not in truncated_i and any(len(t.split()) < 2 for _, t in s["steps"] if t))
     # Un scenario dont TOUS les pas sont `*` n'est pas depourvu de resultat attendu : c'est un
@@ -592,10 +647,17 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     hollow_i = set(i for i, s in enumerate(scen) if s["then"] and all(HOLLOW_RE.search(t) for t in s["then"]))
     vague_i = set(i for i, s in enumerate(scen) if s["then"] and not any(has_strict_assertion(t) for t in s["then"]) and any(VAGUE_RE.search(t) for t in s["then"]))
     # les noms restent pour les constats lisibles, mais ne servent plus a decider
-    truncated = [scen[i]["name"] for i in sorted(truncated_i)]
-    empty_then = [scen[i]["name"] for i in sorted(empty_then_i)]
-    hollow = [scen[i]["name"] for i in sorted(hollow_i)]
-    vague = [scen[i]["name"] for i in sorted(vague_i)]
+    # Un point perdu nomme le scenario ET le pas : sans le pas, le lecteur ne sait pas quoi
+    # reecrire (#150).
+    def cite(i, steps=()):
+        name = scen[i]["name"] or "scenario #%d (untitled)" % (i + 1)
+        quoted = " / ".join(t if len(t) <= 120 else t[:119] + "…" for t in steps)
+        return "%s → %s" % (name, quoted) if quoted else name
+    truncated = [cite(i, [t for _, t in scen[i]["steps"] if is_truncated(t)])
+                 for i in sorted(truncated_i)]
+    empty_then = [cite(i) for i in sorted(empty_then_i)]
+    hollow = [cite(i, scen[i]["then"]) for i in sorted(hollow_i)]
+    vague = [cite(i, scen[i]["then"]) for i in sorted(vague_i)]
     # a scenario "really covers" only if it has a Then with a concrete assertion, not hollow/empty
     def covers_i(i):
         s = scen[i]
@@ -634,12 +696,15 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     technique_hits = tag_audit.get("technique_tag_violations")
 
     # --- deterministic /100 (explicit budget, like a real tg_scorer) ---
-    readability = 25 * (len([s for s in scen if s["name"] and s["steps"]]) / n)
-    completeness_base = len([i for i in range(len(scen)) if covers_i(i)]) / n
+    incomplete_i = [i for i, s in enumerate(scen) if not (s["name"] and s["steps"])]
+    readability = 25 * ((n - len(incomplete_i)) / n)
+    uncovered_i = set(i for i in range(n) if not covers_i(i))
+    completeness_base = (n - len(uncovered_i)) / n
+    uncovered_acs = []
     if declared_acs:
         covered_acs = set()
         for i, s in enumerate(scen):
-            if covers_i(i):
+            if i not in uncovered_i:
                 for tag in s["tags"]:
                     for ac in declared_acs:
                         # jeton entier, pas sous-chaine : sinon @AC10 credite AC1 (revue dev)
@@ -647,6 +712,7 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
                                      tag, re.I):
                             covered_acs.add(ac)
         completeness = 30 * (len(covered_acs) / len(declared_acs))
+        uncovered_acs = [ac for ac in declared_acs if ac not in covered_acs]
     else:
         completeness = 30 * completeness_base
     coherence = 20 * (1 - (len(truncated_i | empty_then_i) / n))
@@ -698,7 +764,7 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     # forced STOP (IEC-style): >=3 fabrication/marker hits, or any hollow/empty/vague Then.
     # Redundancy alone never forces STOP (mode 3b — real per-value assertions may still
     # differ on an identical Given/When; a human, not the detector, judges that call).
-    unmappable = [scen[i]["name"] for i in sorted(unmappable_i)]
+    unmappable = [cite(i) for i in sorted(unmappable_i)]
     causes = []
     if hollow: causes.append("hollow AC (covered only by an image/table reference)")
     if empty_then: causes.append("scenario with no expected result")
@@ -708,16 +774,38 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     forced_stop = bool(causes)
     gate, gate_reason = decide_gate(score, causes, bool(truncated))
 
-    if markers: findings.append(f"{len(markers)} unresolved marker(s) → -{marker_pen}")
-    if sniffer_hits: findings.append(f"fabrication sniffer: {len(sniffer_hits)} untraceable technical literal(s): {sniffer_hits[:3]}")
+    if markers: findings.append(f"{len(markers)} unresolved marker(s) → -{marker_pen}: {markers}")
+    if sniffer_hits: findings.append(f"fabrication sniffer: {len(sniffer_hits)} untraceable technical literal(s): {sniffer_hits[:5]}")
     if hollow: findings.append(f"hollow AC (C1 — covered only by an image/table ref): {hollow}")
     if unmappable:
         findings.append("dialect not mapped: %d scenario(s) use only the `*` step keyword "
                         "(valid Gherkin — Karate and similar). Their expected results were NOT "
-                        "assessed and NOT scored zero; this file is not comparable to a "
-                        "Given/When/Then book: %s" % (len(unmappable), unmappable))
+                        "assessed, so they add nothing to completeness; this file is not "
+                        "comparable to a Given/When/Then book: %s" % (len(unmappable), unmappable))
     if empty_then: findings.append(f"no expected result (C2 — a question, not a test): {empty_then}")
     if vague: findings.append(f"vague/non-verifiable Then (C2): {vague}")
+    # Chaque dimension incomplete dit ce qui l'a baissee : un cahier perdait 26 points sans un
+    # seul constat (#150). Les scenarios deja nommes ci-dessus ne le sont pas deux fois.
+    unproven_i = uncovered_i - empty_then_i - hollow_i - vague_i - unmappable_i
+    if uncovered_acs:
+        findings.append("declared AC with no asserting scenario (completeness %.1f/30): %s"
+                        % (completeness, uncovered_acs))
+    if unproven_i and completeness < 30:
+        findings.append("expected result not recognised as concrete (completeness %.1f/30) — no "
+                        "value, quoted text, status or known state in: %s"
+                        % (completeness, [cite(i, scen[i]["then"]) for i in sorted(unproven_i)]))
+    if incomplete_i:
+        findings.append("scenario without a title or without steps (readability %.1f/25): %s"
+                        % (readability, [cite(i) for i in incomplete_i]))
+    # Par identite, pas par egalite : deux copies conformes sont des dictionnaires egaux.
+    traced_ids, linked_ids = set(map(id, traced)), set(map(id, ac_linked))
+    if profile == "qaia" and len(traced) < n:
+        findings.append("no requirement reference (traceability %.1f/25): %s"
+                        % (traceability, [cite(i) for i, s in enumerate(scen) if id(s) not in traced_ids]))
+    if profile == "qaia" and len(ac_linked) < n and traced:
+        findings.append("no link to an acceptance criterion, `@AC…` or `@QAIA-…` (traceability "
+                        "%.1f/25): %s" % (traceability, [cite(i) for i, s in enumerate(scen)
+                                                         if id(s) not in linked_ids]))
     if truncated: findings.append(f"truncated step(s): {truncated}")
     if duplicate_groups:
         findings.append(f"pesticide paradox: {len(duplicate_groups)} duplicate group(s) — "
@@ -727,7 +815,7 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
         # SIGNALEMENT, pas constat, et aucune penalite : meme forme mais resultat attendu
         # different, c'est-a-dire ce qu'est une paire de valeurs limites ou une paire
         # nominal/refus. 82 des 225 groupes du corpus etranger sont de cette espece.
-        notes.append("same Given/When shape but different literals or different expected results "
+        notes.append("same Given/When shape but different literals, docstrings, examples or expected results "
                      "in %d group(s) — reported and NOT penalised. After literals are collapsed, "
                      "a boundary pair and a copy-paste look identical, so no text tool can tell "
                      "\"same test, new value\" from \"distinct values, deliberate coverage\": that "
@@ -763,8 +851,8 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
         # qu'un lanceur executera reellement : un Outline de 6 exemples vaut 6, ce que
         # `testbook-export` projette deja en 6 lignes. Nommer les deux plutot que d'en changer une
         # en silence (#104, 2026-08-10).
-        "executableCases": sum(max(1, s.get("examples", 0)) for s in scen),
-        "outlines": sum(1 for s in scen if s.get("examples", 0) > 0),
+        "executableCases": sum(1 if s["examples"] is None else s["examples"] for s in scen),
+        "outlines": sum(1 for s in scen if s["examples"]),
         "unmappableDialect": len([1 for i, s in enumerate(scen)
                                   if s["steps"] and all(k == "*" for k, _ in s["steps"])]),
         "readability": round(readability, 1), "completeness": round(completeness, 1),
@@ -855,6 +943,78 @@ def render_markdown(rows, where, profile):
     return "\n".join(out)
 
 
+def find_books(root):
+    """Les .feature sous `root`, sous-dossiers compris, et ceux laisses de cote.
+
+    `--batch` ne lisait que le premier niveau et n'en disait rien (#146).
+    """
+    kept, left_out = [], []
+
+    def denied(exc):
+        # `os.walk` tait un dossier qu'il ne peut pas lister : il devient une ligne UNSCORED.
+        if exc.filename != root:
+            kept.append(exc.filename)
+    for folder, _dirs, names in os.walk(root, onerror=denied):
+        for name in names:
+            if name.endswith(".feature"):
+                path = os.path.join(folder, name)
+                skipped = ("node_modules" in os.path.relpath(folder, root).split(os.sep)
+                           # Le dossier demande n'est jamais une copie : sa source est dehors.
+                           or (folder != root and is_exported_copy(path)))
+                (left_out if skipped else kept).append(path)
+    return sorted(kept), sorted(left_out)
+
+
+def is_exported_copy(path):
+    """L'export range une copie du cahier dans `export/` : la noter compterait le cahier deux fois.
+
+    Une copie qui a derive de sa source est un autre texte, donc notee.
+    """
+    folder, name = os.path.split(path)
+    if os.path.basename(folder) != "export":
+        return False
+    try:
+        with open(path, "rb") as copy, \
+                open(os.path.join(os.path.dirname(folder), name), "rb") as source:
+            return copy.read() == source.read()
+    except OSError:
+        return False
+
+
+def score_in_batch(path, root, profile):
+    """Une ligne du lot : un fichier illisible y est nomme et n'empeche pas de noter les autres."""
+    try:
+        with open(path, "rb"):
+            pass
+    except OSError as exc:
+        row = unscored(path, profile, unreadable(exc))
+    else:
+        row = score_feature(path, profile=profile)
+    # Deux fichiers du meme nom ne se distinguent que par leur dossier.
+    row["file"] = os.path.relpath(path, root).replace(os.sep, "/")
+    return row
+
+
+def take_value(args, option, expected):
+    """Retire `option` et sa valeur de `args`. Sans valeur : BROKEN et 2, pas une trace (#147)."""
+    i = args.index(option)
+    value = args[i + 1] if len(args) > i + 1 else ""
+    if not value or value.startswith("--"):
+        print("BROKEN: %s attend %s" % (option, expected), file=sys.stderr)
+        raise SystemExit(2)
+    del args[i:i + 2]
+    return value
+
+
+def refuse_leftovers(args):
+    """Ce que l'outil n'applique pas, il le refuse au lieu de rendre une note sans le dire."""
+    if args:
+        print("BROKEN: argument(s) non pris en charge ici : %s -- un seul cahier par appel, ou "
+              "--batch <dossier> sans --acs ni --source, qui decrivent un seul cahier"
+              % " ".join(args), file=sys.stderr)
+        raise SystemExit(2)
+
+
 def exit_code(rows):
     """1 des qu'un cahier est FAIL ou UNSCORED, comme `automation_score.py` sur un bloquant.
 
@@ -881,21 +1041,17 @@ def main():
         sys.exit(0 if args else 1)
     fmt = "json"
     if "--format" in args:
-        i = args.index("--format")
-        fmt = args[i + 1] if len(args) > i + 1 else ""
+        fmt = take_value(args, "--format", "`json` ou `md`")
         if fmt not in ("json", "md"):
             print("BROKEN: --format attend `json` ou `md`, pas %r" % fmt, file=sys.stderr)
             raise SystemExit(2)
-        args = args[:i] + args[i + 2:]
     profile = "universal"
     if "--profile" in args:
-        i = args.index("--profile")
-        profile = args[i + 1]
+        profile = take_value(args, "--profile", "`universal` ou `qaia`")
         if profile not in ("universal", "qaia"):
             print("BROKEN: --profile attend `universal` ou `qaia`, pas %r" % profile,
                   file=sys.stderr)
             raise SystemExit(2)
-        args = args[:i] + args[i + 2:]
     if "--third-party" in args:
         # Alias deprecie : ce qu'il demandait est devenu le defaut le 2026-08-24. Conserve pour
         # ne pas casser les appelants, et il le DIT -- un drapeau devenu sans effet qui reste
@@ -904,11 +1060,15 @@ def main():
               "Utilisez `--profile qaia` pour ajouter les conventions de ce projet.",
               file=sys.stderr)
         args = [a for a in args if a != "--third-party"]
-    if args[0] == "--batch":
-        if len(args) < 2:
-            print("BROKEN: --batch attend un repertoire", file=sys.stderr)
-            raise SystemExit(2)
-        paths = sorted(glob.glob(os.path.join(args[1], "*.feature")))
+    if "--batch" in args:
+        root = take_value(args, "--batch", "un repertoire")
+        refuse_leftovers(args)
+        paths, left_out = find_books(root)
+        if left_out:
+            print("NOTE: %d fichier(s) .feature non note(s) (node_modules, ou copie conforme dans "
+                  "export/) : %s" % (len(left_out), ", ".join(
+                      os.path.relpath(p, root).replace(os.sep, "/") for p in left_out[:5])
+                      + (", …" if len(left_out) > 5 else "")), file=sys.stderr)
         if not paths:
             # Zero fichier n'est pas zero probleme. Le mode --batch se taisait et sortait 0 :
             # indiscernable d'un succes, donc un chemin mal ecrit passait pour un depot sain.
@@ -917,24 +1077,28 @@ def main():
             # Releve par une relectrice en contexte vierge : « si je me trompe de chemin, et sous
             # Windows ca arrivera, je crois que tout va bien. »
             print("BROKEN: aucun fichier .feature sous %s -- le perimetre est vide, ce n'est "
-                  "pas un succes" % args[1], file=sys.stderr)
+                  "pas un succes" % root, file=sys.stderr)
             raise SystemExit(2)
-        rows = [score_feature(f, profile=profile) for f in paths]
+        rows = [score_in_batch(f, root, profile) for f in paths]
         if fmt == "md":
-            print(render_markdown(rows, args[1], profile))
+            print(render_markdown(rows, root, profile))
         else:
             for r in rows: print(json.dumps(r, ensure_ascii=False))
         return exit_code(rows)
-    declared = None; source = None; path = args[0]
-    if "--acs" in args: declared = args[args.index("--acs") + 1].split(",")
+    declared = None; source = None
+    if "--acs" in args: declared = take_value(args, "--acs", "AC1,AC2,...").split(",")
     if "--source" in args:
-        _src_path = args[args.index("--source") + 1]
+        _src_path = take_value(args, "--source", "un fichier")
         try:
-            source = open(_src_path, encoding="utf-8").read()
-        except (IOError, OSError) as exc:
+            source = read_text(_src_path)
+        except (IOError, OSError, UnicodeDecodeError) as exc:
             print("BROKEN: --source %s illisible -- %s" % (_src_path, exc), file=sys.stderr)
             raise SystemExit(2)
-    row = score_feature(path, declared, source, profile=profile)
+    if not args:
+        print("BROKEN: aucun fichier .feature a noter", file=sys.stderr)
+        raise SystemExit(2)
+    refuse_leftovers(args[1:])
+    row = score_feature(args[0], declared, source, profile=profile)
     print(json.dumps(row, ensure_ascii=False, indent=2))
     return exit_code([row])
 

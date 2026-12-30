@@ -19,6 +19,16 @@ python "${CLAUDE_PLUGIN_ROOT}/scripts/structural_score.py" --batch <folder of .f
 ```
 
 It exits 1 when any book is FAIL or UNSCORED, 0 otherwise (CONCERNS included): a CI step can rely on it.
+It exits 2, with a `BROKEN:` line, when it could not run: no book found, an option without its
+value, or an argument it does not apply.
+
+- `--batch` reads the subfolders too, and `file` is the path relative to the folder you passed. Two
+  things are left out and announced on stderr: `node_modules`, and an `export/` file identical to the
+  book next to that folder. Repeat that line in the report when it appears.
+  A folder reached through a symbolic link is not followed.
+- A file that is not valid UTF-8, or cannot be opened, is **UNSCORED** with the reason; the other
+  books are still scored. Never report it as judged.
+- Every lost point has a line in `findings` naming the scenario and the step: quote it, do not guess.
 
 If `qaia-score` is not installed, say so and offer the one-line install rather than rebuilding the
 algorithm from this page.
@@ -73,7 +83,11 @@ Technical literals (URL, host, port, id, amount) untraceable to the source or or
 provided, plus `[À DÉFINIR]` / `TODO` / placeholder markers (−5 each). **≥ 3 hits → forced STOP.**
 
 **Feed it the source when one is available.** Pass `--source` / `--acs` explicitly, and record
-the command in the report.
+the command in the report. They describe one book, so `--batch` refuses them: score that book alone.
+
+```bash
+python "${CLAUDE_PLUGIN_ROOT}/scripts/structural_score.py" <book.feature> --source <source.md> --acs AC1,AC2
+```
 
 **If a source or matrix exists in the inputs but was not passed, the report must say the sniffer
 and the completeness score ran blind.** Never print `sniffer 0` or a completeness figure as if
@@ -85,8 +99,15 @@ that have a source available are exactly the ones that most deserve the check.
 
 ### Redundancy (pesticide paradox)
 
-Near-duplicate scenarios — same `Given`/`When` shape, only a literal changed, no new assertable
-behavior — reported as a finding.
+A finding, and 3 points per scenario (15 at most), only when **every step is identical**, `Then`,
+docstrings and `Examples` rows included. Case and spacing are ignored in a step, not in a docstring.
+The title does not count.
+
+Scenarios with the same `Given`/`When` shape but another literal, docstring, `Examples` row or `Then`
+go to `notes`, at no cost: a boundary pair and a copy-paste look the same once literals are removed, so a human decides.
+
+**What it lets through**: a copy whose `Given` or `When` is worded differently, by even one word, is
+neither charged nor noted.
 
 **A real per-value behavioral difference is not a duplicate**: a distinct validation rule or a
 distinct boundary must not be flagged as one. Flagging genuine boundary coverage as redundancy is
