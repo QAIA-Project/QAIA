@@ -15,7 +15,7 @@ judge was looking for.
 
 Anything a machine can count is out of scope here and belongs to
 `eval/tools/automation_score.py`: hollow assertions, raw selectors, POM compliance, forbidden
-waits, tag traceability, and mutation survival. **Do not re-score them.** Read the tool's JSON,
+waits, focused or skipped tests, tag traceability, and mutation survival. **Do not re-score them.** Read the tool's JSON,
 take its facts as given, and judge only what it cannot see.
 
 The two numbers are **never summed**. A high rubric score does not cancel a blocking finding,

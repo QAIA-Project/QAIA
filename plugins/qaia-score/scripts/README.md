@@ -5,7 +5,7 @@ Trois programmes, figes, que la skill correspondante **lance** au lieu de les re
 | Fichier | Ce qu'il note | Dependances |
 |---|---|---|
 | `structural_score.py` | la qualite d'un cahier de test Gherkin | bibliotheque standard seule |
-| `automation_score.py` | la substance d'une suite Playwright (piste statique + mutation) | bibliotheque standard seule |
+| `automation_score.py` | la substance d'une suite Playwright (piste statique + mutation) | bibliotheque standard, et `structural_score.py` a cote de lui |
 | `spec_suite_drift.py` | l'ecart entre une specification OpenAPI et la suite qui la teste | **PyYAML** |
 
 ## Pourquoi ils sont ici

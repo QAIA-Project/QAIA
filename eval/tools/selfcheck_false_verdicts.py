@@ -12,7 +12,14 @@ un detecteur qui signale tout passerait la premiere et serait inutilisable.
   4. `Lorsque` et `Étant donné` n'etaient pas lus comme des pas ;
   5. un test ecrit sur une seule ligne etait declare vide ;
   6. `automation_score.py` executait la suite jugee sans qu'on le lui demande ;
-  7. sa piste mutation ecrivait, a travers un lien symbolique, hors de la suite designee.
+  7. sa piste mutation ecrivait, a travers un lien symbolique, hors de la suite designee ;
+  8. elle rendait les fichiers mutes avec d'autres fins de ligne et des caracteres perdus ;
+  9. un drapeau d'un cahier francais valait pour tous les scenarios du fichier ;
+  10. les fichiers `*.test.*` n'etaient ni lus ni mentionnes ;
+  11. `test.only`, et les tests sautes par leur groupe ou dans leur corps, passaient a 100 ;
+  12. un identifiant pose par l'option `tag` ne tracait rien ;
+  13. le plafond de mutations n'eprouvait que les premiers fichiers ;
+  14. une faute d'appel donnait une trace Python.
 
 Run: python eval/tools/selfcheck_false_verdicts.py
 """
@@ -268,6 +275,358 @@ else:
 finally:
     shutil.rmtree(d, ignore_errors=True)
     shutil.rmtree(ext, ignore_errors=True)
+
+# --- 8. la passe mutation rend chaque fichier octet pour octet (#153) ---------------------------
+AUTO = os.path.join(HERE, "automation_score.py")
+
+
+def tree(files):
+    d = tempfile.mkdtemp()
+    for name, content in files.items():
+        os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True)
+        with open(os.path.join(d, name), "wb") as fh:
+            fh.write(content if isinstance(content, bytes) else content.encode("utf-8"))
+    return d
+
+
+def content(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+def auto(*args):
+    """(code, resultat JSON ou None, erreurs) d'un lancement du scoreur."""
+    p = subprocess.run([sys.executable, AUTO] + list(args), stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE)
+    out = p.stdout.decode("utf-8")
+    return p.returncode, json.loads(out) if out.startswith("{") else None, p.stderr.decode("utf-8")
+
+
+ACCENTS = (BODY % ("  // été\n  await %s;" % VISIBLE)).replace("\n", "\r\n")
+ORIGINALS = {"crlf.spec.ts": ACCENTS.encode("utf-8"), "bom.spec.ts": b"\xef\xbb\xbf" + ACCENTS.encode("utf-8"),
+             "latin.spec.ts": ACCENTS.encode("latin-1")}
+d = tree(ORIGINALS)
+work = tree({"runner.py": "import glob, os, sys\nfor p in glob.glob(os.path.join(sys.argv[1], '*.ts')):\n"
+                          "    open(os.path.join(sys.argv[2], 'vus'), 'ab').write(open(p, 'rb').read() + b'|')\n",
+             "kill.py": "import glob, os, signal, sys\n"
+                        "if any(b'toBeHidden' in open(p, 'rb').read() for p in glob.glob(os.path.join(sys.argv[1], '*.ts'))):\n"
+                        "    open(os.path.join(sys.argv[2], 'coupe'), 'w').close()\n"
+                        "    os.kill(os.getppid(), getattr(signal, sys.argv[3]))\n"
+                        "    import time; time.sleep(20)\n"})
+try:
+    def command(name, *more):
+        return " ".join('"%s"' % a for a in (sys.executable, os.path.join(work, name), d, work) + more)
+
+    code, out, _ = auto("--tests-dir", d, "--run-cmd", command("runner.py"))
+    for name, before in ORIGINALS.items():
+        check("rendu a l'octet pres : " + name, content(os.path.join(d, name)) == before, True)
+    seen = content(os.path.join(work, "vus")).split(b"|")
+    check("le mutant garde les fins de ligne et l'accent",
+          ORIGINALS["crlf.spec.ts"].replace(b"toBeVisible", b"toBeHidden") in seen, True)
+    check("un fichier latin-1 n'est jamais mute",
+          [s for s in seen if b"\xe9" in s and s != ORIGINALS["latin.spec.ts"]], [])
+    check("... les deux autres le sont", (out["mutation"]["total"], out["mutation"].get("not_utf8")),
+          (2, ["latin.spec.ts"]))
+    check("... et le verdict le nomme",
+          [r for r in out["blocking"]["reasons"] if "not-utf8" in r and "latin.spec.ts" in r] != [], True)
+    if os.name != "nt":                     # SIGTERM y tue sans prevenir : rien a rattraper
+        for sig in ("SIGTERM", "SIGHUP"):
+            auto("--tests-dir", d, "--run-cmd", command("kill.py", sig))
+            check("la passe a bien ete coupee sur un mutant : " + sig,
+                  os.path.exists(os.path.join(work, "coupe")), True)
+            os.remove(os.path.join(work, "coupe"))
+            for name, before in ORIGINALS.items():
+                check("rendu a l'octet pres apres %s : %s" % (sig, name),
+                      content(os.path.join(d, name)) == before, True)
+                with open(os.path.join(d, name), "wb") as fh:
+                    fh.write(before)
+finally:
+    shutil.rmtree(d, ignore_errors=True)
+    shutil.rmtree(work, ignore_errors=True)
+
+# `open` remplace dans le module : un verrou ou un second signal, au moment choisi.
+FAULTY = """import builtins, json, os, signal, sys
+sys.path.insert(0, sys.argv[1])
+import automation_score as A
+d, mode = sys.argv[2:4]
+writes = []
+def faulty(path, how="r", *a, **k):
+    if how == "wb":
+        writes.append(path)
+        if mode == "lecture seule" or mode == "verrou" and len(writes) == 2 \
+                or mode == "verrou durable" and len(writes) > 1:
+            raise PermissionError(13, "refuse", path)
+        fh = builtins.open(path, how, *a, **k)
+        if mode == "deux signaux" and len(writes) in (2, 3):
+            os.kill(os.getpid(), signal.SIGINT)
+        return fh
+    return builtins.open(path, how, *a, **k)
+A.open = faulty
+m = A.mutation_track(A.find_spec_files(d)[0], d, d, [sys.executable, "-c", ""], 0, 30)
+print(json.dumps([m["total"], len(m["errored"]), m.get("not_restored")]))
+"""
+PAIR = (BODY % ("  await %s;\n  await %s;" % (VISIBLE, VISIBLE))).encode("utf-8")
+for mode, want in (("lecture seule", [2, 2, []]), ("verrou", [2, 0, []]),
+                   ("verrou durable", [2, 1, ["a.spec.ts"]]), ("deux signaux", None)):
+    if mode == "deux signaux" and os.name == "nt":
+        continue
+    d = tree({"a.spec.ts": PAIR})
+    p = subprocess.run([sys.executable, "-c", FAULTY, HERE, d, mode], stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE)
+    check("ecriture contrariee, %s : le fichier est rendu" % mode, content(os.path.join(d, "a.spec.ts")) == PAIR,
+          mode != "verrou durable")
+    check("... et le resultat le dit : " + mode, json.loads(p.stdout or "null"), want)
+    shutil.rmtree(d, ignore_errors=True)
+
+# Ce que l'utilisateur ecrit pendant la mutation de son fichier est garde, sans l'assertion inversee.
+EDITED = """import json, sys
+sys.path.insert(0, sys.argv[1])
+import automation_score as A
+d, edit = sys.argv[2:4]
+run = "p = %r; s = open(p, 'rb').read(); s.count(b'toBeVisible') < 2 and open(p, 'wb').write(%s)" % (A.find_spec_files(d)[0][0], edit)
+m = A.mutation_track(A.find_spec_files(d)[0], d, d, [sys.executable, "-c", run], 0, 30)
+print(json.dumps([m["total"], len(m["errored"]), m["not_restored"]]))
+"""
+NOTE = b"// my note\r\n"
+OTHER = b"// rewritten\n"
+for label, edit, before, after, want in (
+        ("ligne ajoutee au mutant", "%r + s" % NOTE, PAIR, NOTE + PAIR, [2, 1, []]),
+        ("editeur ouvert avant la mutation", repr(NOTE + PAIR), PAIR, NOTE + PAIR, [2, 1, []]),
+        ("tout recrit", repr(OTHER), PAIR, OTHER, [2, 1, ["a.spec.ts"]])):
+    d = tree({"a.spec.ts": before})
+    p = subprocess.run([sys.executable, "-c", EDITED, HERE, d, edit], stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE)
+    check("modifie pendant sa mutation, %s : rien n'est perdu" % label, content(os.path.join(d, "a.spec.ts")), after)
+    check("... et le resultat le dit : " + label, json.loads(p.stdout or "null"), want)
+    shutil.rmtree(d, ignore_errors=True)
+
+# --- 9. le meme cahier, en anglais, en francais ou avec les alias, donne le meme verdict (#154) --
+BOOK = """Feature: f
+
+  @QAIA-US-1-001 @low-confidence
+  %s: one
+    Given a
+
+  @QAIA-US-1-002
+  %s: two
+    Given b
+"""
+TRACED = HEAD + "".join("test('@QAIA-US-1-00%d t', async ({ page }) => {\n%s  await %s;\n});\n"
+                        % (n, note, VISIBLE) for n, note in ((1, "%s"), (2, "")))
+for first, second in (("Scenario", "Scenario Outline"), ("Scénario", "Plan du scénario"),
+                      ("Example", "Scenario Template"), ("Exemple", "Scénario")):
+    d = tree({"a.feature": BOOK % (first, second), "a.spec.ts": TRACED % "  // low-confidence\n",
+              "sub/b.spec.ts": TRACED % ""})
+    try:
+        ids = A.collect_feature_ids(os.path.join(d, "a.feature"))
+        check("un drapeau ne vaut que pour son scenario : " + first, ids,
+              ({"QAIA-US-1-001", "QAIA-US-1-002"}, {"QAIA-US-1-001"}))
+        code, out, _ = auto("--tests-dir", os.path.join(d, "sub"), "--testbook", os.path.join(d, "a.feature"))
+        check("... et le scenario marque reste reclame : " + first,
+              [(f["kind"], f["line"]) for f in out["static"]["findings"] if f["blocking"]],
+              [("flag-dropped", 2)])
+        shutil.rmtree(os.path.join(d, "sub"))
+        code, out, _ = auto("--tests-dir", d, "--testbook", os.path.join(d, "a.feature"))
+        check("... la suite qui porte le drapeau passe : " + first, code, 0)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+# --- 10. `*.test.*` est lu, et rien n'est ecarte en silence (#155) --------------------------------
+EMPTY = "test('vide', async ({ page }) => {});\n"
+d = tree({"a.spec.ts": BODY % ("  await %s;" % VISIBLE), "b.test.ts": HEAD + EMPTY,
+          "c.test.mts": "import { test } from './fixtures';\n" + EMPTY,
+          "d.test.js": "const { test } = require('../base');\n" + EMPTY,
+          "vitest.test.ts": "import { test } from 'vitest';\ntest('x', () => {});\n",
+          "globals.test.js": "const row = ({ page }) => page;\ntest('adds', () => { expect(1 + 1).toBe(2); page.locator('#x'); });\n",
+          "mocha.test.js": "describe('x', () => {\n  it('y', () => {});\n});\n",
+          "flow.e2e.ts": "it('z', () => {});\n",
+          "pom.test.ts": "import { test, expect } from '../fixtures/base';\ntest('p', async ({ login }) => {});\n",
+          "data.test.ts": "import { users } from './fixtures';\ntest('q', () => { snap(users); });\n",
+          "ui.spec.tsx": "import { render } from '@testing-library/react';\ntest('r', () => { render(<A/>); });\n",
+          "ct.spec.tsx": "import { test } from '@playwright/experimental-ct-react';\ntest('s', async ({ mount }) => {});\n"})
+try:
+    code, out, _ = auto("--tests-dir", d)
+    check("les tests vides des .test.* sont vus", sorted(
+        f["file"] for f in out["static"]["findings"] if f["kind"] == "empty-test-body"),
+        ["b.test.ts", "c.test.mts", "ct.spec.tsx", "d.test.js", "pom.test.ts"])
+    check("chaque fichier ecarte est nomme", [sorted(n["files"]) for n in out["static"]["notes"]
+                                             if n["kind"] == "test-files-not-scored"],
+          [["data.test.ts", "flow.e2e.ts", "globals.test.js", "mocha.test.js", "ui.spec.tsx", "vitest.test.ts"]])
+    check("... et n'est pas pris pour un objet de page", out["static"]["counts"]["raw_selectors"], 0)
+    for name in ("a.spec.ts", "c.test.mts", "d.test.js", "pom.test.ts", "ct.spec.tsx"):
+        os.remove(os.path.join(d, name))
+    check("un dossier de .test.ts seuls est note", auto("--tests-dir", d)[1] is not None, True)
+finally:
+    shutil.rmtree(d, ignore_errors=True)
+d = tree({"a.spec.ts": BODY % ("  await %s;" % VISIBLE)})
+check("rien d'ecarte : aucune note", [n for n in auto("--tests-dir", d)[1]["static"]["notes"]
+                                      if n["kind"] == "test-files-not-scored"], [])
+shutil.rmtree(d, ignore_errors=True)
+
+# --- 11. ce qui ne tourne pas n'est pas compte comme actif (#156) ---------------------------------
+ONE = "test('un', async ({ page }) => {\n  %s\n  await " + VISIBLE + ";\n});\n"
+TWO = ONE.replace("'un'", "'deux'") % ""
+
+
+def shape(text):
+    """(actifs, sautes, sautables, lignes focalisees) ; note None si rien ne tourne."""
+    d = scratch("a.spec.ts", HEAD + text)
+    try:
+        r = A.static_track(A.find_spec_files(d)[0], [], d, set())
+        c = r["counts"]
+        return (c.get("tests_active"), c.get("tests_skipped"), c.get("tests_conditionally_skipped", 0),
+                [f["line"] for f in r["findings"] if f["kind"] == "focused-test" and f["blocking"]])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+GROUP = "test.describe%s('g', () => {\n%s" + ONE % "" + "});\n" + TWO
+for label, text, want in (
+    ("rien", ONE % "" + TWO, (2, 0, 0, [])),
+    ("test.only", (ONE % "").replace("test(", "test.only(") + TWO, (2, 0, 0, [2])),
+    ("describe.only", GROUP % (".only", ""), (2, 0, 0, [2])),
+    ("describe.serial.only", GROUP % (".serial.only", ""), (2, 0, 0, [2])),
+    ("only en commentaire ou en chaine", "// test.only('x')\nconst s = 'test.only(';\n" + TWO, (1, 0, 0, [])),
+    ("describe.skip", GROUP % (".skip", ""), (1, 1, 0, [])),
+    ("describe.fixme", GROUP % (".fixme", ""), (1, 1, 0, [])),
+    ("describe simple", GROUP % ("", ""), (2, 0, 0, [])),
+    ("test.skip declare", (ONE % "").replace("test(", "test.skip(") + TWO, (1, 1, 0, [])),
+    ("test.fail tourne", (ONE % "").replace("test(", "test.fail(") + TWO, (2, 0, 0, [])),
+    ("skip() dans le corps", ONE % "test.skip();" + TWO, (1, 1, 0, [])),
+    ("skip() sans point-virgule", ONE % "await page.goto('/')\n  test.skip()" + TWO, (1, 1, 0, [])),
+    ("skip(true, raison)", ONE % "test.skip(true, 'bug 12');" + TWO, (1, 1, 0, [])),
+    ("test.info().skip()", ONE % "test.info().skip();" + TWO, (1, 1, 0, [])),
+    ("skip(condition, raison)", ONE % "test.skip(isMobile, 'non');" + TWO, (2, 0, 1, [])),
+    ("if (x) skip()", ONE % "if (isMobile) test.skip();" + TWO, (2, 0, 1, [])),
+    ("if (x) a la ligne", ONE % "if (isMobile)\n    test.skip();" + TWO, (2, 0, 1, [])),
+    ("if (x) { skip() }", ONE % "if (isMobile) { test.skip(); }" + TWO, (2, 0, 1, [])),
+    ("x && skip()", ONE % "isMobile && test.skip();" + TWO, (2, 0, 1, [])),
+    ("skip() dans un groupe", GROUP % ("", "  test.skip();\n"), (1, 1, 0, [])),
+    ("skip(condition) dans un groupe", GROUP % ("", "  test.skip(({ browserName }) => browserName === 'x', 'r');\n"),
+     (2, 0, 1, [])),
+    ("skip() dans un beforeEach de groupe",
+     GROUP % ("", "  test.beforeEach(async ({ page }, testInfo) => {\n    testInfo.skip();\n  });\n"),
+     (1, 1, 0, [])),
+    ("skip(condition) en tete de fichier", "test.skip(!process.env.X, 'r');\n" + ONE % "" + TWO, (2, 0, 2, [])),
+    ("skip() dans un afterEach", "test.afterEach(() => { test.skip(); });\n" + TWO, (1, 0, 0, [])),
+    ("skip() dans une aide", "function aide() {\n  test.skip();\n}\n" + TWO, (1, 0, 0, [])),
+    ("test.fail.only", (ONE % "").replace("test(", "test.fail.only(") + TWO, (2, 0, 0, [2])),
+    ("return avant skip()", ONE % "if (!isMobile) { return; }\n  test.skip();" + TWO, (2, 0, 1, [])),
+    ("return avant skip(), dans un beforeEach",
+     "test.beforeEach(async () => {\n  if (!pret) return;\n  test.skip(true, 'r');\n});\n" + TWO, (1, 0, 1, [])),
+    ("return test.skip()", ONE % "return test.skip();" + TWO, (1, 1, 0, [])),
+    ("beforeEach en une fleche", GROUP % ("", "  test.beforeEach(() => test.skip());\n"), (1, 1, 0, [])),
+    ("aide en une fleche, dans le corps", ONE % "const fin = () => test.skip();\n  if (isMobile) fin();" + TWO,
+     (2, 0, 1, [])),
+    ("aide en une fleche, en tete de fichier", "const fin = () => test.skip();\n" + TWO, (1, 0, 1, [])),
+    ("tout saute", ONE % "test.skip();", (0, 1, 0, []))):
+    check("actifs, sautes, sautables, focalises : " + label, shape(text), want)
+
+for swap in ("await page.waitForTimeout(9)", "await page.waitForTimeout(9); await " + VISIBLE):
+    d = tree({"a.spec.ts": HEAD + (GROUP % (".skip", "")).replace("await " + VISIBLE, swap, 1)})
+    code, out, _ = auto("--tests-dir", d)
+    check("un test saute n'est ni credite ni reproche", (code, out["static"]["score"]), (0, 100.0))
+    shutil.rmtree(d, ignore_errors=True)
+HOOK = "test.beforeEach(async ({ page }) => {\n  await page.waitForTimeout(9);\n});\n"
+for label, text, want in (
+        ("un hook ecrit apres un test saute touche les autres", (ONE % "").replace("test(", "test.skip(") + HOOK + TWO, 1),
+        ("un hook de groupe saute ne touche personne", GROUP % (".skip", HOOK), 0),
+        ("... ni celui d'un groupe saute par skip()", GROUP % ("", "  test.skip();\n" + HOOK), 0),
+        ("un hook de groupe actif touche le fichier", GROUP % ("", HOOK), 2)):
+    d = tree({"a.spec.ts": HEAD + text})
+    check(label, auto("--tests-dir", d)[1]["static"]["counts"]["tests_with_forbidden_wait"], want)
+    shutil.rmtree(d, ignore_errors=True)
+d = tree({"a.spec.ts": HEAD + GROUP % (".skip", "")})
+code, out, _ = auto("--tests-dir", d)
+check("... et la note dit combien ne tournent pas",
+      [n["detail"][:14] for n in out["static"]["notes"] if n["kind"] == "skipped-tests"], ["1 of 2 test(s)"])
+m = A.mutation_track(A.find_spec_files(d)[0], d, d, [sys.executable, "-c", ""], 0, 30)
+check("une assertion jamais lancee n'est pas une survivante", m["total"], 1)
+shutil.rmtree(d, ignore_errors=True)
+d = tree({"a.spec.ts": HEAD + ONE % "test.skip();"})
+code, out, _ = auto("--tests-dir", d)
+check("rien ne tourne : pas de note, et pas de vert", (code, out["static"]["score"]), (1, None))
+shutil.rmtree(d, ignore_errors=True)
+
+# --- 12. l'option `tag` de Playwright trace un test (#159) ----------------------------------------
+END = "async ({ page }) => {\n  await " + VISIBLE + ";\n});\n"
+for label, text, want in (
+    ("chaine", "test('a', { tag: '@QAIA-US-1-001' }, " + END, ["QAIA-US-1-001"]),
+    ("tableau", "test('a', { tag: ['@smoke', '@QAIA-US-1-001', \"@QAIA-US-1-002\"] }, " + END,
+     ["QAIA-US-1-001", "QAIA-US-1-002"]),
+    ("chaine, plusieurs lignes", "test('a', {\n  tag: '@QAIA-US-1-001',\n}, " + END, ["QAIA-US-1-001"]),
+    ("tableau, plusieurs lignes, titre a la ligne",
+     "test(\n  'a',\n  {\n    tag: [\n      '@QAIA-US-1-001',\n      '@smoke',\n    ],\n  },\n  " + END, ["QAIA-US-1-001"]),
+    ("groupe", "test.describe('g', { tag: '@QAIA-US-1-001' }, () => {\ntest('a', " + END + "});\n", ["QAIA-US-1-001"]),
+    ("groupe, plusieurs lignes",
+     "test.describe('g', {\n  tag: [\n    '@QAIA-US-1-001',\n  ],\n}, () => {\ntest('a', " + END + "});\n",
+     ["QAIA-US-1-001"]),
+    ("groupe voisin", "test.describe('g', { tag: '@QAIA-US-1-001' }, () => {});\ntest('a', " + END, []),
+    ("annotation, pas etiquette", "test('a', { annotation: { type: 'x', description: '@QAIA-US-1-001' } }, " + END, []),
+    ("etiquette commentee", "test('a', { /* tag: '@QAIA-US-1-001' */ }, " + END, []),
+):
+    d = scratch("a.spec.ts", HEAD + text)
+    r = A.static_track(A.find_spec_files(d)[0], [], d, {"QAIA-US-1-001", "QAIA-US-1-002"}, profile="qaia")
+    missing = {f["detail"] for f in r["findings"] if f["kind"] == "scenario-without-test"}
+    check("etiquette lue : " + label, (sorted({"QAIA-US-1-001", "QAIA-US-1-002"} - missing), r["counts"]["tests"]),
+          (want, 1))
+    check("... et le test est trace ou non : " + label,
+          "untraceable-test" in [f["kind"] for f in r["findings"]], not want)
+    shutil.rmtree(d, ignore_errors=True)
+for tags, want in (("'@low-confidence', '@QAIA-US-1-001'", []), ("'@QAIA-US-1-001'", ["flag-dropped"])):
+    d = scratch("a.spec.ts", HEAD + "test.describe('g', { tag: [%s] }, () => {\ntest('a', %s});\n" % (tags, END))
+    r = A.static_track(A.find_spec_files(d)[0], [], d, {"QAIA-US-1-001"}, {"QAIA-US-1-001"})
+    check("drapeau herite du groupe : " + tags, [f["kind"] for f in r["findings"] if f["blocking"]], want)
+    shutil.rmtree(d, ignore_errors=True)
+check("des options sur plusieurs lignes ne remplissent pas un test vide",
+      suite(HEAD + "test('a', {\n  tag: '@smoke',\n}, async ({ page }) => {\n});\n"), (0, ["empty-test-body", NONE]))
+
+# --- 13. le plafond de mutations se repartit, et le resultat dit ce qu'il laisse (#160) -----------
+MANY = HEAD + "test('x', async ({ page }) => {\n" + "  await %s;\n" % VISIBLE * 10 + "});\n"
+d = tree({"a.spec.ts": MANY, "b.spec.ts": MANY, "z/c.spec.ts": BODY % ("  await %s;" % VISIBLE)})
+try:
+    specs = A.find_spec_files(d)[0]
+    probe = os.path.join(d, "probe.py")
+    with open(probe, "w", encoding="utf-8") as fh:
+        fh.write("import glob, sys\nfor p in glob.glob(sys.argv[1] + '/**/*.ts', recursive=True):\n"
+                 "    for i, ln in enumerate(open(p)):\n        if 'toBeHidden' in ln:\n"
+                 "            open(sys.argv[1] + '/vus', 'a').write('%s:%d ' % (p[-9:-8] + p[-9:], i))\n")
+
+    def tested(cap):
+        open(os.path.join(d, "vus"), "w").close()
+        m = A.mutation_track(specs, d, d, [sys.executable, probe, d], cap, 30)
+        with open(os.path.join(d, "vus")) as fh:
+            return m, fh.read().split()
+
+    m, seen = tested(5)
+    check("cinq mutations sur trois fichiers : 2, 2, 1",
+          [sum(name in s for s in seen) for name in ("a.spec", "b.spec", "c.spec")], [2, 2, 1])
+    check("... pas seulement le debut du fichier", [s.split(":")[1] for s in seen if "a.spec" in s], ["2", "7"])
+    check("... les memes a la passe suivante", tested(5)[1], seen)
+    check("... la note compte les assertions laissees", [n["detail"][:49] for n in m.get("notes", [])],
+          ["16 of 21 mutable assertion(s) were NOT tested, an"])
+    m, seen = tested(2)
+    check("moins de mutations que de fichiers : le fichier oublie est nomme",
+          (m["total"], "1 of 3 file(s) were not touched at all: " in str(m.get("notes"))), (2, True))
+    m, seen = tested(0)
+    check("sans plafond : tout, et aucune note", (len(seen), m.get("notes")), (21, []))
+finally:
+    shutil.rmtree(d, ignore_errors=True)
+
+# --- 14. une faute d'appel est une ligne `BROKEN:`, jamais une trace (#147) -----------------------
+d = tree({"a.spec.ts": BODY % ("  await %s;" % VISIBLE)})
+for args in (["--testbook"], ["--tests-dir"], ["--profile"], ["--out"], ["--run-cmd"], ["--run-cwd"],
+             ["--max-mutations"], ["--timeout"], ["--profile", "x"], ["--max-mutations", "-1"],
+             ["--testbook", os.path.join(d, "absent")], ["--out", os.path.join(d, "absent", "r.json")],
+             ["--run-cmd", 'npx "playwright']):
+    code, out, err = auto("--tests-dir", d, *args)
+    check("faute d'appel : " + " ".join(args[:2]).replace(d, ""),
+          (code, out, err.startswith("BROKEN: "), len(err.splitlines())), (2, None, True, 1))
+code, out, err = auto()
+check("aucun argument", (code, err.startswith("BROKEN: ")), (2, True))
+check("--help sort en 0", auto("--help")[0], 0)
+check("un appel correct passe toujours", auto("--tests-dir", d)[0], 0)
+shutil.rmtree(d, ignore_errors=True)
 
 if failures:
     print("selfcheck_false_verdicts: %d ECHEC(S)\n" % len(failures))
