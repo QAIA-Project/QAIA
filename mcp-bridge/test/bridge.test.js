@@ -121,6 +121,45 @@ test('score_feature: an injected defect (hollow Then) is actually caught, not si
   assert.equal(result.gate, 'FAIL', `expected FAIL on a hollow Then, got ${result.gate}: ${JSON.stringify(result.findings)}`);
 });
 
+// An invented host, a price and a code: three technical values the requirement never mentions.
+const INVENTED = `Feature: demo
+  @QAIA-DEMO-004 @AC1 @ep @P1
+  Scenario: the price is shown
+    Given the service at http://tarif-prod-07.internal:8453
+    When the user opens the page
+    Then the displayed price is "12"
+`;
+
+test('score_feature: an invented value is reported with the requirement, and declared unassessed without it', async () => {
+  const found = (r) => r.findings.some((f) => f.includes('fabrication sniffer'));
+  const blind = await scoreFeature(INVENTED);
+  assert.equal(blind.fabricationAssessed, false);
+  assert.ok(!found(blind));
+  assert.ok(blind.notes.some((n) => n.startsWith('fabrication NOT ASSESSED')), JSON.stringify(blind.notes));
+
+  const checked = await scoreFeature(INVENTED, { source: 'AC1: the user sees the price 12.' });
+  assert.equal(checked.fabricationAssessed, true);
+  assert.ok(found(checked), JSON.stringify(checked.findings));
+  assert.ok(!checked.notes.some((n) => n.includes('NOT ASSESSED: no requirement')));
+
+  assert.equal((await scoreFeature(INVENTED, { source: '  ' })).fabricationAssessed, false);
+
+  const empty = await scoreFeature('Feature: empty\n', { source: 'AC1: price 12' });
+  assert.equal(empty.fabricationAssessed, false);
+  assert.ok(empty.notes.some((n) => n.startsWith('fabrication NOT ASSESSED')));
+});
+
+test('score_feature: acs and profile reach the scorer, and a forged value is refused', async () => {
+  const one = await scoreFeature(INVENTED, { acs: ['AC1'] });
+  const two = await scoreFeature(INVENTED, { acs: ['AC1', ' AC2'] });
+  assert.ok(two.completeness < one.completeness, `${two.completeness} should be below ${one.completeness}`);
+  assert.equal((await scoreFeature(INVENTED, { acs: ['AC1', 'AC1 '] })).completeness, one.completeness);
+  assert.equal((await scoreFeature(INVENTED, { profile: 'qaia' })).profile, 'qaia');
+  await assert.rejects(() => scoreFeature(INVENTED, { profile: '--source' }), /invalid profile/);
+  await assert.rejects(() => scoreFeature(INVENTED, { acs: ['--source'] }), /invalid acs/);
+  await assert.rejects(() => scoreFeature(INVENTED, { acs: [] }), /invalid acs/);
+});
+
 test('validate_manifest: a real, valid manifest passes', async () => {
   const manifest = {
     contract: '1.0',

@@ -39,18 +39,18 @@ avant le serveur qui l'implémente. Le cahier a été dérivé de ce document et
 |---|---|
 | `sources/booking-api.openapi.yaml` | La spécification, gelée, sha256 `009c4ecd…` |
 | `qaia-journey/state/BOOK-API/03-design.md` | 16 conditions, **toutes `[level: api]`**, chacune citant sa clause · 13 `[req-neg]` · 3 questions ouvertes |
-| `qaia-journey/testbooks/BOOK-API/appointments.feature` | 16 blocs / **23 cas exécutables**, tous `@api`, chacun avec son `# contract:` |
+| `qaia-journey/testbooks/BOOK-API/appointments.feature` | 19 blocs / **29 cas exécutables**, tous `@api`, chacun avec son `# contract:` |
 | `qaia-journey/testbooks/BOOK-API/testbook.en.md` | Le **même cahier en langage naturel**, lisible sans connaître Gherkin — vérifié étape par étape contre le `.feature` |
 | `app/server.js` | Le serveur qui implémente la spécification. Aucune dépendance. `node app/server.js` |
 | `tests/` | La suite Playwright : **un seul projet `api`, sans moteur de navigateur** |
-| `qaia-journey/reports/BOOK-API/manifest.json` | Contrat 1.1 : `design.byLevel` = 0 e2e / 23 api, `execution.byType.api` = 23 |
+| `qaia-journey/reports/BOOK-API/manifest.json` | Contrat 1.1 : `design.byLevel` = 0 e2e / 29 api, `execution.byType.api` = 29 |
 | `evidence/mutation-run.txt` | La passe mutation, sortie brute conservée |
 
 ## Le résultat, mesuré
 
 ```
 cd tests && npm install && npx playwright test
-23 passed (707ms)
+29 passed (779ms)
 ```
 
 Depuis le 2026-11-23 (#108), cette suite tourne aussi à chaque push, dans le job `shipped-suites`
@@ -88,7 +88,7 @@ qui n'existe pas.**
 
 ## Le rendu en langage naturel, et comment il a été produit
 
-`testbook.en.md` porte les 23 cas — `Préconditions / Action / Résultat attendu`, les étiquettes
+`testbook.en.md` porte les 29 cas — `Préconditions / Action / Résultat attendu`, les étiquettes
 traduites en mots (niveau, priorité, technique, chemin de refus, question ouverte), les
 `Scenario Outline` éclatés avec leurs valeurs substituées. **Aucun texte d'étape n'est réécrit** :
 seul le mot-clé Gherkin est remplacé par un intitulé.

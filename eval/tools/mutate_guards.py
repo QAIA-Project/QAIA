@@ -53,6 +53,13 @@ MUTATIONS = [
      "substitution : les parametres <x> ne sont plus remplaces",
      'text = text.replace("<%s>" % key, value)', "pass"),
 
+    ("eval/tools/check_repo_structure.py", "eval/tools/selfcheck_dead_links.py",
+     "liens : une ancre absente n'est plus signalee",
+     "if anchor.lower() not in anchors[target]:", "if False:"),
+    (".claude/hooks/ci_runs_verdict.py", "eval/tools/selfcheck_ci_hook.py",
+     "hook CI : seul le premier run compte de nouveau (#179)",
+     "runs = list(latest.values())", "runs = list(latest.values())[:1]"),
+
     # PERIMETRE -- ajoutees le 2026-08-11 apres qu'une relecture hostile ait releve que les
     # quatorze mutations precedentes portaient TOUTES sur la logique de detection et AUCUNE sur
     # le perimetre. Or la panne reelle du jour etait une panne de perimetre : `site-qa/` cree le

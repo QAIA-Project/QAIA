@@ -20,7 +20,7 @@ subject to the same adversarial-review discipline as every other opt-in componen
 | `get_skill_content` | Reads one `SKILL.md`, by an id `list_skills` returned | none | Path is re-validated to stay inside `plugins/`; a client cannot supply an arbitrary path |
 | `get_skill_page` | Reads one page a `SKILL.md` refers to (`references/…`, templates, the shared contracts such as `../README.md`) | none | The page must be one `list_skills` returned; anything else is refused, and symbolic links are never listed |
 | `get_output_contract` | Reads `docs/OUTPUT-CONTRACT.md` | none | Read-only |
-| `score_feature` | Writes the Gherkin **content you pass in** to a fresh temp dir, runs `eval/tools/structural_score.py` on it, deletes the temp dir | none | Never reads a path you supply — content in, content out |
+| `score_feature` | Writes the Gherkin **content you pass in**, and the requirement if you pass one as `source`, to a fresh temp dir, runs `eval/tools/structural_score.py`, deletes the temp dir | none | Never reads a path you supply — content in, content out. Optional: `source`, `acs`, `profile`. Without `source`, invented values are not looked for, and the answer says so |
 | `validate_manifest` | Same pattern, wraps `eval/tools/validate_manifest.py` | none | Content in, content out |
 
 It never reads `.env`, credentials, or anything outside this repo checkout. It never writes

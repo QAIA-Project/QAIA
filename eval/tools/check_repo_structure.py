@@ -21,6 +21,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -244,6 +245,88 @@ def readmes_state_the_real_versions():
     print("  ok : versions des plugins comparees a %d documents" % len(docs))
 
 
+def every_example_is_introduced():
+    """Le README annoncait sept exemples complets pour huit dossiers, dont un sans README (#184)."""
+    base = os.path.join(ROOT, "examples")
+    names = sorted(d for d in os.listdir(base) if os.path.isdir(os.path.join(base, d)))
+    if not names:
+        return fail("aucun dossier sous examples/ -- le perimetre est casse")
+    for name in names:
+        if not os.path.isfile(os.path.join(base, name, "README.md")):
+            fail("examples/%s ne porte pas de README.md" % name)
+    for doc in ("README.md", "README.fr.md"):
+        text = io.open(os.path.join(ROOT, doc), encoding="utf-8").read()
+        rows = [l for l in text.splitlines() if l.startswith("| [`examples/`](examples/) |")]
+        listed = set(re.findall(r"`([\w-]+)`", rows[0].split("|", 2)[2])) if len(rows) == 1 else set()
+        if listed != set(names):
+            fail("%s, ligne examples/ : %s annonce(s), %s sur le disque" % (doc, sorted(listed), names))
+    print("  ok : %d exemple(s), chacun avec son README et sa mention" % len(names))
+
+
+# Sorties brutes conservees telles que le modele les a rendues : un lien mort y est un fait mesure.
+RAW_OUTPUTS = ("eval/generate-vs-direct-2026-12-30/books/", "eval/skill-eval-campaign-2026-07-29/")
+REPO_URL = re.compile(r"https://github\.com/QAIA-Project/QAIA/(?:blob|tree)/main/([^#?]*)(?:#(.*))?$")
+# Le site publie copie la demo statique sous `demo/` (.github/scripts/assemble-site.sh).
+SITE_DEMO = re.compile(r"(\./)?demo(/|$)")
+
+
+def heading_anchors(text):
+    """Les ancres que GitHub derive des titres, doublons numerotes compris."""
+    seen, out = {}, set(re.findall(r"""<a (?:id|name)=["']([^"']+)""", text))
+    for title in re.findall(r"(?m)^#{1,6} +(.*?)\s*#*\s*$", re.sub(r"(?ms)^```.*?^```", "", text)):
+        title = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", title.strip().lower())
+        slug = re.sub(r"[^\w\- ]", "", title.replace("`", "").replace("*", "")).replace(" ", "-")
+        n = seen.get(slug, 0)
+        seen[slug] = n + 1
+        out.add("%s-%d" % (slug, n) if n else slug)
+    return out
+
+
+def dead_links(root, files):
+    """[(fichier, cible)] pour chaque lien relatif, ou lien absolu vers `main`, qui ne mene a rien."""
+    out, anchors = [], {}
+    for rel in files:
+        text = io.open(os.path.join(root, rel), encoding="utf-8").read()
+        text = re.sub(r"(?ms)^ *```.*?^ *```|`[^`\n]*`", lambda m: "x", text)
+        for m in re.finditer(r"\]\(([^)\s]+)(?:\s\"[^\"]*\")?\)|href=\"([^\"]+)\"", text):
+            url = m.group(1) or m.group(2)
+            absolute = REPO_URL.match(url)
+            if absolute:
+                target, anchor = absolute.group(1), absolute.group(2)
+            elif re.match(r"[a-z][a-z+.-]*:|//|/", url, re.I):
+                continue
+            else:
+                path, _, anchor = url.partition("#")
+                target = os.path.join(os.path.dirname(rel), path) if path else rel
+            if rel.startswith("site/") and SITE_DEMO.match(url):
+                continue
+            target = os.path.normpath(target).replace(os.sep, "/")
+            if not os.path.exists(os.path.join(root, target)):
+                out.append((rel, url))
+            elif anchor and target.endswith(".md"):
+                if target not in anchors:
+                    anchors[target] = heading_anchors(
+                        io.open(os.path.join(root, target), encoding="utf-8").read())
+                if anchor.lower() not in anchors[target]:
+                    out.append((rel, url))
+    return out
+
+
+def no_dead_internal_link():
+    """Douze liens internes etaient morts, dont un dans un guide a suivre pas a pas (#186)."""
+    # Les fichiers du depot, pas ceux du disque : une copie de travail sous `.claude/worktrees/`
+    # n'en fait pas partie.
+    names = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z"], cwd=ROOT,
+                           stdout=subprocess.PIPE, check=True).stdout.decode("utf-8").split("\0")
+    files = [n for n in names if n.endswith((".md", ".html")) and not n.startswith(RAW_OUTPUTS)
+             and os.path.isfile(os.path.join(ROOT, n))]
+    if not files:
+        return fail("aucun document trouve -- le perimetre des liens est casse")
+    for rel, url in dead_links(ROOT, sorted(files)):
+        fail("%s : lien mort vers %s" % (rel, url))
+    print("  ok : liens internes suivis dans %d document(s)" % len(files))
+
+
 # Hors de `make check` : interroge un annuaire en ligne, se lance a la main.
 UNWIRED_ON_PURPOSE = ("check_directory_listing.py",)
 
@@ -278,6 +361,8 @@ def main():
     every_skill_has_a_frontmatter()
     readmes_state_the_real_versions()
     every_check_is_wired_once()
+    every_example_is_introduced()
+    no_dead_internal_link()
     marketplace_sources_are_relative()
     every_plugin_is_complete()
     plugins_carry_no_executable_tier()

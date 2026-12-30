@@ -78,7 +78,7 @@ Feature: Audit trail, mandatory comments and access control
     When "manager@demo" attempts to read report "D"
     Then the attempt is refused
 
-  @QAIA-US-004-040 @AC-auth @P2 @api
+  @QAIA-US-004-040 @AC-auth @P2 @api @ep
   # condition: AC-auth-C5 — priority P2 — le pendant positif de 039 et 041 : sans lui, les deux
   # refus seraient satisfaits par un SUT qui refuse tout le monde tout le temps.
   Scenario: The current approver can read a report once it awaits their role

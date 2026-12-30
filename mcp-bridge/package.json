@@ -1,7 +1,7 @@
 {
   "name": "@qaia/mcp-bridge",
   "version": "0.1.0",
-  "description": "OPT-IN MCP bridge exposing QAIA's skill content and deterministic scoring tools to non-Claude MCP clients (Cursor, Copilot, ...). NEVER installed by qaia-core/qaia-playwright/qaia-score/qaia-testdata. See README.md before installing.",
+  "description": "OPT-IN MCP bridge exposing QAIA's skill content and deterministic scoring tools to non-Claude MCP clients (Cursor, Copilot, ...). NEVER installed by qaia-core/qaia-playwright/qaia-score. See README.md before installing.",
   "type": "module",
   "main": "src/server.js",
   "bin": {

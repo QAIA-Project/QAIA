@@ -24,6 +24,16 @@ const REQUIRED = ['slotId', 'patientId', 'specialty'];
 // meme schema, lu dans deux sens opposes. La question tranchee (Q4), la clause s'applique.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const UUID_FIELDS = ['slotId', 'patientId'];
+// `format: date-time` is RFC 3339: a full date, a time and an offset. `Date.parse` alone accepted
+// "2099" and "March 7 2099", so the server broke the contract it exists to demonstrate (#182).
+const DATE_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/i;
+function isDateTime(value) {
+  const m = typeof value === 'string' && DATE_TIME_RE.exec(value);
+  if (!m) return false;
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  // Day 0 of the next month is the last day of this one: refuses 2027-02-29 and 2026-04-31.
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
 const MAX_UPCOMING = 3;
 const MIN_LEAD_MS = 2 * 60 * 60 * 1000; // "< 2h ahead" — responses.422 of the spec
 
@@ -35,7 +45,8 @@ const nowMs = () => (state.now === null ? Date.now() : state.now);
 
 function reset(body) {
   state = {
-    appointments: Array.isArray(body && body.appointments) ? body.appointments : [],
+    appointments: Array.isArray(body && body.appointments)
+      ? body.appointments.filter((a) => a !== null && typeof a === 'object') : [],
     now: body && typeof body.now === 'string' ? Date.parse(body.now) : null,
   };
 }
@@ -76,7 +87,7 @@ function validate(body) {
     if (body.note.length > 280) return { field: 'note', reason: 'maxLength: 280' };
   }
   if ('startsAt' in body) {
-    if (typeof body.startsAt !== 'string' || Number.isNaN(Date.parse(body.startsAt))) {
+    if (!isDateTime(body.startsAt)) {
       return { field: 'startsAt', reason: 'format: date-time' };
     }
   }

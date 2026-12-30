@@ -185,7 +185,10 @@ def main():
                     "dimension n'est pas sortie du denominateur." % (name, s2["score"], zeroed))
 
         # I3 -- aucun constat par defaut ne nomme une convention maison
-        for r, label in ((base, "cahier d'origine"), (s2, "cahier sans identifiants")):
+        # Le cahier SANS etiquettes en fait partie : le controle ne voyait la regression que
+        # parce qu'un cahier du depot avait une etiquette oubliee, corrigee depuis (#185).
+        for r, label in ((base, "cahier d'origine"), (s1, "cahier sans etiquettes"),
+                         (s2, "cahier sans identifiants")):
             for f in r.get("findings", []):
                 if CONVENTION_WORDS.search(f):
                     failures.append(

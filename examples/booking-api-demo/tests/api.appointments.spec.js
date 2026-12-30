@@ -93,11 +93,14 @@ test('@QAIA-BOOK-API-008 @AC1 a note of 281 characters is refused', async ({ req
   expect((await res.json()).field).toBe('note');
 });
 
-test('@QAIA-BOOK-API-009 @AC1 a startsAt that is not a date-time is refused', async ({ request }) => {
-  const res = await request.post('/api/appointments', { headers: TOKEN, data: { ...VALID, startsAt: 'next tuesday' } });
-  expect(res.status()).toBe(400);
-  expect((await res.json()).field).toBe('startsAt');
-});
+// Une valeur par partie que la RFC 3339 exige : une date, une heure, un fuseau, un jour qui existe.
+for (const startsAt of ['next tuesday', '2026-08-12', '2026-08-12T09:00:00', '2027-02-29T09:00:00Z']) {
+  test(`@QAIA-BOOK-API-009 @AC1 startsAt "${startsAt}" is refused`, async ({ request }) => {
+    const res = await request.post('/api/appointments', { headers: TOKEN, data: { ...VALID, startsAt } });
+    expect(res.status()).toBe(400);
+    expect((await res.json()).field).toBe('startsAt');
+  });
+}
 
 test('@QAIA-BOOK-API-010 @AC1 a field of the wrong type is refused', async ({ request }) => {
   const res = await request.post('/api/appointments', { headers: TOKEN, data: { ...VALID, slotId: 42 } });

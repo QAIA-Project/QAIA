@@ -159,7 +159,7 @@ Honest state: [`docs/STATUS-en.md`](docs/STATUS-en.md) (two numbers that do not 
 | Path | Content |
 |---|---|
 | [`plugins/`](plugins/) | The three plugins — core, playwright, score |
-| [`examples/`](examples/) | Seven worked end-to-end examples with their real output |
+| [`examples/`](examples/) | Three demo applications with their test suites (`expense-demo`, `medibook`, `booking-api-demo`) and five illustrations of one step each (`jira-demo`, `oracle-demo`, `rag-demo`, `scoring-demo`, `carpool-demo`) |
 | [`eval/`](eval/) | Evaluation harness: gold set, rubric, scored baselines, robustness campaigns |
 | [`docs/STATUS.md`](docs/STATUS.md) | **Dashboard** — PASS rate on foreign test books, number of real users |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | **Work order** (start here to continue the work) |

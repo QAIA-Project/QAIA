@@ -42,9 +42,17 @@ function audit(action, who, detail) { db.audit.push({ action, who, detail, at: N
 function upcomingCount(pid) { return db.appointments.filter(a => a.patientId === pid && a.status === 'booked' && a.start > NOW()).length; }
 function json(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
 function body(req) { return new Promise(r => { let d = ''; req.on('data', c => d += c); req.on('end', () => { try { r(JSON.parse(d || '{}')); } catch { r({}); } }); }); }
-function auth(req) { const t = (req.headers.authorization || '').replace('Bearer ', ''); return tokens[t] ? { email: tokens[t], user: db.users[tokens[t]] } : null; }
+// `null`, a list or a number is valid JSON and not an object: reading a field on it threw inside the
+// async handler, and the unhandled rejection stopped the whole process (#181).
+function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+function auth(req) { const t = (req.headers.authorization || '').replace('Bearer ', ''); return Object.hasOwn(tokens, t) ? { email: tokens[t], user: db.users[tokens[t]] } : null; }
 
-const server = http.createServer(async (req, res) => {
+const server = http.createServer((req, res) => {
+  // One bad request answers 500; it never takes the server down with it.
+  handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) json(res, 500, { error: 'internal error' }); else res.end(); });
+});
+
+async function handle(req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
 
@@ -52,7 +60,9 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/reset' && req.method === 'POST') { db = freshState(); for (const k in tokens) delete tokens[k]; return json(res, 200, { ok: true }); }
 
   if (p === '/api/login' && req.method === 'POST') {
-    const b = await body(req); const user = db.users[b.email];
+    const b = await body(req); if (!isObject(b)) return json(res, 400, { error: 'expected a JSON object' });
+    // `hasOwn`: a name every object inherits, such as `__proto__`, is not an account.
+    const user = typeof b.email === 'string' && Object.hasOwn(db.users, b.email) ? db.users[b.email] : null;
     if (!user || user.pw !== b.password) { audit('login_failed', b.email, {}); return json(res, 401, { error: 'invalid credentials' }); }
     const tok = 'tok-' + (db.seq++); tokens[tok] = b.email; audit('login', b.email, {});
     return json(res, 200, { token: tok, role: user.role, minor: user.minor });
@@ -68,7 +78,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/book' && req.method === 'POST') {
     const a = auth(req); if (!a) return json(res, 401, { error: 'unauthenticated' });
-    const b = await body(req); const slot = db.slots.find(s => s.id === b.slotId);
+    const b = await body(req); if (!isObject(b)) return json(res, 400, { error: 'expected a JSON object' }); const slot = db.slots.find(s => s.id === b.slotId);
     if (!slot) return json(res, 404, { error: 'slot not found' });
     if (slot.booked) return json(res, 409, { error: 'slot no longer available' }); // AC4: race
     if (slot.start < NOW() + 2 * HOUR) return json(res, 422, { error: 'slot must start at least 2 hours ahead' }); // AC2
@@ -86,7 +96,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/cancel' && req.method === 'POST') {
     const a = auth(req); if (!a) return json(res, 401, { error: 'unauthenticated' });
-    const b = await body(req); const appt = db.appointments.find(x => x.id === b.appointmentId && x.patientId === a.user.id);
+    const b = await body(req); if (!isObject(b)) return json(res, 400, { error: 'expected a JSON object' }); const appt = db.appointments.find(x => x.id === b.appointmentId && x.patientId === a.user.id);
     if (!appt || appt.status !== 'booked') return json(res, 404, { error: 'appointment not found' });
     if (appt.start - NOW() < 4 * HOUR) return json(res, 422, { error: 'cancellation refused: less than 4 hours before start' }); // AC6
     appt.status = 'cancelled'; const slot = db.slots.find(s => s.id === appt.slotId); if (slot) slot.booked = false;
@@ -117,7 +127,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': ct }); return res.end(fs.readFileSync(fp));
   }
   json(res, 404, { error: 'not found' });
-});
+}
 
 const PORT = process.env.PORT || 4400;
 server.listen(PORT, () => console.log('MediBook SUT on http://localhost:' + PORT));

@@ -46,6 +46,9 @@ check: ## Lance tous les controles que la CI lance (skills, provenance, outillag
 	python eval/tools/check_universal_default.py
 	python eval/tools/mutate_guards.py
 	python eval/tools/check_skill_cli_claims.py
+	python eval/tools/check_example_books.py
+	python eval/tools/selfcheck_demo_servers.py
+	python eval/tools/selfcheck_ci_hook.py
 	python eval/tools/check_ci_templates.py
 	python eval/tools/selfcheck_ci_templates.py
 	python eval/tools/check_skill_evals.py
@@ -54,6 +57,7 @@ check: ## Lance tous les controles que la CI lance (skills, provenance, outillag
 	python eval/tools/check_public_claims.py
 	python eval/tools/selfcheck_public_claims.py
 	python eval/tools/check_repo_structure.py
+	python eval/tools/selfcheck_dead_links.py
 	# Le produit passe son propre outil : la suite et les cahiers de la demo ExpenseFlow.
 	# Sans la piste mutation, qui exige l'application demarree.
 	python eval/tools/automation_score.py --tests-dir examples/expense-demo/tests \
