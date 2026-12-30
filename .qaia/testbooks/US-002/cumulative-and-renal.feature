@@ -26,18 +26,23 @@ Feature: Cumulative 24 h dose and renal adjustment (US-002, AC4 and AC6)
 
   @QAIA-US-002-012 @AC4 @P2 @e2e @domain-analysis @low-confidence
   # condition: C12 — priority P2 — open: Q3 (a rolling window blocks this case, a calendar
-  # day accepts it; the two readings give opposite verdicts on the same prescription)
+  # day accepts it; the two readings give opposite verdicts on the same prescription). Every
+  # intake stays under the 40 mg per-intake maximum, so only the 24 h ceiling can block.
   Scenario: Intakes straddling midnight are counted against the same 24 h window
-    Given "P1" received 60 mg of "DRUG-A" at 23:00 on the previous day
-    When "physician@demo" prescribes 60 mg of "DRUG-A" to "P1" at 01:00
+    Given "P1" received 40 mg of "DRUG-A" at 22:00 on the previous day
+    And "P1" received 40 mg of "DRUG-A" at 23:00 on the previous day
+    When "physician@demo" prescribes 30 mg of "DRUG-A" to "P1" at 01:00
     Then the validation result is "blocked"
 
   @QAIA-US-002-013 @AC4 @P2 @e2e @domain-analysis @negative @low-confidence
-  # condition: C13 [req-neg] — priority P2 — open: Q8 (concurrency is not specified)
+  # condition: C13 [req-neg] — priority P2 — open: Q8 (concurrency is not specified). Each
+  # prescription is valid alone (70 mg over 24 h); together they reach 110 mg for a 100 mg ceiling
   Scenario: Two prescriptions signed concurrently cannot together exceed the ceiling
-    Given "physician@demo" and "physician2@demo" each prepare a 60 mg prescription of "DRUG-A" for "P1"
+    Given "P1" has already received 30 mg of "DRUG-A" in the last 24 hours
+    And "physician@demo" and "physician2@demo" each prepare a 40 mg prescription of "DRUG-A" for "P1"
     When both prescriptions are signed at the same time
-    Then at most one of them is accepted
+    Then exactly 1 of the 2 prescriptions is signed
+    And the other validation result is "blocked"
 
   @QAIA-US-002-018 @AC6 @P2 @e2e @metamorphic
   # condition: C18 — priority P2 — relation asserted instead of an exact value, because the

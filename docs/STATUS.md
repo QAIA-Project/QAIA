@@ -11,12 +11,12 @@ novembre 2026) est archivé dans [`archive/STATUS.md`](archive/STATUS.md).
 
 | | |
 |---|---:|
-| **PASS, barème par défaut** | **120 / 244 (49,2 %)** |
-| CONCERNS / FAIL / non notables | 57 / 57 / 10 |
+| **PASS, barème par défaut** | **124 / 244 (50,8 %)** |
+| CONCERNS / FAIL / non notables | 54 / 56 / 10 |
 | corpus | les 15 dépôts gelés le 2026-08-09, **épinglés chacun à un commit** : 15 empreintes sur 15 identiques au gel |
 | référence de la spec, rejouée sur ce corpus | 96 (le niveau de l'opt-in `--third-party`) ; cible : le défaut au moins à ce niveau |
 
-**Cible atteinte : 120 ≥ 96.** Les anciens chiffres 101 et 107 avaient été mesurés sur un corpus
+**Cible atteinte : 124 ≥ 96.** Les anciens chiffres 101 et 107 avaient été mesurés sur un corpus
 qui avait déjà dérivé (257 fichiers) ; ils ne désignent pas celui-ci
 ([#119](https://github.com/QAIA-Project/QAIA/issues/119),
 [rapport](../eval/corpus-remeasure-2026-11-23/REPORT.md#suite-le-même-jour--le-corpus-re-figé-et-la-référence-corrigée-119)).
@@ -28,7 +28,9 @@ python eval/tools/fetch_corpus.py eval/gherkin-external-2026-08-09/corpus.json <
 python eval/tools/score_corpus.py <dossier>
 ```
 
-Derniers mouvements, sur le corpus figé : un verbe d'état (« is visible », « displays ») compte de
+Derniers mouvements, sur le corpus figé : un état constaté (« is refused », « is updated », « the
+loan is <status> ») compte comme résultat attendu (120 → 124, le 2026-12-30, correctif de l'outil) ;
+un verbe d'état (« is visible », « displays ») compte de
 nouveau comme résultat attendu, ce qu'une erreur d'écriture empêchait depuis le 2026-08-10
 (104 → 120, le 2026-12-30 : un correctif de l'outil, pas un progrès des cahiers) ; un docstring n'est plus lu comme des scénarios
 (98 → 104), après les deux corrections du détecteur de doublons du 2026-08-24 (96 → 98).

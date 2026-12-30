@@ -151,11 +151,13 @@ def main():
         out_json = os.path.join(base, "drift.json")
         proc = subprocess.run(
             [sys.executable, os.path.join(HERE, "spec_suite_drift.py"),
-             "--spec", spec_file, "--tests-dir", tdir, "--json", out_json],
+             "--spec", spec_file, "--tests-dir", tdir],
             capture_output=True, text=True)
+        with open(out_json, "w", encoding="utf-8") as fh:
+            fh.write(proc.stdout)
         entry = {"repo": repo, "branch": branch, "spec": spec_path, "tests_fetched": got,
                  "exit": proc.returncode}
-        if os.path.isfile(out_json):
+        if proc.stdout.strip().startswith("{"):
             try:
                 data = json.load(open(out_json, encoding="utf-8"))
                 # UNCOMPARABLE n'est PAS « zero constat ». La campagne lisait `findings` sans

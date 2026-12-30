@@ -75,8 +75,10 @@ ever writing `200`.
    deterministic pass exists to remove, and doing it from memory reintroduced exactly that.
 
    ```
-   python <script> --spec <spec> --tests-dir <suite> --json drift.json
+   python <script> --spec <spec> --tests-dir <suite>
    ```
+
+   The result is JSON on standard output. The tool has no option that writes a file.
 
    Exit 0 = no drift, 1 = drift found, 2 = unreadable input.
 
