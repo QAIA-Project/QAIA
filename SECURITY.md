@@ -32,7 +32,7 @@ State as of 2026-11-23 (Dependabot row: 2026-12-30), checked against the reposit
 | Dependencies updated by Dependabot, one grouped pull request a month | **active** for version updates (`.github/dependabot.yml`, 2026-12-30); security alerts are **not active**, they are a repository setting |
 | Scorers shipped as readable, pinned Python, identical to their tested source | **active** — checked in CI |
 | Branch protection on `main` | **not active** (the API answers "Branch not protected") |
-| Signed releases | **not active** — the tags are annotated but not signed |
+| Signed releases | **not active** — the tags are not signed |
 | 2FA for maintainers, a second administrator able to revoke access | not verifiable from the repository; do not assume them |
 
 Do not assume a commitment marked "not active" protects you. Activating them is a decision for the maintainer, tracked in [#124](https://github.com/QAIA-Project/QAIA/issues/124).

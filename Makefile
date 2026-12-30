@@ -21,6 +21,7 @@ check: ## Lance tous les controles que la CI lance (skills, provenance, outillag
 	python eval/tools/check_published_copies.py
 	python eval/tools/selfcheck_automation_score.py
 	python eval/tools/selfcheck_false_verdicts.py
+	python eval/tools/selfcheck_structural_score.py
 	python eval/tools/selfcheck_spec_suite_drift.py
 	python eval/tools/check_loop_wiring.py
 	python eval/tools/check_oracle_library.py

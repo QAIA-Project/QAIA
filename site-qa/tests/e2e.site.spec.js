@@ -15,6 +15,7 @@ test('@QAIA-US-SITE-001-008 @AC1 @low-confidence the first screen states what go
 
     const inbound = page.locator('h1');
     await expect(inbound).toContainText(/user story goes in/i);
+    await expect(inbound).toContainText(/test book and runnable tests come out/i);
     const box = await inbound.boundingBox();
     expect(box.y + box.height, "la promesse d'entree doit tenir dans la premiere fenetre")
       .toBeLessThan(foldHeight);
