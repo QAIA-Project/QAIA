@@ -17,6 +17,18 @@ Skills are LLM prompts: their behavior is non-deterministic and drifts with ever
 | `gherkin-external-2026-08-09/` | The foreign corpus behind the dashboard's first number: 244 `.feature` files from 15 repositories, each pinned to a commit (`fetch_corpus.py`, `score_corpus.py`) |
 | `<campaign>-<date>/` | One folder per measurement campaign, each with its `REPORT.md` — dated, kept as measured, never rewritten |
 
+## Paid measurement, on demand
+
+`.github/workflows/skill-evals.yml` runs `judge` or `generate` through
+[`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals), with and without the plugin,
+and reports the score gap and the cost ([#141](https://github.com/QAIA-Project/QAIA/issues/141)).
+The cases are in `plugins/qaia-score/evals/` and `plugins/qaia-core/evals/`. **It spends money**, so it
+only starts by hand (Actions > *Skill evals (paid, manual)* > Run workflow), under a ceiling chosen at
+launch, with the repository secret `ANTHROPIC_KEY`. The ceiling is checked before each run, so it can
+be exceeded by one run at most. Installing or using QAIA still needs no key.
+
+To gate every launch on an approval, add a required reviewer to the `skill-evals` environment.
+
 ## Release ritual (runs in the maintainer's Claude session — decision D6)
 
 1. For each gold set US, run the generation journey end-to-end with the candidate skills — **3 independent runs per US** (non-determinism: we score the median, and flag any dimension with a spread > 1 point).

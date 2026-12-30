@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: hollow-scenario
+context:
+  scaffold_script: fixture.sh

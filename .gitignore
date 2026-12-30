@@ -37,3 +37,6 @@ __pycache__/
 .scratch*/
 
 node_modules/
+
+# Resultats de `claude plugin eval` lances en local
+plugins/*/evals/results/
