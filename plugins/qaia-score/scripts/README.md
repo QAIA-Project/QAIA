@@ -1,12 +1,14 @@
 # Les scoreurs, livres
 
-Trois programmes, figes, que la skill correspondante **lance** au lieu de les redecrire.
+Trois scoreurs figes, que la skill correspondante **lance** au lieu de les redecrire, et le
+validateur du manifeste.
 
 | Fichier | Ce qu'il note | Dependances |
 |---|---|---|
 | `structural_score.py` | la qualite d'un cahier de test Gherkin | bibliotheque standard seule |
 | `automation_score.py` | la substance d'une suite Playwright (piste statique + mutation) | bibliotheque standard, et `structural_score.py` a cote de lui |
 | `spec_suite_drift.py` | l'ecart entre une specification OpenAPI et la suite qui la teste | **PyYAML** |
+| `validate_manifest.py` | rien : il verifie que `manifest.json` respecte `OUTPUT-CONTRACT.md` | bibliotheque standard seule |
 
 ## Pourquoi ils sont ici
 
@@ -47,6 +49,8 @@ cesse silencieusement de correspondre -- c'est la faute que ce depot a corrigee 
 python structural_score.py --batch <dossier-de-cahiers>
 python automation_score.py --tests-dir <suite> --testbook <cahier> --skip-mutation
 python spec_suite_drift.py --spec <openapi.yml> --tests-dir <suite>
+python validate_manifest.py .qaia/reports/<US-ID>/manifest.json
 ```
 
-Chacun sort du JSON sur la sortie standard et rend 1 quand un constat est bloquant.
+Les scoreurs sortent du JSON sur la sortie standard et rendent 1 quand un constat est bloquant. Le
+validateur sort une ligne `PASS` ou `FAIL` par manifeste et rend 1 au premier `FAIL`.

@@ -50,6 +50,20 @@ internally coherent. Only the crossing shows it.
 Success codes never raise `unexercised-status`: a nominal test exercises the happy path without
 ever writing `200`.
 
+How the specification is read:
+
+- **`4XX` covers every code of its hundred.** It is unexercised only when no test mentions any of
+  them. **`default` covers every other code**, but the specification does not name the code, so the
+  link is less precise: each such match is listed under `notes`, which is not a finding.
+- **The base path of each `servers` entry** (`basePath` in Swagger 2) is removed from the suite's
+  paths. A prefix nobody declares is still reported.
+- **`$ref` is followed inside the specification and the files of its own folder.** A remote
+  reference is never downloaded, and a file outside that folder is never opened. A path whose
+  reference could not be read is listed under `excludedPaths` with the reason and left out of the
+  comparison: it is unread, not absent. Quote that list with the findings.
+- **A test file that could not be opened** is listed under `unreadableFiles` and is not counted as
+  read. An `unexercised-status` may be false while that list is not empty: say so.
+
 ## Steps
 
 1. **Locate both inputs.** The specification (`.yml`, `.yaml` or `.json`) and the directory holding
@@ -63,11 +77,10 @@ ever writing `200`.
    ```
 
    **Requires PyYAML** (`pip install pyyaml`) — it is the only third-party dependency in anything
-
-> Si `${CLAUDE_PLUGIN_ROOT}` n'est pas defini dans votre environnement, le fichier se
-> trouve a cote de cette skill : `../../scripts/` depuis le dossier du SKILL.md.
-
    QAIA ships. Without it the tool prints `BROKEN` and exits 2 rather than guessing.
+
+   > If `${CLAUDE_PLUGIN_ROOT}` is not set, the scripts sit next to this skill: `../../scripts/` from the
+   > folder of `SKILL.md`.
 
    Nothing auto-executes: this is a pinned, readable file that Claude runs with your permissions
    when you invoke the skill. Until 2026-08-09 this skill instead asked you to reproduce its three
@@ -80,7 +93,8 @@ ever writing `200`.
 
    The result is JSON on standard output. The tool has no option that writes a file.
 
-   Exit 0 = no drift, 1 = drift found, 2 = unreadable input.
+   Exit 0 = no drift, 1 = drift found, 2 = unreadable input (one `BROKEN:` line), 3 = `UNCOMPARABLE`:
+   nothing could be compared, which is not agreement.
 
 3. **Read each finding before reporting it.** Open the cited file and line. The pairing of a path
    to a status is a **proximity heuristic**: within a test block, statuses are attributed to the

@@ -20,9 +20,12 @@ Quatre cas, dont deux qui doivent PASSER : un controle qui refuserait tout serai
 Run: python eval/tools/selfcheck_manifest_bylevel.py
 Exit 0 conforme, 1 le validateur n'applique pas ce que le contrat annonce.
 """
+import contextlib
 import copy
+import io
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -58,9 +61,47 @@ CASES = [
     ("valeur negative", {"e2e": 24, "api": -2}, True, "byLevel.api"),
 ]
 
+# La porte `structural` face a ce que `structural_score.py` rend vraiment : une etape tronquee
+# plafonne a CONCERNS un cahier note 80 ou plus. Le validateur refusait ce manifeste exact.
+GATES = [
+    # (note, porte, doit_etre_refuse)
+    (97, "PASS", False), (97, "CONCERNS", False), (97, "FAIL", True),
+    (70, "CONCERNS", False), (70, "PASS", True), (40, "FAIL", False), (40, "CONCERNS", True),
+]
+
+
+def gate_errors(score, gate):
+    errors = []
+    V.validate_structural({"score": score, "max": 100, "gate": gate, "forcedStop": False,
+                           "scoredBy": "qaia-score/testbook-score", "at": "2026-07-23T10:04:00Z"}, errors)
+    return errors
+
+
+def call_errors():
+    """Un argument oublie ou un manifeste illisible se dit, sans trace Python (#147)."""
+    failures = []
+    with tempfile.TemporaryDirectory() as d:
+        bad = os.path.join(d, "manifest.json")
+        with open(bad, "wb") as fh:
+            fh.write(b'{"note": "\xe9"}')
+        for argv, code in ((["--help"], 0), (["--batch"], 2), (["--check-paths"], 2), ([bad, bad], 1)):
+            out = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(out):
+                    got = V.main(list(argv))
+            except Exception as exc:
+                got = repr(exc)
+            if got != code or (code == 1 and out.getvalue().count("FAIL") != 2):
+                failures.append("appel %r : %r au lieu de %d" % (argv[:1], got, code))
+    return failures
+
 
 def main():
-    failures = []
+    failures = call_errors()
+    for score, gate, must_fail in GATES:
+        if bool(gate_errors(score, gate)) != must_fail:
+            failures.append("structural %d / %s : %s a tort"
+                            % (score, gate, "accepte" if must_fail else "refuse"))
     for label, by_level, must_fail, fragment in CASES:
         errors = errors_for(by_level)
         if must_fail and not errors:
@@ -72,13 +113,13 @@ def main():
                             % (label, fragment, errors))
 
     if failures:
-        print("::error::le validateur n'applique pas les regles de `design.byLevel`.")
+        print("::error::le validateur n'applique pas les regles de `design.byLevel` ou de `structural`.")
         for line in failures:
             print("  " + line)
         return 1
 
     print("OK: byLevel absent accepte (1.0 reste valide), somme juste acceptee, et somme fausse, "
-          "cle inconnue, bloc partiel, type et signe tous refuses.")
+          "cle inconnue, bloc partiel, type et signe tous refuses ; porte `structural` coherente.")
     return 0
 
 

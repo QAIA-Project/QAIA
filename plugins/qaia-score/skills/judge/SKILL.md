@@ -16,7 +16,8 @@ whether it holds up.
 mode. The tool once applied this project's own conventions by default and hid the exception behind a
 flag; pointed at 257 Gherkin books written elsewhere it returned **0 PASS**, and 493 of its 666
 findings were about conventions that do not exist in Gherkin. The default is now the universal
-scale, and the same corpus returns **102 PASS, median 77, 150 findings**.
+scale; its current result on the pinned foreign corpus is on the
+[dashboard](https://github.com/QAIA-Project/QAIA/blob/main/docs/STATUS-en.md).
 
 ## What you can hand it
 

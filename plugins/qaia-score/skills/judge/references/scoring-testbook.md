@@ -60,15 +60,14 @@ in `../README.md`. It is the LLM-judge of the project, packaged as an installabl
      (standard library only; JSON on stdout). It ships inside the plugin as of 2026-08-09; before
      that this skill asked you to materialise the algorithm in session, so two runs on the same
      file could legitimately disagree. **The algorithm below documents what the scorer does; it is
-> Si `${CLAUDE_PLUGIN_ROOT}` n'est pas defini dans votre environnement, le fichier se
-> trouve a cote de cette skill : `../../scripts/` depuis le dossier du SKILL.md.
-
      not a specification to re-implement.** Proof it discriminates:
      [`eval/tools/structural_score.py`](https://github.com/QAIA-Project/QAIA/blob/main/eval/tools/structural_score.py) + [`eval/baselines/structural-score.md`](https://github.com/QAIA-Project/QAIA/blob/main/eval/baselines/structural-score.md). **Those two paths
      live in the QAIA source repository, not in the installed plugin** — do not send a user
      looking for them in their own project. They exist so a maintainer can check this algorithm
-     still discriminates; everything needed to run it is written out below, which is why the
-     plugin ships no code.
+     still discriminates; what you run is the shipped script above.
+
+     > If `${CLAUDE_PLUGIN_ROOT}` is not set, the scripts sit next to this skill: `../../scripts/` from the
+     > folder of `SKILL.md`.
    - **Without code execution**: execute the algorithm step-by-step (reproducible by construction
      of the prompt; say so — it is weaker than running the code).
    - **Algorithm (explicit budget /100):** readability 25 · completeness 30 (% of ACs covered by a
@@ -84,7 +83,8 @@ in `../README.md`. It is the LLM-judge of the project, packaged as an installabl
        source/oracle** to compare against — always feed it the source, never run it blind.
    - **Write the result into the manifest's `structural` block**, not only into the report prose:
      `{ score, max: 100, gate, forcedStop, findings, scoredBy, at }` — bands `PASS ≥80`,
-     `CONCERNS ≥60`, `FAIL <60`, or `FAIL` outright on a forced stop, whatever the score.
+     `CONCERNS ≥60`, `FAIL <60`, or `FAIL` outright on a forced stop, whatever the score. A
+     truncated step caps the gate at `CONCERNS`: copy the scorer's `gate`, never recompute it.
      This block is separate from `gate` and the two are **never merged**: `structural` is the
      reproducible machine pass, `gate.score` is the /20 rubric below. A forced STOP caps the
      release verdict at FAIL no matter how good the LLM rubric looks — and because the verdict is
