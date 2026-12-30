@@ -51,7 +51,7 @@ peut masquer son absence pour l'autre. La corriger demanderait de connaitre la m
 moitie serait pire qu'une limite ecrite. Trouve par une revue adversariale le 2026-08-09.
 
 Run:
-  python eval/tools/spec_suite_drift.py --spec openapi.yml --tests-dir specs/e2e [--json out.json]
+  python eval/tools/spec_suite_drift.py --spec openapi.yml --tests-dir specs/e2e
 
 Exit 0 aucun ecart, 1 ecart trouve, 2 entree illisible.
 """
@@ -306,7 +306,6 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--spec", required=True, help="OpenAPI/Swagger, .yml ou .json")
     ap.add_argument("--tests-dir", required=True, help="repertoire de la suite de tests")
-    ap.add_argument("--json", help="ecrit le resultat ici au lieu de la sortie standard")
     args = ap.parse_args()
 
     if not os.path.isfile(args.spec):
@@ -375,12 +374,9 @@ def main():
         "findings": findings,
     }
 
-    if args.json:
-        io.open(args.json, "w", encoding="utf-8", newline=NL).write(
-            json.dumps(result, indent=2, ensure_ascii=False) + NL)
-        print("written: %s" % args.json)
-    else:
-        print(json.dumps(result, indent=2, ensure_ascii=False))
+    # Sortie standard seulement. `judge` pre-approuve cet outil comme lecture seule : une option
+    # qui ecrit un fichier au chemin de son choix (retiree le 2026-12-30) contredisait cela.
+    print(json.dumps(result, indent=2, ensure_ascii=False))
 
     if unreadable:
         print(NL + "UNCOMPARABLE : %s." % unreadable, file=sys.stderr)

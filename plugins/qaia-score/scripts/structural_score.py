@@ -138,13 +138,36 @@ VAGUE_RE = re.compile(
     re.I,
 )
 # a real assertion carries a concrete token: number, quoted value, status code, comparator, state verb
+# Un etat constate est un resultat attendu : « the booking is refused », « le compte est créé ».
+# Sans cette liste, un refus -- ce que ce projet demande de couvrir -- valait « aucune assertion
+# concrete » (#96, trouve le 2026-12-30). Liste FERMEE de participes : « is nice » n'y est pas, et
+# « is correct » reste vague. L'auxiliaire est exige, « the refused order » n'affirme rien.
+STATE_OUTCOME = (
+    r"\b(?:is|are|was|were|has been|have been|remains?|stays?|becomes?)\s+(?:not\s+|no longer\s+|still\s+|"
+    r"immediately\s+|automatically\s+)?(?:refused|rejected|denied|blocked|accepted|allowed|approved|"
+    r"created|added|saved|stored|recorded|updated|changed|unchanged|deleted|removed|cancell?ed|sent|"
+    r"redirected|shown|hidden|displayed|listed|offered|selected|checked|unchecked|locked|unlocked|"
+    r"expired|closed|opened|empty|absent|available|unavailable|logged (?:in|out)|signed (?:in|out))\b"
+    r"|\b(?:appears?|disappears?)\b"
+    r"|\b(?:est|sont|a [ée]t[ée]|ont [ée]t[ée]|reste(?:nt)?|devien(?:t|nent))\s+(?:pas\s+|plus\s+|toujours\s+|"
+    r"imm[ée]diatement\s+|automatiquement\s+)?(?:(?:refus|rejet|bloqu|accept|autoris|approuv|valid|cr[ée]|ajout|"
+    r"enregistr|modifi|supprim|annul|envoy|redirig|affich|masqu|list|propos|s[ée]lectionn|coch|"
+    r"d[ée]coch|verrouill|d[ée]verrouill|expir|ferm|connect|d[ée]connect|activ|d[ée]sactiv)[ée]e?s?|"
+    r"interdite?s?|vides?|inchang[ée]e?s?|absente?s?|pr[ée]sente?s?|visibles?|indisponibles?|disponibles?|"
+    r"ouverte?s?)(?!\w)"
+    # La valeur d'un Plan du scenario : `the loan is <status>` affirme ce que dit sa table. Le verbe
+    # est exige : `I feel <mood>`, `the <role> is happy` n'affirment rien.
+    r"|\b(?:is|are|be|see|est|sont|vaut|valent|voit|voient)\s+<[^<>\s][^<>]*>"
+    r"|\b(?:appara[iî]t|disparaît|disparait|apparaissent|disparaissent)(?!\w)"
+)
 # Noyau commun aux deux expressions ci-dessous : un jeton concret (chiffre, code, statut,
 # comparateur, verbe d'etat). Ecrit UNE fois -- il l'etait deux, a la main, et vingt lignes
 # de commentaire expliquaient pourquoi les deux copies doivent differer sans que rien ne
 # garantisse qu'elles ne different QUE la-dessus (B27, revue « developpeur » 2026-08-09).
 _ASSERT_CORE = (r"\d|\b(status|code|HTTP|=|==|>=|<=|>|<|equals?|[ée]gal|contains?|contient|"
                 r"affiche|displays?|redirect|returns?|retourne|is (not )?(visible|present|"
-                r"enabled|disabled)|est (visible|pr[ée]sent|absent))\b")
+                r"enabled|disabled)|est (visible|pr[ée]sent|absent))\b"
+                r"|" + STATE_OUTCOME)
 # La seule difference voulue entre les deux : accepter n'importe quel litteral entre
 # guillemets comme preuve d'assertion concrete.
 _QUOTED_LITERAL = r"\"[^\"]+\"|'[^']+'"

@@ -166,12 +166,11 @@ try:
     io.open(_spec, "w", encoding="utf-8", newline="\n").write(SPEC)
 
     def _run_cli(tests_dir):
-        out = os.path.join(_tmp5, "out.json")
         p = _sp.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                   "spec_suite_drift.py"),
-                     "--spec", _spec, "--tests-dir", tests_dir, "--json", out],
+                     "--spec", _spec, "--tests-dir", tests_dir],
                     capture_output=True, text=True)
-        data = _json.load(io.open(out, encoding="utf-8")) if os.path.isfile(out) else None
+        data = _json.loads(p.stdout) if p.stdout.strip().startswith("{") else None
         return p.returncode, data
 
     # (a) repertoire sans le moindre fichier de test

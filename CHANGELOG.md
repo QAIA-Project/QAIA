@@ -31,7 +31,7 @@ of 147k to 167k, with the same blind usability rating (`eval/generate-vs-direct-
 
 False verdicts found by the audit of 2026-12-30, each guarded in both directions by
 `eval/tools/selfcheck_false_verdicts.py`. Seven foreign Playwright suites return the same
-verdicts before and after; on the pinned 244-file corpus, only the last scorer fix below moves any.
+verdicts before and after; on the pinned 244-file corpus, only the fixes on homonymous scenarios, state verbs and observed states move any.
 Campaign: `eval/generate-vs-direct-2026-12-30/`.
 
 ### Changed
@@ -52,6 +52,13 @@ Campaign: `eval/generate-vs-direct-2026-12-30/`.
 - French `Lorsque`, `Étant donné`, `Sachant que`, `Donc` are read as steps.
 - State verbs ("is visible", "displays", "contient"…) count again as an expected result: a coding slip
   had disabled them since 2026-08-10. On the frozen foreign corpus, PASS goes from 104 to 120 of 244.
+- An observed state counts as an expected result, in English and in French: "the booking is refused",
+  « le compte est créé », "the loan is <status>". A refusal, which this project asks to cover, used to
+  be scored as no assertion at all. Judgements ("is correct", "is nice") still do not count. On the
+  frozen foreign corpus, PASS goes from 120 to 124 of 244 and no file scores lower.
+- `spec_suite_drift.py` no longer has `--json <path>`: `judge` pre-approves it as read-only, and that
+  option wrote a file wherever it was told to. The same JSON goes to standard output. **Breaking** for
+  a caller of that option. `selfcheck_judge_read_only.py` now holds the promise.
 
 ## 2026-11-23 — tag `v0.2.0-prealpha` · `qaia-core` 0.6.3 · `qaia-playwright` 0.3.2 · `qaia-score` 0.3.3
 

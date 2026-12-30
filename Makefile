@@ -27,6 +27,8 @@ check: ## Lance tous les controles que la CI lance (skills, provenance, outillag
 	python eval/tools/check_retired_framing.py
 	python eval/tools/selfcheck_markdown_shell_hook.py
 	python eval/tools/selfcheck_gherkin_dialect.py
+	python eval/tools/selfcheck_gherkin_fr.py
+	python eval/tools/selfcheck_judge_read_only.py
 	python eval/tools/selfcheck_rule3.py
 	python eval/tools/check_test_levels.py
 	python eval/tools/selfcheck_test_levels.py
