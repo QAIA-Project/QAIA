@@ -42,10 +42,13 @@ to show for it. Run this check first, every time:
 | Spec element | Derive | Expected `Then` (from the spec) | Kind |
 |---|---|---|---|
 | `responses` keys | one condition per documented status trigger | that status (`200/201/204/400/401/403/404/409/422/429`) | positive for 2xx, `[req-neg]` for 4xx/5xx |
-| `security` present | request without / with wrong-scope credentials | `401` (missing), `403` (scope mismatch) | `[req-neg]` |
+| `security` present, on the operation or inherited from the root (`[]` or a `{}` entry: anonymous access is allowed, no refusal) | request without / with wrong-scope credentials | the declared `401` (missing), `403` (scope mismatch) | `[req-neg]` |
 | `requestBody.content.<mt>.schema.required[]` | one condition per required field omitted | the documented rejection status (usually `400`/`422`) | `[req-neg]` |
 | `parameters[].required: true` | required query/path/header param omitted | documented rejection status | `[req-neg]` |
 | `deprecated: true` | note it; do not build new positive coverage around a deprecated op | — | flag |
+
+**A refusal with no declared code, on any row: test the refusal, leave the exact code `[open]`** —
+rule and shape in `references/api-steps.md`.
 
 ## Per schema property (request or response body)
 
@@ -57,13 +60,14 @@ not a valid "no constraints declared" reading.**
 |---|---|---|
 | `enum: [...]` | valid = each listed value; invalid = one out-of-enum value → rejection | closed set — an out-of-enum value is a grounded negative |
 | `minLength` / `maxLength` | value at, ±1 around each bound | boundary value analysis, cited |
-| `minimum` / `maximum` (+ `exclusiveMinimum`/`Maximum`) | at bound, ±1 | respect inclusive/exclusive exactly as declared |
+| `minimum` / `maximum` | at bound, ±1 | inclusive |
+| `exclusiveMinimum` / `exclusiveMaximum` | at bound (refused), ±1 | **read the version first.** Swagger 2.0 and OpenAPI 3.0: a boolean beside the bound, `minimum: 5` + `exclusiveMinimum: true`. 3.1: the bound itself, `exclusiveMinimum: 5`. Both refuse 5. JSON Schema alone: its `$schema` says, boolean in draft 4, number since draft 6 |
 | `multipleOf` | a conforming and a non-conforming value | |
 | `pattern` | one matching, one non-matching string | |
 | `format: date`/`date-time` | **chain to the ISO 8601 built-in oracle** | project oracle gives the field+status; ISO 8601 gives the value edge cases |
 | `format: email` | **chain to the RFC 5322 built-in oracle** | same composition |
 | `format: uuid`/`uri`/`ipv4` | one valid, one malformed | |
-| `nullable: false` (required) | explicit `null` → rejection | distinct from "omitted" |
+| `null` allowed or not | explicit `null` → accepted if allowed, else rejection | distinct from "omitted". Allowed in 3.0 by `nullable: true` beside a `type`; in 3.1 and JSON Schema by `type: [string, "null"]` or an `anyOf` or `oneOf` branch `type: "null"` — `nullable` has no effect there. An `enum` without `null` refuses it in every version. No `type` at all, or Swagger 2.0 (no `nullable`): `[open]` |
 | `additionalProperties: false` | an unexpected extra field → rejection (if the API validates it) | mark `@low-confidence` if the spec does not state the behavior |
 
 ## Composition & bounds

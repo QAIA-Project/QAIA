@@ -62,12 +62,31 @@ scenario showing an error message does not verify the contract's 400: the promis
 HTTP, and nothing checked it there. This is the third consequence listed in ADR 0008's context,
 and the one that made a gate read green over a promise nobody had verified.
 
+## A refusal whose code the contract does not declare
+
+`security` with no 401 or 403, a required field with no 400: **test the refusal and leave the exact
+code an open question**. One question covers every operation with the same silence.
+
+```
+  @QAIA-US-001-023 @AC2 @P1 @api @negative @ep @low-confidence
+  Scenario: A booking without a credential is refused
+    # contract: createAppointment · security
+    # open: Q4 — which status refuses a missing credential? The contract declares none
+    Given slot "S1" opens at 09:00
+    When a client POSTs /appointments with slotId "S1", startTime "09:00" and no credential
+    Then the response status is 4xx, or a redirect to sign-in
+    And no appointment is created
+```
+
+- **The tested fault is the only one.** The rest of the request is valid, otherwise a 400 on the
+  body passes for an access control that does not exist.
+- **The redirect is for a missing or invalid credential only**, and is read without following it:
+  the sign-in page itself answers 200. Every other refusal is `4xx`. A 5xx is never a refusal.
+
 ## What an `@api` scenario must not do
 
-- **Assert a status the specification never declares.** step 1b derives conditions from
-  the declared `responses`; a scenario expecting a 409 that appears nowhere in the spec is an
-  invention. If the refusal path is real but undeclared, that is contradiction class 3 of
-  step 1b — an open question, tagged `@low-confidence` with its `# open: Qn`.
+- **Assert a status the specification never declares.** A 409 that appears nowhere in the spec is
+  an invention, even when an RFC suggests it. If the refusal is real, use the shape above.
 - **Describe a screen.** "Then the error message is displayed" in an `@api` scenario is the
   disagreement `automate` is required to report rather than route around. Fix the level or fix the
   step; do not ship both readings.

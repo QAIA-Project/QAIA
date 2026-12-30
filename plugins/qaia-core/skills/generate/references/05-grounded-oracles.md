@@ -8,8 +8,9 @@ standard supplies the edge cases **and** their expected results, cited, never gu
 - **Project contract** (`oracles/openapi.md`): one OpenAPI or JSON Schema file the user designates.
   Resolve its internal `$ref` first, never fetch an external one. A contract with no documented
   4xx/5xx, or mutating operations with no declared auth, is **under-documented**: say so before
-  presenting a near-empty result. An undocumented error path stays `[open]`. If the contract
-  contradicts the story, ask: the story wins on intent, the contract on the API's shape.
+  presenting a near-empty result. An undocumented error path stays `[open]`; a refusal
+  the contract implies without giving its code is still tested (`references/api-steps.md`). If the
+  contract contradicts the story, ask: the story wins on intent, the contract on the API's shape.
 
 ## Steps
 

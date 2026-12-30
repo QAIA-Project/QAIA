@@ -1,0 +1,121 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Voucher service (fixture)",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/vouchers": {
+      "post": {
+        "operationId": "createVoucher",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Voucher"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listVouchers",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the list"
+          },
+          "401": {
+            "description": "no valid token"
+          },
+          "403": {
+            "description": "not allowed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Voucher": {
+        "type": "object",
+        "required": [
+          "amount",
+          "label"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "exclusiveMinimum": 5
+          },
+          "discount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMaximum": 100
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "owner": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "open",
+              "used"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

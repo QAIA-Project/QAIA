@@ -76,17 +76,7 @@ below) validates that the **CSV QAIA writes is well-formed and matches the mappi
 does not validate that Jira/Xray accepts it, because that would require the live API call this
 connector deliberately does not make.
 
-## What does not ship today: TestRail
-
-TestRail's CSV import is **column-mapped interactively** in its own wizard (no single fixed header
-row — the user maps arbitrary CSV columns to TestRail fields such as `Title`, `Type`, `Priority`,
-`Preconditions`, `Steps`, `Expected Result` in step 2 of the import wizard, per TestRail's own support
-docs). A QAIA CSV using those field names as headers would very likely work, but this was **not**
-built or exercised in this pass — time went to verifying the Xray path firsthand instead of adding a
-second connector on secondhand confidence. Honest status: **not covered**, not "assumed to work like
-Xray." A future pass should build `connectors/testrail.md` the same way this file was built — read
-TestRail's own docs, map the fields, then generate and structurally validate a real CSV from a real
-test book before calling it done.
+For TestRail, use `connectors/testrail.md`.
 
 ## Steps (used by step 9 when Xray is the chosen target)
 
@@ -101,8 +91,8 @@ test book before calling it done.
    re-parse check (decision D42 — deterministic file work as a session-generated, jettable script,
    not shipped code); on surfaces without file/script tooling, produce the CSV as a fenced code block
    the user saves themselves, same degrade-gracefully rule as the XLSX deliverable.
-5. Tell the user plainly: the caveats above (version drift, Labels mapping), that this file was never
-   tested against a live Xray instance, and that TestRail is not covered.
+5. Tell the user plainly: the caveats above (version drift, Labels mapping), and that this file was
+   never tested against a live Xray instance.
 
 ## Security
 
