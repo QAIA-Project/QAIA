@@ -15,6 +15,9 @@ what blocks it; it never edits a scenario (guardrails in `../README.md`).
 
 ## Prerequisite
 
+This gate is for books that carry `@QAIA-*` tags. For any other book, the verdict is step 4 of
+`auditing-a-test-book.md`, and no manifest is needed.
+
 `.qaia/reports/<US-ID>/manifest.json` must **exist**. If the manifest itself is absent — no
 run manifest has been written yet — say so and offer to run `qaia-core:generate` (step 8, the run manifest) first instead of
 gating on nothing; do not invent a manifest or a verdict. If the manifest exists but

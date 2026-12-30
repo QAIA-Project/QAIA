@@ -54,12 +54,17 @@ a first-class use case, not an afterthought.
    - **Negative-path coverage** (ADR 0001, the negative-path coverage gate) — does every rule
      that can refuse, error or deny have a covering scenario? **Score on coverage, not on the
      ratio.** Report the raw negative ratio as a happy-path-bias signal only.
-   - **Technique fit** — identifiable test design techniques, appropriate to the requirement
-     shapes.
+   - **Technique fit** — do the cases show a fitting technique (both sides of a limit, one case
+     per partition, each state change)? Judge the cases, not whether a technique is named.
    - **Business correctness** — no scenario contradicts the source; extrapolations flagged. Needs
      a source.
-   - **Ambiguity honesty** — assumptions and open points visible, not silently resolved.
-   - **Traceability** — stable unique IDs, requirement links, matrix consistency.
+   - **Ambiguity honesty** — assumptions and open points visible, not silently resolved. Needs a
+     source. Score 0 only when the book turns a named gap of the source into a firm rule. If you
+     find no gap that affects a scenario, `not assessable`.
+   - **Traceability** — requirement links, in whatever form the book uses: IDs, tags, comments,
+     titles. On a book without `@QAIA-*` tags, score 2 when every scenario is linked, else `not
+     assessable`, **never 0 or 1**: a book with a few links must not end up below one with none.
+     Report the gaps, and any missing priority, ID, synthesis or matrix, as suggestions.
    - **Gherkin form** — valid, consistent keywords and vocabulary, correct `Background` and
      `Scenario Outline` use.
 
@@ -68,7 +73,10 @@ a first-class use case, not an afterthought.
 
    - **PASS** — total ≥ 14 **and** no dimension < 1.
    - **CONCERNS** — total 10-13, or total ≥ 14 with traceability or business-correctness at 1.
-   - **FAIL** — any dimension at 0, or total < 10.
+   - **FAIL** — any assessed dimension at 0, or total < 10. **With the requirement at hand, also
+     FAIL when one acceptance criterion, or one rule that can refuse, has no scenario at all**,
+     whatever the total (the same two hard gates as `release-gate.md`, ADR 0001). A scenario that
+     exists but could be stricter is a suggestion, not an uncovered criterion.
 
    Each CONCERNS/FAIL item cites its file and scenario. Dimensions marked `not assessable` are
    excluded from **both** numerator and denominator — rescale the thresholds proportionally and

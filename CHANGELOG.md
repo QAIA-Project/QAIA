@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## 2026-12-30 — `qaia-score` 0.7.1
+
+### Fixed
+- **`judge` no longer refuses a sound book written elsewhere for lacking QAIA conventions.** When the
+  requirement was supplied, it applied the /20 rubric, which scores 0 for a missing `@QAIA-*` ID, priority
+  or synthesis, and any 0 is a FAIL. The checklist now depends on where the book comes from. On a foreign
+  book, absent traceability is *not assessable*, never 0. A scenario with no expected result is still a
+  FAIL (#205).
+
 ## 2026-12-30 — tag `v0.7.1-prealpha` · site and public pages, no plugin change
 
 The release also contains the five sections below, all merged the same day and not tagged separately.
