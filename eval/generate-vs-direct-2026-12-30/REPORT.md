@@ -5,7 +5,7 @@ Deux mesures de la relance (#96 et #89). Les échecs d'abord.
 ## Ce qu'il faut retenir
 
 1. **Sur la qualité mesurée, `generate` ne fait pas mieux qu'un bon prompt direct**, pour environ
-   deux fois plus de tokens. Rappel des ambiguïtés plantées : 20 sur 24 des deux côtés.
+   2,2 fois plus de tokens et 2,4 fois le prix. Rappel des ambiguïtés plantées : 20 sur 24 des deux côtés.
 2. **`generate` laisse sans scénario des exigences écrites noir sur blanc.** Sur la spécification
    de TodoMVC, 17 conditions classées P3 sont reportées, dont un critère entier (AC2, le focus au
    chargement). Au moins 7 des 28 vérifications que les auteurs de TodoMVC jugent utiles tombent là.
@@ -95,7 +95,10 @@ Les autres échecs de `results-43-apps.json` n'ont pas été revérifiés un par
 
 ## Coût
 
-COUT_ICI
+Estimation au tarif public, lue dans les compteurs de la session. **30 $ en tout sur 50**, pilotage
+compris : calibrage 2,3 $, six passages directs 4,3 $ (0,71 $ l'un), six passages `generate` et le
+parcours TodoMVC 13,7 $ (soit environ 1,7 $ par passage `generate`, réparti au prorata des tokens),
+douze juges 3,1 $, le reste en pilotage et vérifications.
 
 ## Données
 
