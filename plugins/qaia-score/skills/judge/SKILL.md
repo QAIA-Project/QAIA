@@ -60,12 +60,19 @@ never *zero*. A zero would read as a bad mark for declining a convention, which 
 judgement — and a number presented as measured that measures a tag convention destroys trust in
 every number beside it.
 
-**3 — Run the semantic checklist** — `references/scoring-testbook.md` (10 dimensions, /20) or
-`references/auditing-a-test-book.md` (8 dimensions, /16) depending on whether a source
-requirement is available. Score each dimension with one-line evidence, **defaulting to the lower
-score when hesitant**.
+**3 — Run the semantic checklist that fits the book.** What decides is **where the book comes
+from**, not only whether you have the requirement:
 
-**4 — Decide the gate, and name the reason.** `references/release-gate.md`. The structural pass
+| The book | Checklist | Gate |
+|---|---|---|
+| carries `@QAIA-*` tags, **and** you have its requirement and its run manifest | `references/scoring-testbook.md` (10 dimensions, /20) | `references/release-gate.md` |
+| anything else, with or without its requirement. A manifest alone proves nothing: `automate` writes one for any book | `references/auditing-a-test-book.md` (8 dimensions, /16) | step 4 of the same page |
+
+The /20 rubric scores 0 for a missing `@QAIA-*` ID, priority or synthesis, and any 0 is a FAIL.
+On somebody else's book that would refuse sound tests for not following our conventions. Score
+each dimension with one-line evidence, **defaulting to the lower score when hesitant**.
+
+**4 — Decide the gate, and name the reason**, with the page the table gives. The structural pass
 can force a FAIL but never upgrades a verdict: two gates, the stricter wins. Report
 `gateReason` — a score of 87 next to a FAIL, with nothing between them, costs the reader thirty
 seconds per file and teaches them the tool is arbitrary.

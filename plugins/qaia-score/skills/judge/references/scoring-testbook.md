@@ -23,6 +23,9 @@ in `../README.md`. It is the LLM-judge of the project, packaged as an installabl
 
 ## Prerequisites
 
+- **A book that carries `@QAIA-*` tags.** For any other book, use `auditing-a-test-book.md`, even when
+  you have the requirement or a manifest: dimensions 7, 9 and 10 below measure QAIA conventions and
+  would score a sound foreign book 0, which is a FAIL.
 - A generated test book: `.feature` files, `synthesis.md`, `coverage-matrix.md` under
   `.qaia/testbooks/<US-ID>/`, and the source US (`00-source.md` / `01-extraction.md`).
 - Ideally `.qaia/reports/<US-ID>/manifest.json` (from `qaia-core:generate`, step 8) for the normalized
