@@ -18,31 +18,31 @@ Feature: AI-style expense category suggestion
     Then the suggested category is "travel"
     And the confidence is greater than 0
 
-  @US-004-AI-02 @api @ai-feature @ep @negative @P2
+  @US-004-AI-02 @api @ep @negative @P2
   Scenario: a description with no recognizable keywords falls back to "other" with zero confidence
     When the employee requests a category suggestion for "xyz qux blorp"
     Then the suggested category is "other"
     And the confidence is 0
 
-  @US-004-AI-03 @api @ai-feature @negative @error-guessing @P1
+  @US-004-AI-03 @api @negative @error-guessing @P1
   Scenario: an empty description is refused, never silently guessed
     When the employee requests a category suggestion for an empty description
     Then the request is refused with a 422 error
     And no category is guessed
 
-  @US-004-AI-04 @api @ai-feature @negative @error-guessing @P1
+  @US-004-AI-04 @api @negative @error-guessing @P1
   Scenario: adversarial-input robustness -- a non-string description degrades gracefully, never crashes
     When the employee requests a category suggestion with a numeric description instead of text
     Then the request is refused with a 422 error
     And the server does not crash or return a 5xx error
 
-  @US-004-AI-05 @api @ai-feature @negative @error-guessing @P2
+  @US-004-AI-05 @api @negative @error-guessing @P2
   Scenario: adversarial-input robustness -- an extremely long description does not crash the classifier
     When the employee requests a category suggestion for a description of 500 repeated words
     Then the request succeeds with a 200 response
     And the server does not crash or return a 5xx error
 
-  @US-004-AI-06 @api @ai-feature @negative @error-guessing @P1
+  @US-004-AI-06 @api @negative @error-guessing @P1
   Scenario: an unauthenticated request is refused before any classification happens
     When an unauthenticated request asks for a category suggestion
     Then the request is refused with a 401 error

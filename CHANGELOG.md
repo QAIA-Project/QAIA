@@ -10,6 +10,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## Unreleased · demos, MCP bridge and repository checks, no plugin change
+
+### Fixed
+- `expense-demo` and `medibook` answer 400 to a JSON body that is not an object. `null` on
+  `/api/login` used to stop the process, without authentication (#181). Both also accepted
+  `__proto__` as an account without a password and `constructor` as a session token.
+- `booking-api-demo` accepts only an RFC 3339 `date-time`: "2099" and "March 7 2099" were booked. The
+  test book and its suite have three more cases, 29 in total (#182).
+- MCP bridge: `score_feature` takes the requirement (`source`), the criteria (`acs`) and the profile.
+  Without the requirement, the answer says that invented values were not looked for (#176).
+- The hook that watches CI after a push reads every run of the commit, not the first one, and covers
+  branches with a pull request (#179).
+- Example books carry exactly one technique tag per scenario, the README describes the eight example
+  folders as they are, and three dead links are repaired. Ten more stay in the raw outputs of a
+  measurement, kept as produced (#184, #185, #186).
+
+### Added
+- Checks in `make check`: demo servers against hostile bodies, the CI hook against recorded API
+  answers, example books, and internal links.
+
 ## 2026-12-30 — tag `v0.7.1-prealpha` · site and public pages, no plugin change
 
 The release also contains the five sections below, all merged the same day and not tagged separately.

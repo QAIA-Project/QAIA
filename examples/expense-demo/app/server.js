@@ -108,7 +108,10 @@ function audit(action, who, detail) { db.audit.push({ action, who, detail, at: N
 function userById(id) { return Object.values(db.users).find(u => u.id === id); }
 function json(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
 function body(req) { return new Promise(r => { let d = ''; req.on('data', c => d += c); req.on('end', () => { try { r(JSON.parse(d || '{}')); } catch { r({}); } }); }); }
-function authFrom(req) { const t = (req.headers.authorization || '').replace('Bearer ', ''); return tokens[t] ? { email: tokens[t], user: db.users[tokens[t]] } : null; }
+// `null`, a list or a number is valid JSON and not an object: reading a field on it threw inside the
+// async handler, and the unhandled rejection stopped the whole process (#181).
+function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+function authFrom(req) { const t = (req.headers.authorization || '').replace('Bearer ', ''); return Object.hasOwn(tokens, t) ? { email: tokens[t], user: db.users[tokens[t]] } : null; }
 function isoDaysAgo(n) { return new Date(NOW() - n * DAY).toISOString().slice(0, 10); }
 
 // AC2: chain of approval roles required for a given EUR total (Q1 assumption: 500 & 5000 inclusive in band B)
@@ -179,14 +182,21 @@ function validateLines(lines, currency) {
   return null;
 }
 
-const server = http.createServer(async (req, res) => {
+const server = http.createServer((req, res) => {
+  // One bad request answers 500; it never takes the server down with it.
+  handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) json(res, 500, { error: 'internal error' }); else res.end(); });
+});
+
+async function handle(req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
 
   if (p === '/api/reset' && req.method === 'POST') { db = freshState(); for (const k in tokens) delete tokens[k]; return json(res, 200, { ok: true }); }
 
   if (p === '/api/login' && req.method === 'POST') {
-    const b = await body(req); const user = db.users[b.email];
+    const b = await body(req); if (!isObject(b)) return json(res, 400, { error: 'expected a JSON object' });
+    // `hasOwn`: a name every object inherits, such as `__proto__`, is not an account.
+    const user = typeof b.email === 'string' && Object.hasOwn(db.users, b.email) ? db.users[b.email] : null;
     if (!user || user.pw !== b.password) { audit('login_failed', b.email, {}); return json(res, 401, { error: 'invalid credentials' }); }
     const tok = 'tok-' + (db.seq++); tokens[tok] = b.email; audit('login', b.email, {});
     return json(res, 200, { token: tok, role: user.role, name: user.name });
@@ -206,7 +216,7 @@ const server = http.createServer(async (req, res) => {
     const rpt = db.reports.find(r => r.id === id);
     if (!rpt || rpt.submitterId !== a.user.id) return json(res, 404, { error: 'report not found' });
     if (rpt.status !== 'draft') return json(res, 409, { error: 'only a draft report can be edited' }); // AC7 (rejected is terminal, never draft again)
-    const b = await body(req);
+    const b = await body(req); if (!isObject(b)) return json(res, 400, { error: 'expected a JSON object' });
     if (b.currency) rpt.currency = b.currency;
     if (b.lines) rpt.lines = b.lines;
     return json(res, 200, { report: rpt });
@@ -236,7 +246,7 @@ const server = http.createServer(async (req, res) => {
     const rpt = db.reports.find(r => r.id === id);
     if (!rpt) return json(res, 404, { error: 'report not found' });
     if (rpt.status !== 'submitted') return json(res, 409, { error: 'only a submitted report can be decided' }); // covers AC7 (rejected terminal) and Q3
-    const b = await body(req); // { decision: 'approve'|'reject'|'changes-requested', comment }
+    const b = await body(req); if (!isObject(b)) return json(res, 400, { error: 'expected a JSON object' }); // { decision: 'approve'|'reject'|'changes-requested', comment }
     if (rpt.submitterId === a.user.id) return json(res, 403, { error: 'cannot approve your own report' }); // AC3
     const expectedRole = nextApproverRole(rpt);
     if (!expectedRole) return json(res, 409, { error: 'report already fully approved' });
@@ -307,7 +317,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/suggest-category' && req.method === 'POST') { // AI/ML-style feature (#53)
     const a = authFrom(req); if (!a) return json(res, 401, { error: 'unauthenticated' });
-    const b = await body(req);
+    const b = await body(req); if (!isObject(b)) return json(res, 400, { error: 'expected a JSON object' });
     if (typeof b.description !== 'string' || b.description.length === 0) {
       return json(res, 422, { error: 'description is required' }); // AC-equivalent: no silent guess on empty input
     }
@@ -326,7 +336,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': ct }); return res.end(fs.readFileSync(fp));
   }
   json(res, 404, { error: 'not found' });
-});
+}
 
 const PORT = process.env.PORT || 4500;
 server.listen(PORT, () => console.log('ExpenseFlow SUT on http://localhost:' + PORT));

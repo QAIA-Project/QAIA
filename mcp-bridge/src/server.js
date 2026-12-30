@@ -100,12 +100,19 @@ server.registerTool(
     description:
       'Runs QAIA\'s deterministic structural scorer (eval/tools/structural_score.py) against ' +
       'Gherkin feature CONTENT you provide (not a path). Returns readability/completeness/' +
-      'coherence/traceability sub-scores, redundancy/fabrication findings, and a PASS/CONCERNS/' +
-      'FAIL gate. No LLM judgment involved -- same tool the QAIA product itself uses.',
-    inputSchema: { featureContent: z.string().describe('Full text content of a .feature file') },
+      'coherence/traceability sub-scores, redundancy findings, and a PASS/CONCERNS/FAIL gate. ' +
+      'Invented technical values are looked for ONLY when you also pass the requirement as ' +
+      '`source`; `fabricationAssessed` in the answer says whether that ran. No LLM judgment ' +
+      'involved -- same tool the QAIA product itself uses.',
+    inputSchema: {
+      featureContent: z.string().describe('Full text content of a .feature file'),
+      source: z.string().optional().describe('Full text of the requirement the book was written from'),
+      acs: z.array(z.string()).optional().describe('Acceptance criterion ids to cover, e.g. ["AC1", "AC2"]'),
+      profile: z.enum(['universal', 'qaia']).optional().describe('"universal" (default) or "qaia", which adds QAIA\'s own tag conventions'),
+    },
   },
-  async ({ featureContent }) => {
-    const result = await scoreFeature(featureContent);
+  async ({ featureContent, source, acs, profile }) => {
+    const result = await scoreFeature(featureContent, { source, acs, profile });
     return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
   }
 );

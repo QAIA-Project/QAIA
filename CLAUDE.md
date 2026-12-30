@@ -12,8 +12,9 @@ ne jamais supposer que la CI passe simplement parce que le push a réussi locale
 
 **Automatisé depuis le 2026-07-30** : un hook `PostToolUse` (`.claude/settings.json` +
 `.claude/hooks/check-ci-after-push.sh`) se déclenche automatiquement après tout `git push`,
-poll la CI en arrière-plan (jusqu'à 180s) et réveille l'agent uniquement si le run échoue,
-reste bloqué, ou est introuvable — silencieux sur un succès. Nécessite
+poll la CI en arrière-plan (jusqu'à 180s) et réveille l'agent uniquement si un run échoue,
+reste bloqué, ou est introuvable — silencieux quand **tous** les runs du commit sont verts. Hors de
+`main`, la CI ne démarre qu'avec une PR : sans run, il se tait. Nécessite
 `GITHUB_PERSONAL_ACCESS_TOKEN` dans l'environnement (déjà présent dans les settings globaux
 du fondateur) ; s'auto-désactive proprement si absent. Ne dispense pas de vérifier
 manuellement (méthode ci-dessous) si le hook est indisponible ou désactivé.

@@ -36,7 +36,7 @@ la fois — ne soumets pas les quatre plugins.
 👉 **[Ouvrir le formulaire](https://github.com/hesreallyhim/awesome-claude-code/issues/new?template=recommend-resource.yml)**
 
 Champs à remplir — le texte est dans
-[`directory-submissions.md`](directory-submissions.md#2-hesreallyhimawesome-claude-code--à-faire-à-la-main-2-minutes),
+[`directory-submissions.md`](directory-submissions.md#2-hesreallyhimawesome-claude-code--fait-le-2026-08-08),
 section 2. Nom `QAIA`, URL du dépôt, licence MIT, et la description de six lignes déjà rédigée.
 
 *Leur note, que je trouve juste : « si "être sur la liste" fait partie de ta stratégie

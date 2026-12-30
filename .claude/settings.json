@@ -23,7 +23,7 @@
             "if": "Bash(git push*)",
             "async": true,
             "asyncRewake": true,
-            "timeout": 200,
+            "timeout": 240,
             "statusMessage": "Verification CI en arriere-plan apres git push...",
             "rewakeSummary": "CI push check"
           }

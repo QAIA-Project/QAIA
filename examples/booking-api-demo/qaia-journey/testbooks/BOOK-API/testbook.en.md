@@ -270,7 +270,7 @@ Requirement: AC1 · Priority: 2 · Level: API (service contract) · Refusal path
 4. the response status is 400
 5. the response body names the field "note"
 
-### QAIA-BOOK-API-009 · A startsAt that is not a date-time is refused
+### QAIA-BOOK-API-009-e1 · A startsAt that is not a date-time is refused
 
 Requirement: AC1 · Priority: 2 · Level: API (service contract) · Refusal path · Technique: equivalence partitioning
 
@@ -282,6 +282,60 @@ Requirement: AC1 · Priority: 2 · Level: API (service contract) · Refusal path
 **Action**
 
 3. they POST /api/appointments with startsAt "next tuesday"
+
+**Expected result**
+
+4. the response status is 400
+5. the response body names the field "startsAt"
+
+### QAIA-BOOK-API-009-e2 · A startsAt that is not a date-time is refused
+
+Requirement: AC1 · Priority: 2 · Level: API (service contract) · Refusal path · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the booking API is reset with no appointment and the clock at "2026-08-11T08:00:00Z"
+2. an authenticated patient
+
+**Action**
+
+3. they POST /api/appointments with startsAt "2026-08-12"
+
+**Expected result**
+
+4. the response status is 400
+5. the response body names the field "startsAt"
+
+### QAIA-BOOK-API-009-e3 · A startsAt that is not a date-time is refused
+
+Requirement: AC1 · Priority: 2 · Level: API (service contract) · Refusal path · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the booking API is reset with no appointment and the clock at "2026-08-11T08:00:00Z"
+2. an authenticated patient
+
+**Action**
+
+3. they POST /api/appointments with startsAt "2026-08-12T09:00:00"
+
+**Expected result**
+
+4. the response status is 400
+5. the response body names the field "startsAt"
+
+### QAIA-BOOK-API-009-e4 · A startsAt that is not a date-time is refused
+
+Requirement: AC1 · Priority: 2 · Level: API (service contract) · Refusal path · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the booking API is reset with no appointment and the clock at "2026-08-11T08:00:00Z"
+2. an authenticated patient
+
+**Action**
+
+3. they POST /api/appointments with startsAt "2027-02-29T09:00:00Z"
 
 **Expected result**
 

@@ -312,7 +312,7 @@ plus #58 : #49-#58 toutes closes).
 
 Absent de ce tableau jusqu'au 2026-08-09, alors qu'il porte l'une des rares preuves externes du
 projet. Relevé par la revue « chef de projet » ; le détail est dans
-[`STATUS.md`](../STATUS.md#sprint-31--60-fermée--une-suite-générée-tourne-dans-une-vraie-ci-2026-08-01-d132--terminé).
+[`STATUS.md`](STATUS.md#sprint-31--60-fermée--une-suite-générée-tourne-dans-une-vraie-ci-2026-08-01-d132--terminé).
 
 - **#60 fermée** — une suite générée par QAIA s'exécute sur un runner GitHub Actions, **sans
   session Claude ni skill chargée** : 8/8. C'est la démonstration que la sortie du produit vit

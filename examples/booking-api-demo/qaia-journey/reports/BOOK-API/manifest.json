@@ -33,26 +33,26 @@
   ],
   "design": {
     "scenarios": {
-      "total": 26,
+      "total": 29,
       "byPriority": {
         "P1": 13,
-        "P2": 12,
+        "P2": 15,
         "P3": 1
       },
-      "negative": 16,
+      "negative": 19,
       "smoke": 0,
-      "outlines": 3
+      "outlines": 4
     },
     "byLevel": {
       "e2e": 0,
-      "api": 26
+      "api": 29
     },
     "coverage": {
       "acTotal": 1,
       "acCovered": 1,
       "reqNegTotal": 15,
       "reqNegCovered": 15,
-      "negativeRatio": 0.62
+      "negativeRatio": 0.66
     },
     "confidence": {
       "lowConfidence": 5,
@@ -70,16 +70,16 @@
     "knowledgeApplied": []
   },
   "execution": {
-    "total": 26,
-    "passed": 26,
+    "total": 29,
+    "passed": 29,
     "failed": 0,
     "blocked": 0,
     "byType": {
-      "api": 26
+      "api": 29
     },
     "traceability": {
-      "scenariosAutomated": 26,
-      "scenariosTotal": 26
+      "scenariosAutomated": 29,
+      "scenariosTotal": 29
     }
   },
   "openArbitrations": [

@@ -97,12 +97,20 @@ Feature: Creating an appointment through the booking API
 
   # C10 — format: date-time
   @QAIA-BOOK-API-009 @AC1 @P2 @api @negative @ep
-  Scenario: A startsAt that is not a date-time is refused
+  Scenario Outline: A startsAt that is not a date-time is refused
     # contract: AppointmentCreate.startsAt.format → responses.400
+    # One value per part RFC 3339 requires: a date, a time, an offset, a day that exists.
     Given an authenticated patient
-    When they POST /api/appointments with startsAt "next tuesday"
+    When they POST /api/appointments with startsAt "<startsAt>"
     Then the response status is 400
     And the response body names the field "startsAt"
+
+    Examples:
+      | startsAt             |
+      | next tuesday         |
+      | 2026-08-12           |
+      | 2026-08-12T09:00:00  |
+      | 2027-02-29T09:00:00Z |
 
   # C11 — type: string
   @QAIA-BOOK-API-010 @AC1 @P2 @api @negative @ep

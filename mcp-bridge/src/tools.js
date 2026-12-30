@@ -108,17 +108,53 @@ async function withScratchFile(content, extension, fn) {
 // Scores Gherkin feature CONTENT deterministically (structural_score.py) -- readability,
 // completeness, coherence, traceability, redundancy/fabrication findings, PASS/CONCERNS/FAIL
 // gate. No LLM involved on the QAIA side; this is the same scorer the QAIA product itself uses.
-export async function scoreFeature(featureContent) {
+//
+// `source` is the requirement the book was written from. Without it the scorer cannot look for
+// invented values, and an empty list of findings used to read as proof that there were none (#176):
+// the answer now says, in both cases, whether that check ran.
+export async function scoreFeature(featureContent, { source, acs, profile } = {}) {
   return withScratchFile(featureContent, '.feature', async (python, file) => {
-    const { code, stdout, stderr } = await run(python, [STRUCTURAL_SCORE, file]);
+    const args = [STRUCTURAL_SCORE, file];
+    if (acs !== undefined) {
+      // Deduplicated: the scorer divides by the length of the list, so a repeated id cost points.
+      const ids = [...new Set(acs.map((id) => id.trim()))];
+      // One argv entry per option, joined with commas by the scorer's own convention.
+      if (!ids.length || ids.some((id) => !/^[\w.-]+$/.test(id) || id.startsWith('-'))) {
+        throw new Error('invalid acs: expected ids such as "AC1"');
+      }
+      args.push('--acs', ids.join(','));
+    }
+    if (profile !== undefined) {
+      if (!['universal', 'qaia'].includes(profile)) throw new Error('invalid profile: "universal" or "qaia"');
+      args.push('--profile', profile);
+    }
+    const assessed = typeof source === 'string' && source.trim() !== '';
+    if (assessed) {
+      const sourceFile = path.join(path.dirname(file), 'source.md');
+      await writeFile(sourceFile, source, 'utf8');
+      args.push('--source', sourceFile);
+    }
+    const { code, stdout, stderr } = await run(python, args);
     if (code !== 0 && !stdout.trim()) {
       throw new Error(`structural_score.py failed (exit ${code}): ${stderr || 'no output'}`);
     }
+    let result;
     try {
-      return JSON.parse(stdout);
+      result = JSON.parse(stdout);
     } catch {
       return { raw: stdout, stderr };
     }
+    // A book the scorer could not read was not searched either, whatever was passed.
+    result.fabricationAssessed = assessed && result.scoreable !== false;
+    if (assessed && !result.fabricationAssessed) {
+      result.notes = [...(result.notes || []), 'fabrication NOT ASSESSED: no scenario could be read.'];
+    }
+    if (!assessed) {
+      result.notes = [...(result.notes || []),
+        'fabrication NOT ASSESSED: no requirement was given. Pass its text as `source` to look for ' +
+        'technical values the requirement does not contain. No finding here is not proof of absence.'];
+    }
+    return result;
   });
 }
 

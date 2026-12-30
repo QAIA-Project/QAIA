@@ -88,7 +88,7 @@ Correctif `1b7c0fb`, 2024-06-03 :
 
 **Il avait raison et nous n'avions pas la cause.** La comparaison poste par poste entre son ticket
 et ce rapport est dans
-[`references/verified-against-1551.md`](../../plugins/qaia-playwright/skills/defect-report/references/verified-against-1551.md)
+[`references/verified-against-1551.md`](../../plugins/qaia-playwright/skills/probe/references/verified-against-1551.md)
 de la skill. Le résumé : il gagne sur la cause parce qu'il a lu le code ; ce rapport apporte une
 reproduction rejouable, la promesse citée plutôt que liée, et l'attendu/obtenu en texte plutôt
 qu'en capture d'écran.
