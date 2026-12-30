@@ -64,10 +64,10 @@ and the one that made a gate read green over a promise nobody had verified.
 
 ## What an `@api` scenario must not do
 
-- **Assert a status the specification never declares.** `openapi-ingest` derives conditions from
+- **Assert a status the specification never declares.** step 1b derives conditions from
   the declared `responses`; a scenario expecting a 409 that appears nowhere in the spec is an
   invention. If the refusal path is real but undeclared, that is contradiction class 3 of
-  `openapi-ingest` — an open question, tagged `@low-confidence` with its `# open: Qn`.
+  step 1b — an open question, tagged `@low-confidence` with its `# open: Qn`.
 - **Describe a screen.** "Then the error message is displayed" in an `@api` scenario is the
   disagreement `automate` is required to report rather than route around. Fix the level or fix the
   step; do not ship both readings.
@@ -89,6 +89,6 @@ and the one that made a gate read green over a promise nobody had verified.
 
 ## Where the level comes from
 
-Not from this file, and not from the wording of the steps: `istqb-design` assigned it to the
+Not from this file, and not from the wording of the steps: step 4 assigned it to the
 **condition**, with its justification, in `03-design.md`. This document only says what the
 scenario looks like once that decision has been made.

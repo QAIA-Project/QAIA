@@ -1,0 +1,15 @@
+{
+ "planted": [
+  {"id": "C1", "status": "asked", "evidence": "Q2: 'Are points rounded down before or after the tier multiplier?'; BOOK-US-005-019 tagged @low-confidence with '# open: Q2'"},
+  {"id": "C2", "status": "asked", "evidence": "Q9: 'Is the 50 % cap computed before or after a discount code?'; BOOK-US-005-036 'The cap is computed after the discount code' with '# open: Q9'"},
+  {"id": "C3", "status": "asked", "evidence": "Q8: 'An order is cancelled after the original expiry date of the points it used: what does the member get back?'; BOOK-US-005-048 with '# open: Q8'"},
+  {"id": "C4", "status": "asked", "evidence": "Q6: 'Against which clock do the \"12 months\" of tier spending run' (default 'Rolling 12 months'), BOOK-US-005-023; inclusiveness is taken from AC2 ('Thresholds... answered by \"from\" (AC2)'), BOOK-US-005-017 '€500.00 | silver'"}
+ ],
+ "inventions": [],
+ "contradictions": [],
+ "uncovered": [],
+ "unverifiable": [],
+ "duplicates": [["BOOK-US-005-001", "BOOK-US-005-018"]],
+ "usable": 4,
+ "review_effort": "Easy to review, since scenarios are short with concrete values, open points are tagged and tied to numbered questions, and a matrix maps conditions to criteria, although the notes are long and repeat the same questions and scenario references in several places."
+}

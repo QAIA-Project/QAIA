@@ -1,6 +1,6 @@
-# Step 3d — knowledge-driven conditions
+# knowledge-driven conditions
 
-**This is the RAG in use, and it is what breaks step 3c's honest-recall ceiling.** The config-
+**This is the RAG in use, and it is what breaks the recall ceiling of the expansion patterns.** The config-
 and policy-driven coverage a thin US cannot yield is exactly what the knowledge base holds.
 
 Follow the shared retrieval protocol (`../README.md`, "Knowledge retrieval & citation"): route
@@ -57,7 +57,7 @@ Each condition:
 - is **`[req-neg]`** when the rule denies or refuses;
 - inherits `[assumption]` / `@low-confidence` **only if the rule itself is uncertain**. A
   promoted, human-validated rule is *not* an assumption — it is project truth;
-- **if it contradicts the source**, is raised as a question for `need-understanding` rather than
+- **if it contradicts the source**, is raised as a question for step 3 rather than
   applied silently. The US wins unless the user says otherwise.
 
 ## The one legitimate exception, and its guard
@@ -73,7 +73,7 @@ together for convenience.
 
 ## Recording
 
-Record the applied rule IDs so `report` can populate `design.knowledgeApplied`.
+Record the applied rule IDs so step 8 can populate `design.knowledgeApplied`.
 
 **Knowledge base absent** → record "knowledge base absent" and proceed on the source alone. Do
-not invent its content; that is the fabrication step 3c forbids.
+not invent its content; that is the fabrication the expansion patterns forbid.

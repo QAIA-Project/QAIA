@@ -1,0 +1,431 @@
+Feature: Audit trail
+
+  # condition: AC8-C1
+  @BOOK-US-001-043 @AC8 @P1 @e2e @ep
+  Scenario: A booking is recorded in the audit trail
+    Given patient "A" has an available slot of "Dr. Martin" open
+    When patient "A" confirms the booking on 2027-03-10 at 10:00 UTC
+    Then the audit trail holds an entry with patient "A", the booking of that slot and 2027-03-10 10:00 UTC
+
+  # condition: AC8-C2
+  @BOOK-US-001-044 @AC8 @P1 @e2e @ep
+  Scenario: A cancellation is recorded in the audit trail
+    Given patient "A" has an appointment with "Dr. Martin" on 2027-03-12 at 09:00 UTC
+    When patient "A" cancels that appointment on 2027-03-10 at 10:00 UTC
+    Then the audit trail holds an entry with patient "A", the cancellation of that appointment and 2027-03-10 10:00 UTC
+
+  # condition: AC8-C3
+  # open: Q5 - are refused bookings and refused cancellations events to be recorded?
+  @BOOK-US-001-045 @AC8 @P1 @e2e @error-guessing @negative @low-confidence
+  Scenario Outline: A refused operation is recorded in the audit trail
+    Given patient "A" has 3 upcoming appointments, the nearest starting on 2027-03-10 at 13:00 UTC
+    When patient "A" attempts to <operation> on 2027-03-10 at 10:00 UTC
+    Then the operation is refused
+    And the audit trail holds an entry with patient "A", the refused <event> and 2027-03-10 10:00 UTC
+
+    Examples:
+      | operation                      | event        |
+      | book another available slot    | booking      |
+      | cancel the nearest appointment | cancellation |
+
+
+Feature: Slot booking
+
+  # condition: AC1-C1, AC4-C1, AC5-C1
+  @BOOK-US-001-006 @AC1 @AC4 @AC5 @P1 @e2e @smoke
+  Scenario: A patient books a slot found by specialty
+    Given an adult patient with no upcoming appointment
+    And the patient has found an available "Cardiology" slot of "Dr. Martin" two days ahead
+    When the patient confirms the booking of that slot
+    Then the appointment with "Dr. Martin" is among the patient's upcoming appointments
+
+  # condition: AC2-C1
+  @BOOK-US-001-007 @AC2 @P2 @e2e @boundary
+  Scenario Outline: A slot starting at least 2 hours ahead can be booked
+    Given the current time is 2027-03-10 10:00 UTC
+    And an available slot starts on 2027-03-10 at <start> UTC
+    When the patient confirms the booking of that slot
+    Then the <start> UTC appointment is among the patient's upcoming appointments
+
+    Examples:
+      | start |
+      | 12:00 |
+      | 12:01 |
+
+  # condition: AC2-C2
+  @BOOK-US-001-008 @AC2 @P2 @e2e @boundary @negative
+  Scenario Outline: A slot starting less than 2 hours ahead cannot be booked
+    Given the current time is 2027-03-10 10:00 UTC
+    And an unbooked slot starts on 2027-03-10 at <start> UTC
+    When the patient attempts to book that slot
+    Then the booking is refused and the patient has no appointment at <start> UTC
+
+    Examples:
+      | start |
+      | 11:59 |
+      | 09:59 |
+
+  # condition: AC2-C3
+  # open: Q10 - against which clock and at which moment is the 2-hour notice computed?
+  @BOOK-US-001-009 @AC2 @P1 @e2e @boundary @negative @low-confidence
+  Scenario: A slot that became too close before confirmation is refused
+    Given a slot starts on 2027-03-10 at 12:05 UTC
+    And the patient opened that slot at 10:00 UTC by the server clock
+    When the patient confirms the booking at 10:06 UTC by the server clock
+    Then the booking is refused and the patient has no appointment at 12:05 UTC
+
+  # condition: AC3-C1
+  @BOOK-US-001-010 @AC3 @P2 @e2e @boundary
+  Scenario Outline: A patient below the limit can book
+    Given a patient with <held> upcoming teleconsultation appointments
+    When the patient confirms the booking of an available slot
+    Then the patient has <total> upcoming teleconsultation appointments
+
+    Examples:
+      | held | total |
+      | 0    | 1     |
+      | 2    | 3     |
+
+  # condition: AC3-C2
+  @BOOK-US-001-011 @AC3 @P2 @e2e @boundary @negative
+  Scenario: A fourth upcoming appointment is refused
+    Given a patient with 3 upcoming teleconsultation appointments
+    When the patient attempts to book another available slot
+    Then the booking is refused and the patient still has 3 upcoming appointments
+    And the slot stays available
+
+  # condition: AC3-C3
+  # open: Q12 - when does an appointment stop being "upcoming"?
+  @BOOK-US-001-012 @AC3 @P2 @e2e @state-transition @low-confidence
+  Scenario Outline: An appointment that is no longer upcoming frees a place
+    Given a patient with 2 upcoming teleconsultation appointments
+    And a third teleconsultation appointment that <state>
+    When the patient confirms the booking of an available slot
+    Then the patient has 3 upcoming teleconsultation appointments
+
+    Examples:
+      | state                |
+      | was cancelled        |
+      | started 1 minute ago |
+
+  # condition: AC3-C4
+  # open: Q15 - what happens when a patient holding 2 appointments confirms two slots at once?
+  @BOOK-US-001-013 @AC3 @P1 @e2e @error-guessing @negative @low-confidence
+  Scenario: Two simultaneous bookings cannot exceed the limit
+    Given a patient with 2 upcoming teleconsultation appointments
+    And the patient has two different available slots open in two sessions
+    When the patient confirms both bookings at the same moment
+    Then one booking is refused and the patient has exactly 3 upcoming appointments
+
+  # condition: AC3-C5
+  # open: Q9 - may one patient hold two appointments that overlap in time?
+  @BOOK-US-001-014 @AC3 @P1 @e2e @error-guessing @low-confidence
+  Scenario: A patient can hold two overlapping appointments
+    Given a patient with one upcoming appointment on 2027-03-12 at 09:00 UTC with "Dr. Martin"
+    And "Dr. Lopez" has an available slot on 2027-03-12 at 09:00 UTC
+    When the patient confirms the booking of the slot of "Dr. Lopez"
+    Then the patient has two upcoming appointments on 2027-03-12 at 09:00 UTC
+
+  # condition: AC4-C1
+  @BOOK-US-001-015 @AC4 @P1 @e2e @state-transition
+  Scenario: A booked slot disappears for other patients
+    Given patient "A" has just booked the only "Cardiology" slot on 2027-03-12 at 09:00 UTC
+    When patient "B" selects the specialty "Cardiology"
+    Then the 2027-03-12 09:00 UTC slot is not listed for patient "B"
+
+  # condition: AC4-C2
+  @BOOK-US-001-016 @AC4 @P1 @e2e @error-guessing
+  Scenario: Two patients competing for a slot produce a single appointment
+    Given patients "A" and "B" both have the same available slot open
+    When both patients confirm the booking at the same moment
+    Then exactly one appointment exists for that slot
+
+  # condition: AC4-C3
+  @BOOK-US-001-017 @AC4 @P1 @e2e @state-transition @negative
+  Scenario: The patient who confirms second is told the slot is gone
+    Given patient "B" has a slot open that patient "A" has booked in the meantime
+    When patient "B" confirms the booking of that slot
+    Then patient "B" is informed that the slot is no longer available
+    And the slot remains booked by patient "A"
+
+  # condition: AC4-C4
+  # open: Q21 - what happens when the same patient confirms the same slot twice?
+  @BOOK-US-001-018 @AC4 @P2 @e2e @error-guessing @low-confidence
+  Scenario: Confirming the same slot twice creates one appointment
+    Given a patient with no upcoming appointment has an available slot open
+    When the patient submits the confirmation twice in a row
+    Then the patient has exactly 1 upcoming appointment and has received exactly 1 confirmation
+
+  # condition: AC4-C5
+  @BOOK-US-001-019 @AC4 @P2 @e2e @state-transition
+  Scenario: Selecting a slot without confirming does not hold it
+    Given patient "A" has selected an available slot without confirming it
+    When patient "B" confirms the booking of that slot
+    Then the slot is booked by patient "B"
+
+  # condition: AC4-C6
+  # open: Q2 - must the user be signed in to book?
+  @BOOK-US-001-020 @AC4 @P1 @e2e @error-guessing @negative @low-confidence
+  Scenario: A visitor who is not signed in cannot book
+    Given a visitor who is not signed in
+    And an available slot two days ahead
+    When the visitor attempts to book that slot
+    Then the booking is refused with a request to sign in and the slot stays available
+
+
+Feature: Appointment cancellation
+
+  # condition: AC6-C1
+  @BOOK-US-001-027 @AC6 @P2 @e2e @boundary
+  Scenario Outline: An appointment can be cancelled up to 4 hours before its start
+    Given the current time is 2027-03-10 10:00 UTC
+    And the patient has an appointment on 2027-03-10 at <start> UTC
+    When the patient cancels that appointment
+    Then the appointment is no longer among the patient's upcoming appointments
+
+    Examples:
+      | start |
+      | 14:00 |
+      | 14:01 |
+
+  # condition: AC6-C2
+  @BOOK-US-001-028 @AC6 @P2 @e2e @boundary @negative
+  Scenario Outline: A cancellation less than 4 hours before the start is refused
+    Given the current time is 2027-03-10 10:00 UTC
+    And the patient has an appointment on 2027-03-10 at <start> UTC
+    When the patient attempts to cancel that appointment
+    Then the cancellation is refused with a message explaining the 4-hour limit
+    And the appointment is not cancelled
+
+    Examples:
+      | start |
+      | 13:59 |
+      | 09:50 |
+
+  # condition: AC6-C3
+  # open: Q11 - against which clock and at which moment is the 4-hour limit computed?
+  @BOOK-US-001-029 @AC6 @P2 @e2e @boundary @negative @low-confidence
+  Scenario: A cancellation started in time but submitted late is refused
+    Given the patient has an appointment on 2027-03-10 at 14:00 UTC
+    And the patient opened the cancellation at 09:55 UTC by the server clock
+    When the patient submits the cancellation at 10:02 UTC by the server clock
+    Then the cancellation is refused with a message explaining the 4-hour limit
+    And the appointment is not cancelled
+
+  # condition: AC6-C4
+  # open: Q13 - does a cancelled slot become bookable again?
+  @BOOK-US-001-030 @AC6 @AC4 @P2 @e2e @state-transition @low-confidence
+  Scenario: A cancelled slot can be booked by another patient
+    Given patient "A" has cancelled an appointment starting two days ahead
+    When patient "B" confirms the booking of that slot
+    Then the slot is booked by patient "B"
+
+  # condition: AC6-C5
+  # open: Q20 - what happens when an already cancelled appointment is cancelled again?
+  @BOOK-US-001-031 @AC6 @P2 @e2e @state-transition @negative @low-confidence
+  Scenario: Cancelling an already cancelled appointment has no effect
+    Given patient "A" has cancelled an appointment from a first session
+    And patient "B" has since booked the released slot
+    When patient "A" cancels the same appointment again from a second session
+    Then the cancellation is refused and the slot remains booked by patient "B"
+
+  # condition: AC6-C6
+  # open: Q4 - a slot booked 2 to 4 hours ahead can never be cancelled: is that intended?
+  @BOOK-US-001-032 @AC6 @AC2 @P1 @e2e @domain-analysis @negative @low-confidence
+  Scenario: An appointment booked 3 hours ahead cannot be cancelled
+    Given the current time is 2027-03-10 10:00 UTC
+    And the patient has just booked a slot starting on 2027-03-10 at 13:00 UTC
+    When the patient attempts to cancel that appointment
+    Then the cancellation is refused with a message explaining the 4-hour limit
+    And the appointment is not cancelled
+
+  # condition: AC6-C7
+  # open: Q2 - can a patient cancel only their own appointments?
+  @BOOK-US-001-033 @AC6 @P1 @e2e @error-guessing @negative @low-confidence
+  Scenario: A patient cannot cancel another patient's appointment
+    Given patient "A" has an appointment starting two days ahead
+    When patient "B" attempts to cancel the appointment of patient "A"
+    Then the cancellation is refused and the appointment of patient "A" is not cancelled
+
+
+Feature: Booking confirmation
+
+  # condition: AC5-C1
+  @BOOK-US-001-021 @AC5 @P3 @e2e @ep
+  Scenario: The confirmation names the practitioner
+    Given an available slot of "Dr. Martin"
+    When the patient confirms the booking of that slot
+    Then the confirmation received by the patient names "Dr. Martin"
+
+  # condition: AC5-C2
+  @BOOK-US-001-022 @AC5 @P1 @e2e @ep
+  Scenario Outline: The confirmation gives the date and time in the patient's timezone
+    Given a patient whose timezone is "<timezone>"
+    And an available slot starting on 2027-07-15 at 14:00 UTC
+    When the patient confirms the booking of that slot
+    Then the confirmation received by the patient shows <local date> at <local time>
+
+    Examples:
+      | timezone         | local date | local time |
+      | Europe/Paris     | 2027-07-15 | 16:00      |
+      | America/New_York | 2027-07-15 | 10:00      |
+      | Asia/Kolkata     | 2027-07-15 | 19:30      |
+      | Pacific/Auckland | 2027-07-16 | 02:00      |
+
+  # condition: AC5-C3
+  @BOOK-US-001-023 @AC5 @P2 @e2e @ep
+  Scenario: The confirmation contains a connection link
+    Given an available slot of "Dr. Martin"
+    When the patient confirms the booking of that slot
+    Then the confirmation received by the patient contains a connection link for that appointment
+
+  # condition: AC5-C4
+  # open: Q14 - where does the timezone come from, and which offset applies across a clock change?
+  @BOOK-US-001-024 @AC5 @P1 @e2e @boundary @low-confidence
+  Scenario: The confirmation uses the offset in force on the appointment date
+    Given the current time is 2027-03-20 10:00 UTC
+    And a patient whose profile timezone is "Europe/Paris", which moves to UTC+2 on 2027-03-28
+    And an available slot starting on 2027-03-29 at 08:00 UTC
+    When the patient confirms the booking of that slot
+    Then the confirmation received by the patient shows 2027-03-29 at 10:00
+
+  # condition: AC5-C5
+  # open: Q16 - if the confirmation cannot be delivered, does the booking stand?
+  @BOOK-US-001-025 @AC5 @P2 @e2e @error-guessing @low-confidence
+  Scenario: An undelivered confirmation does not cancel the booking
+    Given confirmations cannot currently be delivered to the patient
+    When the patient confirms the booking of an available slot
+    Then the appointment is among the patient's upcoming appointments with its connection link
+
+  # condition: AC5-C6
+  @BOOK-US-001-026 @AC5 @AC4 @P2 @e2e @error-guessing @negative
+  Scenario: A refused booking sends no confirmation
+    Given patient "B" has a slot open that patient "A" has booked in the meantime
+    When patient "B" confirms the booking of that slot
+    Then the booking is refused and patient "B" receives no confirmation for that slot
+
+
+Feature: Booking for minors
+
+  # condition: AC7-C1
+  @BOOK-US-001-034 @AC7 @P2 @e2e @decision-table
+  Scenario: A minor can book with a practitioner authorized for minors
+    Given a patient flagged as a minor with a legal guardian's contact on file
+    And "Dr. Martin", authorized for minors, has an available slot
+    When the minor confirms the booking of that slot
+    Then the appointment with "Dr. Martin" is among the minor's upcoming appointments
+
+  # condition: AC7-C2
+  @BOOK-US-001-035 @AC7 @P1 @e2e @decision-table @negative
+  Scenario: A minor cannot book with a practitioner not authorized for minors
+    Given a patient flagged as a minor with a legal guardian's contact on file
+    And "Dr. Weber", not authorized for minors, has an available slot
+    When the minor attempts to book that slot
+    Then the booking is refused and the slot of "Dr. Weber" stays available
+
+  # condition: AC7-C3
+  @BOOK-US-001-036 @AC7 @AC5 @P1 @e2e @decision-table
+  Scenario: The legal guardian also receives the minor's confirmation
+    Given a patient flagged as a minor with a legal guardian's contact on file
+    And "Dr. Martin", authorized for minors, has an available slot
+    When the minor confirms the booking of that slot
+    Then a confirmation of that appointment is received by both the minor and the guardian's contact
+
+  # condition: AC7-C4
+  @BOOK-US-001-037 @AC7 @P2 @e2e @decision-table
+  Scenario: An adult can book with a practitioner not authorized for minors
+    Given a patient not flagged as a minor
+    And "Dr. Weber", not authorized for minors, has an available slot
+    When the patient confirms the booking of that slot
+    Then the appointment with "Dr. Weber" is among the patient's upcoming appointments
+
+  # condition: AC7-C5
+  @BOOK-US-001-038 @AC7 @P2 @e2e @decision-table
+  Scenario: An adult's confirmation is not sent to a former guardian
+    Given a patient no longer flagged as a minor whose file still holds a guardian's contact
+    When the patient confirms the booking of an available slot
+    Then the patient receives the confirmation and the guardian's contact receives nothing
+
+  # condition: AC7-C6
+  # open: Q1 - what happens when a minor has no guardian contact on file?
+  @BOOK-US-001-039 @AC7 @P1 @e2e @error-guessing @negative @low-confidence
+  Scenario: A minor without a guardian contact cannot book
+    Given a patient flagged as a minor with no legal guardian's contact on file
+    And "Dr. Martin", authorized for minors, has an available slot
+    When the minor attempts to book that slot
+    Then the booking is refused with a message asking for the guardian's contact
+    And the slot stays available
+
+  # condition: AC7-C7
+  # open: Q3 - is "minor" judged at booking or on the appointment date?
+  @BOOK-US-001-040 @AC7 @P1 @e2e @boundary @negative @low-confidence
+  Scenario: A minor who comes of age before the appointment is still treated as a minor
+    Given the current date is 2027-03-10
+    And a patient flagged as a minor who comes of age on 2027-03-15
+    And "Dr. Weber", not authorized for minors, has an available slot on 2027-03-20
+    When the patient attempts to book that slot
+    Then the booking is refused and the slot of "Dr. Weber" stays available
+
+  # condition: AC7-C8
+  # open: Q6 - does the guardian's confirmation carry the same content, connection link included?
+  @BOOK-US-001-041 @AC7 @AC5 @P1 @e2e @ep @low-confidence
+  Scenario: The guardian's confirmation has the same content as the minor's
+    Given a patient flagged as a minor with a legal guardian's contact on file
+    And "Dr. Martin", authorized for minors, has an available slot
+    When the minor confirms the booking of that slot
+    Then the guardian's confirmation shows the same practitioner, date, time and connection link as the minor's
+
+  # condition: AC7-C9
+  # open: Q7 - is the guardian also told when the minor's appointment is cancelled?
+  @BOOK-US-001-042 @AC7 @AC6 @P1 @e2e @state-transition @low-confidence
+  Scenario: The guardian is told when the minor's appointment is cancelled
+    Given a patient flagged as a minor with a legal guardian's contact on file
+    And the minor has an appointment starting two days ahead
+    When the minor cancels that appointment
+    Then the guardian's contact receives a notice of the cancellation of that appointment
+
+
+Feature: Slot search
+
+  # condition: AC1-C1
+  @BOOK-US-001-001 @AC1 @P2 @e2e @ep
+  Scenario: Only slots of the selected specialty are listed
+    Given cardiologist "Dr. Martin" has an available slot on 2027-03-12 at 09:00 UTC
+    And dermatologist "Dr. Lopez" has an available slot on 2027-03-12 at 09:00 UTC
+    When the patient selects the specialty "Cardiology"
+    Then the list contains the slot of "Dr. Martin" and no slot of "Dr. Lopez"
+
+  # condition: AC1-C3
+  # open: Q18 - what is shown when no specialty is selected?
+  @BOOK-US-001-002 @AC1 @P3 @e2e @error-guessing @low-confidence
+  Scenario: No slot is listed until a specialty is selected
+    Given available slots exist in "Cardiology" and "Dermatology"
+    When the patient opens the slot search without selecting a specialty
+    Then no slot is listed and the patient is prompted to choose a specialty
+
+  # condition: AC1-C4
+  # open: Q19 - what is shown when no slot matches?
+  @BOOK-US-001-003 @AC1 @P3 @e2e @error-guessing @low-confidence
+  Scenario: A specialty without any slot shows an explicit empty result
+    Given no practitioner in "Neurology" has an available slot
+    When the patient selects the specialty "Neurology"
+    Then a message states that no slot is available for "Neurology"
+
+  # condition: AC2-C4
+  # open: Q17 - are slots starting in less than 2 hours hidden or shown as not bookable?
+  @BOOK-US-001-004 @AC2 @P3 @e2e @boundary @low-confidence
+  Scenario: A slot starting in less than 2 hours is not listed
+    Given the current time is 2027-03-10 10:00 UTC
+    And cardiologist "Dr. Martin" has available slots on 2027-03-10 at 11:59 UTC and 12:00 UTC
+    When the patient selects the specialty "Cardiology"
+    Then the list contains the 12:00 UTC slot and not the 11:59 UTC slot
+
+  # condition: AC7-C10
+  # open: Q8 - does a minor see the slots of practitioners not authorized for minors?
+  @BOOK-US-001-005 @AC7 @AC1 @P1 @e2e @decision-table @low-confidence
+  Scenario: A minor does not see slots of practitioners not authorized for minors
+    Given a patient flagged as a minor
+    And cardiologist "Dr. Martin", authorized for minors, has an available slot
+    And cardiologist "Dr. Weber", not authorized for minors, has an available slot
+    When the minor selects the specialty "Cardiology"
+    Then the list contains the slot of "Dr. Martin" and no slot of "Dr. Weber"

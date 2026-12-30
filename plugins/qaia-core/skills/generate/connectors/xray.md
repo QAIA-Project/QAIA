@@ -1,11 +1,11 @@
 # Export connector — Xray for Jira (issue #35, D10 v1 test-repo target: Xray, git-master mode)
 
-How `testbook-export` projects a QAIA test book into a file Xray for Jira can import. **Export-only,
+How step 9 projects a QAIA test book into a file Xray for Jira can import. **Export-only,
 file-only** (decision D29, portable-first): this connector never calls the Xray or Jira API, never
 stores or asks for an API token, and makes no network call. It writes a file; the user imports that
 file themselves through Jira's own import wizard, on their own schedule, in their own instance.
 
-**Direction matters — do not confuse with `us-ingest/connectors/jira.md`.** That connector is a
+**Direction matters — do not confuse with `connectors/jira.md`.** That connector is a
 *source* connector: it may, opt-in, fetch one designated issue on the live path. This connector is
 the opposite direction (test book → test-management tool) and stays 100 % file export, always — no
 opt-in live path exists here yet. A future live push (real API call, credentials held by the user,
@@ -88,12 +88,12 @@ Xray." A future pass should build `connectors/testrail.md` the same way this fil
 TestRail's own docs, map the fields, then generate and structurally validate a real CSV from a real
 test book before calling it done.
 
-## Steps (used by `testbook-export` when Xray is the chosen target)
+## Steps (used by step 9 when Xray is the chosen target)
 
 1. Confirm with the user this is an opt-in export (not one of the default three D25 deliverables) —
    ask for the target file path, default `.qaia/testbooks/<US-ID>/export/xray/<US-ID>-xray-import.csv`.
 2. Read the `.feature` files and `coverage-matrix.md` only — no regeneration, same rule as the rest of
-   `testbook-export`.
+   step 9.
 3. Build one CSV row per scenario per the mapping table above (exploding Scenario Outlines,
    flattening Background, stripping `#` comments into `Description`).
 4. Write the CSV (UTF-8, comma-separated, fields containing commas/newlines quoted per RFC 4180). In

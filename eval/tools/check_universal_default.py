@@ -394,6 +394,14 @@ def main():
     twin = score(pair('le total affiche est "499,00 EUR"',
                       'le total affiche est "499,00 EUR"',
                       given_a="499", given_b="499"))
+    # Deux scenarios HOMONYMES de textes differents : groupes par nom, ils se lisaient comme une
+    # copie conforme (vu sur behave.example, 58/FAIL au lieu de 67/CONCERNS, 2026-12-30).
+    homonyms = score(pair('le total affiche est "499,00 EUR"', 'le total affiche est "501,00 EUR"')
+                     .replace("juste au-dessus du seuil", "juste en dessous du seuil"))
+    if homonyms["penalties"]["redundancy"]:
+        failures.append("I10 : deux scenarios de meme TITRE mais de valeurs differentes sont "
+                        "factures comme une copie conforme (%d point(s))."
+                        % homonyms["penalties"]["redundancy"])
     if boundary["penalties"]["redundancy"]:
         failures.append(
             "I10 : une paire de valeurs limites (meme forme, resultats attendus DIFFERENTS) est "

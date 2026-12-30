@@ -309,132 +309,52 @@ def parse_scenarios(text):
             elif role in ("given", "when"): in_then = False
     return scen
 
-def score_feature(path, declared_acs=None, source_text=None, profile="universal",
-                  third_party=None):
-    """Note un cahier Gherkin. Le barème UNIVERSEL est le chemin par defaut.
 
-    `profile="universal"` (defaut) ne juge que ce qui est vrai de tout test, quel qu'en soit
-    l'auteur : le scenario a-t-il un resultat attendu, ce resultat est-il verifiable, les
-    etapes sont-elles completes, le cahier repete-t-il la meme forme sans rien tester de neuf.
-    La tracabilite y est DETECTEE, jamais exigee (cf. REQ_REF_RE).
+def unscored(path, profile):
+    """Le rendu d'un fichier dont aucun scenario n'a pu etre extrait : aucun chiffre."""
+    return {"file": os.path.basename(path), "scenarios": 0, "executableCases": 0,
+            "outlines": 0, "unmappableDialect": 0,
+            "scoreable": False, "score": None, "gate": "UNSCORED", "forced_stop": False,
+            "readability": None, "completeness": None, "coherence": None,
+            "traceability": None, "traceabilityAssessed": False, "profile": profile,
+            "gateReason": "not scoreable: no scenario could be extracted",
+            "notes": [], "penalties": {}, "tag_audit": {},
+            "findings": ["not scoreable: no scenario could be extracted from this file. "
+                         "It may use Gherkin keywords this scorer does not know, a "
+                         "localisation it does not carry, or contain no scenario at all. "
+                         "No score is emitted -- a number here would be fabricated."]}
 
-    `profile="qaia"` ajoute par-dessus les conventions de ce projet -- tag de priorite
-    `@P1/@P2/@P3`, tag de technique issu d'une liste fermee. Elles n'existent pas en Gherkin :
-    appliquees a un cahier ecrit ailleurs elles produisent un constat par scenario et noient
-    tout le reste (493 constats sur 666 mesures sur le corpus etranger).
 
-    L'inversion est le coeur de la refonte du 2026-08-24. L'ancien defaut appliquait nos
-    conventions a tout le monde et l'exception `--third-party` etait a demander : un outil qui
-    juge ne peut pas avoir « ce test n'est pas de moi » cable dans son chemin par defaut.
+# pesticide-paradox / redundancy detector (#24 mode 3b): group scenarios by the
+# normalized shape of their Given/When steps only (literals collapsed) — same shape,
+# different literal, no new behavior. Then is deliberately excluded from the shape key:
+# a distinct assertion on an identical Given/When is still flagged (reported, not failed)
+# so a human decides whether it is a real per-value rule or a copy-paste scenario.
+def normalize_step(t):
+    t = re.sub(r'"[^"]*"|\'[^\']*\'', "<val>", t)
+    t = re.sub(r"\d+", "<num>", t)
+    return re.sub(r"\s+", " ", t).strip().lower()
 
-    `third_party` est conserve comme ALIAS DEPRECIE pour les appelants existants : `True` ->
-    profil universel (desormais le defaut), `False` -> profil `qaia` (l'ancien defaut).
-    """
-    if third_party is not None:
-        profile = "universal" if third_party else "qaia"
-    try:
-        text = open(path, encoding="utf-8").read()
-    except (IOError, OSError) as exc:
-        # Convention du depot : « BROKEN », pas une trace Python. Une trace, dans une CI, se lit
-        # comme un plantage de l'outil et non comme un chemin mal ecrit (B26).
-        print("BROKEN: %s illisible -- %s" % (path, exc), file=sys.stderr)
-        raise SystemExit(2)
-    scen = parse_scenarios(text)
-    findings = []
-    notes = []   # etats et non-defauts : jamais melanges aux constats
-    # ZERO scenario extrait : on ne note pas. Le `or 1` ci-dessous rendait une note sur un
-    # denominateur invente, donc un 20/100 FAIL muet sur un cahier parfaitement valide dont on
-    # n'avait simplement pas su lire les mots-cles -- `Example:` et `Scenario Template:` l'ont
-    # produit jusqu'au 2026-08-10 (#105). Un verdict fabrique sur un parse vide est exactement
-    # la faute que ce projet reproche aux modeles : une reponse assuree a la place d'un « je ne
-    # sais pas ». On le DIT, et on ne met aucun chiffre.
-    if not scen:
-        return {"file": os.path.basename(path), "scenarios": 0, "executableCases": 0,
-                "outlines": 0, "unmappableDialect": 0,
-                "scoreable": False, "score": None, "gate": "UNSCORED", "forced_stop": False,
-                "readability": None, "completeness": None, "coherence": None,
-                "traceability": None, "traceabilityAssessed": False, "profile": profile,
-                "gateReason": "not scoreable: no scenario could be extracted",
-                "notes": [], "penalties": {}, "tag_audit": {},
-                "findings": ["not scoreable: no scenario could be extracted from this file. "
-                             "It may use Gherkin keywords this scorer does not know, a "
-                             "localisation it does not carry, or contain no scenario at all. "
-                             "No score is emitted -- a number here would be fabricated."]}
-    n = len(scen)
 
-    # --- detectors ---
-    markers = MARKER_RE.findall(QUOTED_XXX_TBD_RE.sub('""', text))
-    # Indexes par POSITION, pas par nom : un Scenario Outline donne le meme nom a tous ses
-    # exemples, et un copier-coller aussi. Indexer par nom faisait qu'un scenario vague
-    # excluait son homonyme parfaitement assertif de la completude (revue dev, 2026-08-09).
-    # Un pas d'UN SEUL MOT est suspect, pas fautif : `When submit` est laconique mais complet.
-    # Ne restent tronques que les pas qui s'interrompent visiblement (ponctuation suspendue) --
-    # les monosyllabes deviennent un constat non penalisant. L'heuristique plafonnait un PASS a
-    # CONCERNS sans aucune echappatoire (B25).
-    truncated_i = set(i for i, s in enumerate(scen)
-                      if any(t.endswith(("…", "...", ",", "-")) for _, t in s["steps"] if t))
-    terse_i = set(i for i, s in enumerate(scen)
-                  if i not in truncated_i and any(len(t.split()) < 2 for _, t in s["steps"] if t))
-    # Un scenario dont TOUS les pas sont `*` n'est pas depourvu de resultat attendu : c'est un
-    # dialecte que ce scoreur ne sait pas mapper vers Given/When/Then. Karate assertait
-    # `status 200` et `match response == first` et recevait « no expected result » -- un verdict
-    # faux rendu avec l'autorite d'un programme. Rendre 0 quand on ne sait pas lire, c'est la
-    # faute meme qu'on reproche aux modeles : une reponse assuree a la place d'un « je ne sais
-    # pas ». On l'exclut des detecteurs de resultat attendu et on le DIT (#103, 2026-08-10).
-    unmappable_i = set(i for i, s in enumerate(scen)
-                       if s["steps"] and all(kw == "*" for kw, _ in s["steps"]))
-    empty_then_i = set(i for i, s in enumerate(scen) if not s["then"]) - unmappable_i
-    hollow_i = set(i for i, s in enumerate(scen) if s["then"] and all(HOLLOW_RE.search(t) for t in s["then"]))
-    vague_i = set(i for i, s in enumerate(scen) if s["then"] and not any(has_strict_assertion(t) for t in s["then"]) and any(VAGUE_RE.search(t) for t in s["then"]))
-    # les noms restent pour les constats lisibles, mais ne servent plus a decider
-    truncated = [scen[i]["name"] for i in sorted(truncated_i)]
-    empty_then = [scen[i]["name"] for i in sorted(empty_then_i)]
-    hollow = [scen[i]["name"] for i in sorted(hollow_i)]
-    vague = [scen[i]["name"] for i in sorted(vague_i)]
-    # a scenario "really covers" only if it has a Then with a concrete assertion, not hollow/empty
-    def covers_i(i):
-        s = scen[i]
-        return bool(s["then"]) and i not in empty_then_i and i not in hollow_i and i not in vague_i and any(ASSERT_RE.search(t) for t in s["then"])
-    def covers(s): return covers_i(scen.index(s))
-    traced = [s for s in scen if any(REQ_REF_RE.match(t) for t in s["tags"])]
-    # `ac_linked` ne reconnaissait QUE `@AC...` et `@QAIA-...`. Comme il porte le facteur 0,4 de
-    # la formule de tracabilite, un cahier etranger PARFAITEMENT trace plafonnait a 60 % de la
-    # dimension : 78/CONCERNS pour `@JIRA-1234` la ou `@QAIA-US-004-009` rendait 88/PASS, sur un
-    # cahier par ailleurs identique. Le defaut que la refonte pretend supprimer, conserve a
-    # l'echelle 0,4 -- et la garde ne pouvait pas le voir, elle n'exigeait qu'un credit NON NUL,
-    # jamais un credit EGAL. Trouve par une passe de refutation, pas par un controle.
-    #
-    # Le raffinement « la reference pointe un critere d'acceptation » est une convention de ce
-    # projet : il reste, mais sous le profil qui le revendique.
-    ac_linked = [s for s in scen if any(re.search(r"@AC[:_-]?\w+|@QAIA-\w+-\d+", t) for t in s["tags"])]
+def shape_key(s):
+    gw, in_then = [], False
+    for kw, t in s["steps"]:
+        role = step_role(kw)
+        if role == "then":
+            in_then = True
+        elif role in ("given", "when"):
+            in_then = False
+        if not in_then:
+            gw.append((role, normalize_step(t)))
+    return tuple(gw)
 
-    # fabrication sniffer: technical literals present in a step but not in the source (if given)
-    sniffer_hits = []
-    if source_text is not None:
-        for s in scen:
-            for _, t in s["steps"]:
-                for lit in TECH_LITERAL_RE.findall(t):
-                    if lit and lit not in source_text:
-                        sniffer_hits.append((s["name"], lit))
 
-    # pesticide-paradox / redundancy detector (#24 mode 3b): group scenarios by the
-    # normalized shape of their Given/When steps only (literals collapsed) — same shape,
-    # different literal, no new behavior. Then is deliberately excluded from the shape key:
-    # a distinct assertion on an identical Given/When is still flagged (reported, not failed)
-    # so a human decides whether it is a real per-value rule or a copy-paste scenario.
-    def normalize_step(t):
-        t = re.sub(r'"[^"]*"|\'[^\']*\'', "<val>", t)
-        t = re.sub(r"\d+", "<num>", t)
-        return re.sub(r"\s+", " ", t).strip().lower()
-    def shape_key(s):
-        gw, in_then = [], False
-        for kw, t in s["steps"]:
-            k = kw.lower()
-            if k in ("then", "alors"): in_then = True; continue
-            if k in ("given", "when", "soit", "quand", "etant donné", "etant donnée"): in_then = False
-            if in_then: continue
-            gw.append(("and" if k in ("and", "but", "et", "mais") else k, normalize_step(t)))
-        return tuple(gw)
+def raw_key(s):
+    return "\n".join(re.sub(r"\s+", " ", t).strip().lower() for _kw, t in s["steps"])
+
+
+def group_by_shape(scen):
+    """Rend (doublons, variantes) : listes de noms de scenarios de meme forme Given/When."""
     # Un groupe de forme Given/When identique n'est un DOUBLON que si son `Then` l'est aussi.
     #
     # Le detecteur penalisait tout groupe de forme identique, jusqu'a -15 points, alors que le
@@ -478,29 +398,25 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     # separe copie-colle et couverture deliberee est SEMANTIQUE, pas textuel. Un signalement a
     # ~50 % de precision porterait « l'autorite d'un chiffre » sur un jugement qu'il ne peut pas
     # rendre : on nomme la limite ici plutot que d'ajouter un detecteur bruite.
-    def raw_key(s):
-        return "\n".join(re.sub(r"\s+", " ", t).strip().lower() for _kw, t in s["steps"])
-
-    shape_groups, then_of, raw_of = {}, {}, {}
+    # Groupes de SCENARIOS, pas de noms : deux scenarios homonymes de textes differents
+    # partageaient la meme cle et passaient pour des copies conformes, penalite comprise.
+    shape_groups = {}
     for s in scen:
-        shape_groups.setdefault(shape_key(s), []).append(s["name"])
-        then_of[s["name"]] = "\n".join(normalize_step(t) for t in s["then"])
-        raw_of[s["name"]] = raw_key(s)
+        shape_groups.setdefault(shape_key(s), []).append(s)
     duplicate_groups, variant_groups = [], []
-    for names in shape_groups.values():
-        if len(names) < 2:
+    for group in shape_groups.values():
+        if len(group) < 2:
             continue
-        if len({raw_of[n] for n in names}) == 1:
+        names = [s["name"] for s in group]
+        if len({raw_key(s) for s in group}) == 1:
             duplicate_groups.append(names)     # texte identique : aucune lecture n'en fait deux tests
         else:
             variant_groups.append(names)       # litteraux ou `Then` differents : un humain tranche
-    # Pas d'alias : `redundant_groups = duplicate_groups` en etait un, et il ne pilotait que le
-    # TEXTE du constat -- la penalite, elle, se calculait a partir de `duplicate_groups`. Une
-    # mutation vidant l'alias survivait donc a la campagne : elle changeait ce que le rapport
-    # DIT sans changer ce que le score FAIT. Deux noms pour une chose, c'est deja un endroit ou
-    # les deux peuvent diverger.
-    redundant_scenarios = [name for group in duplicate_groups for name in group]
+    return duplicate_groups, variant_groups
 
+
+def audit_tags(scen, profile, notes):
+    """Compte les tags de convention. Rien ici n'entre dans la note sur 100."""
     # --- independent tag/ratio audit (reported facts, NOT folded into the /100 score) ---
     # This is the mechanical bookkeeping half of the gate (tag presence, ratio) — deliberately
     # kept separate from the 0-100 budget above so it never silently shifts scores for fixtures
@@ -555,6 +471,144 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
                 "not tagged is a traceability hint for the author, not a structural defect -- "
                 "fixing the tags will not change the number."
                 % (len(technique_hits), len(no_priority)))
+    return tag_audit
+
+
+def decide_gate(score, causes, has_truncated):
+    """Rend (porte, raison). `causes` : les defauts qu'aucun total ne rachete."""
+    # Le JSON posait `"score": 87` et `"gate": "FAIL"` cote a cote sans un mot. Defendable sur le
+    # fond -- un `Then` vide n'est pas un test, quel que soit le score -- mais le lecteur passe
+    # trente secondes a chercher pourquoi, a chaque fichier. Releve par une relectrice en
+    # contexte vierge : « un score et un verdict qui se contredisent ».
+    if causes:
+        gate = "FAIL"
+        gate_reason = ("forced STOP regardless of the score (%s) -- these are defects no total "
+                       "can outweigh" % "; ".join(causes))
+    elif score >= 80:
+        gate = "PASS"
+        gate_reason = "score %d >= 80" % score
+    elif score >= 60:
+        gate = "CONCERNS"
+        gate_reason = "score %d in [60, 80)" % score
+    else:
+        gate = "FAIL"
+        gate_reason = "score %d < 60" % score
+    # a truncated step is never publishable as-is: cap a would-be PASS at CONCERNS
+    if has_truncated and gate == "PASS":
+        gate = "CONCERNS"
+        gate_reason = ("score %d would PASS, capped at CONCERNS: a truncated step is not "
+                       "publishable as written" % score)
+    return gate, gate_reason
+
+
+def score_feature(path, declared_acs=None, source_text=None, profile="universal",
+                  third_party=None):
+    """Note un cahier Gherkin. Le barème UNIVERSEL est le chemin par defaut.
+
+    `profile="universal"` (defaut) ne juge que ce qui est vrai de tout test, quel qu'en soit
+    l'auteur : le scenario a-t-il un resultat attendu, ce resultat est-il verifiable, les
+    etapes sont-elles completes, le cahier repete-t-il la meme forme sans rien tester de neuf.
+    La tracabilite y est DETECTEE, jamais exigee (cf. REQ_REF_RE).
+
+    `profile="qaia"` ajoute par-dessus les conventions de ce projet -- tag de priorite
+    `@P1/@P2/@P3`, tag de technique issu d'une liste fermee. Elles n'existent pas en Gherkin :
+    appliquees a un cahier ecrit ailleurs elles produisent un constat par scenario et noient
+    tout le reste (493 constats sur 666 mesures sur le corpus etranger).
+
+    L'inversion est le coeur de la refonte du 2026-08-24. L'ancien defaut appliquait nos
+    conventions a tout le monde et l'exception `--third-party` etait a demander : un outil qui
+    juge ne peut pas avoir « ce test n'est pas de moi » cable dans son chemin par defaut.
+
+    `third_party` est conserve comme ALIAS DEPRECIE pour les appelants existants : `True` ->
+    profil universel (desormais le defaut), `False` -> profil `qaia` (l'ancien defaut).
+    """
+    if third_party is not None:
+        profile = "universal" if third_party else "qaia"
+    try:
+        text = open(path, encoding="utf-8").read()
+    except (IOError, OSError) as exc:
+        # Convention du depot : « BROKEN », pas une trace Python. Une trace, dans une CI, se lit
+        # comme un plantage de l'outil et non comme un chemin mal ecrit (B26).
+        print("BROKEN: %s illisible -- %s" % (path, exc), file=sys.stderr)
+        raise SystemExit(2)
+    scen = parse_scenarios(text)
+    findings = []
+    notes = []   # etats et non-defauts : jamais melanges aux constats
+    # ZERO scenario extrait : on ne note pas. Le `or 1` ci-dessous rendait une note sur un
+    # denominateur invente, donc un 20/100 FAIL muet sur un cahier parfaitement valide dont on
+    # n'avait simplement pas su lire les mots-cles -- `Example:` et `Scenario Template:` l'ont
+    # produit jusqu'au 2026-08-10 (#105). Un verdict fabrique sur un parse vide est exactement
+    # la faute que ce projet reproche aux modeles : une reponse assuree a la place d'un « je ne
+    # sais pas ». On le DIT, et on ne met aucun chiffre.
+    if not scen:
+        return unscored(path, profile)
+    n = len(scen)
+
+    # --- detectors ---
+    markers = MARKER_RE.findall(QUOTED_XXX_TBD_RE.sub('""', text))
+    # Indexes par POSITION, pas par nom : un Scenario Outline donne le meme nom a tous ses
+    # exemples, et un copier-coller aussi. Indexer par nom faisait qu'un scenario vague
+    # excluait son homonyme parfaitement assertif de la completude (revue dev, 2026-08-09).
+    # Un pas d'UN SEUL MOT est suspect, pas fautif : `When submit` est laconique mais complet.
+    # Ne restent tronques que les pas qui s'interrompent visiblement (ponctuation suspendue) --
+    # les monosyllabes deviennent un constat non penalisant. L'heuristique plafonnait un PASS a
+    # CONCERNS sans aucune echappatoire (B25).
+    truncated_i = set(i for i, s in enumerate(scen)
+                      if any(t.endswith(("…", "...", ",", "-")) for _, t in s["steps"] if t))
+    terse_i = set(i for i, s in enumerate(scen)
+                  if i not in truncated_i and any(len(t.split()) < 2 for _, t in s["steps"] if t))
+    # Un scenario dont TOUS les pas sont `*` n'est pas depourvu de resultat attendu : c'est un
+    # dialecte que ce scoreur ne sait pas mapper vers Given/When/Then. Karate assertait
+    # `status 200` et `match response == first` et recevait « no expected result » -- un verdict
+    # faux rendu avec l'autorite d'un programme. Rendre 0 quand on ne sait pas lire, c'est la
+    # faute meme qu'on reproche aux modeles : une reponse assuree a la place d'un « je ne sais
+    # pas ». On l'exclut des detecteurs de resultat attendu et on le DIT (#103, 2026-08-10).
+    unmappable_i = set(i for i, s in enumerate(scen)
+                       if s["steps"] and all(kw == "*" for kw, _ in s["steps"]))
+    empty_then_i = set(i for i, s in enumerate(scen) if not s["then"]) - unmappable_i
+    hollow_i = set(i for i, s in enumerate(scen) if s["then"] and all(HOLLOW_RE.search(t) for t in s["then"]))
+    vague_i = set(i for i, s in enumerate(scen) if s["then"] and not any(has_strict_assertion(t) for t in s["then"]) and any(VAGUE_RE.search(t) for t in s["then"]))
+    # les noms restent pour les constats lisibles, mais ne servent plus a decider
+    truncated = [scen[i]["name"] for i in sorted(truncated_i)]
+    empty_then = [scen[i]["name"] for i in sorted(empty_then_i)]
+    hollow = [scen[i]["name"] for i in sorted(hollow_i)]
+    vague = [scen[i]["name"] for i in sorted(vague_i)]
+    # a scenario "really covers" only if it has a Then with a concrete assertion, not hollow/empty
+    def covers_i(i):
+        s = scen[i]
+        return bool(s["then"]) and i not in empty_then_i and i not in hollow_i and i not in vague_i and any(ASSERT_RE.search(t) for t in s["then"])
+    traced = [s for s in scen if any(REQ_REF_RE.match(t) for t in s["tags"])]
+    # `ac_linked` ne reconnaissait QUE `@AC...` et `@QAIA-...`. Comme il porte le facteur 0,4 de
+    # la formule de tracabilite, un cahier etranger PARFAITEMENT trace plafonnait a 60 % de la
+    # dimension : 78/CONCERNS pour `@JIRA-1234` la ou `@QAIA-US-004-009` rendait 88/PASS, sur un
+    # cahier par ailleurs identique. Le defaut que la refonte pretend supprimer, conserve a
+    # l'echelle 0,4 -- et la garde ne pouvait pas le voir, elle n'exigeait qu'un credit NON NUL,
+    # jamais un credit EGAL. Trouve par une passe de refutation, pas par un controle.
+    #
+    # Le raffinement « la reference pointe un critere d'acceptation » est une convention de ce
+    # projet : il reste, mais sous le profil qui le revendique.
+    ac_linked = [s for s in scen if any(re.search(r"@AC[:_-]?\w+|@QAIA-\w+-\d+", t) for t in s["tags"])]
+
+    # fabrication sniffer: technical literals present in a step but not in the source (if given)
+    sniffer_hits = []
+    if source_text is not None:
+        for s in scen:
+            for _, t in s["steps"]:
+                for lit in TECH_LITERAL_RE.findall(t):
+                    if lit and lit not in source_text:
+                        sniffer_hits.append((s["name"], lit))
+
+    duplicate_groups, variant_groups = group_by_shape(scen)
+    # Pas d'alias : `redundant_groups = duplicate_groups` en etait un, et il ne pilotait que le
+    # TEXTE du constat -- la penalite, elle, se calculait a partir de `duplicate_groups`. Une
+    # mutation vidant l'alias survivait donc a la campagne : elle changeait ce que le rapport
+    # DIT sans changer ce que le score FAIT. Deux noms pour une chose, c'est deja un endroit ou
+    # les deux peuvent diverger.
+    redundant_scenarios = [name for group in duplicate_groups for name in group]
+
+    tag_audit = audit_tags(scen, profile, notes)
+    no_priority = tag_audit.get("missing_priority_tag")
+    technique_hits = tag_audit.get("technique_tag_violations")
 
     # --- deterministic /100 (explicit budget, like a real tg_scorer) ---
     readability = 25 * (len([s for s in scen if s["name"] and s["steps"]]) / n)
@@ -621,36 +675,15 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     # forced STOP (IEC-style): >=3 fabrication/marker hits, or any hollow/empty/vague Then.
     # Redundancy alone never forces STOP (mode 3b — real per-value assertions may still
     # differ on an identical Given/When; a human, not the detector, judges that call).
-    forced_stop = (len(markers) + len(sniffer_hits) >= 3) or bool(hollow or empty_then or vague)
     unmappable = [scen[i]["name"] for i in sorted(unmappable_i)]
-    # Le JSON posait `"score": 87` et `"gate": "FAIL"` cote a cote sans un mot. Defendable sur le
-    # fond -- un `Then` vide n'est pas un test, quel que soit le score -- mais le lecteur passe
-    # trente secondes a chercher pourquoi, a chaque fichier. Releve par une relectrice en
-    # contexte vierge : « un score et un verdict qui se contredisent ».
-    if forced_stop:
-        gate = "FAIL"
-        causes = []
-        if hollow: causes.append("hollow AC (covered only by an image/table reference)")
-        if empty_then: causes.append("scenario with no expected result")
-        if vague: causes.append("Then that asserts nothing verifiable")
-        if len(markers) + len(sniffer_hits) >= 3:
-            causes.append("3+ unresolved markers or untraceable literals")
-        gate_reason = ("forced STOP regardless of the score (%s) -- these are defects no total "
-                       "can outweigh" % "; ".join(causes))
-    elif score >= 80:
-        gate = "PASS"
-        gate_reason = "score %d >= 80" % score
-    elif score >= 60:
-        gate = "CONCERNS"
-        gate_reason = "score %d in [60, 80)" % score
-    else:
-        gate = "FAIL"
-        gate_reason = "score %d < 60" % score
-    # a truncated step is never publishable as-is: cap a would-be PASS at CONCERNS
-    if truncated and gate == "PASS":
-        gate = "CONCERNS"
-        gate_reason = ("score %d would PASS, capped at CONCERNS: a truncated step is not "
-                       "publishable as written" % score)
+    causes = []
+    if hollow: causes.append("hollow AC (covered only by an image/table reference)")
+    if empty_then: causes.append("scenario with no expected result")
+    if vague: causes.append("Then that asserts nothing verifiable")
+    if len(markers) + len(sniffer_hits) >= 3:
+        causes.append("3+ unresolved markers or untraceable literals")
+    forced_stop = bool(causes)
+    gate, gate_reason = decide_gate(score, causes, bool(truncated))
 
     if markers: findings.append(f"{len(markers)} unresolved marker(s) → -{marker_pen}")
     if sniffer_hits: findings.append(f"fabrication sniffer: {len(sniffer_hits)} untraceable technical literal(s): {sniffer_hits[:3]}")
@@ -686,7 +719,7 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
             findings.append(f"missing priority tag (@P1/@P2/@P3): {no_priority}")
         if technique_hits:
             findings.append(f"technique tag count != 1 from the closed list: {technique_hits}")
-    if not negative_convention_present:
+    if not tag_audit["negativeRatioAssessed"]:
         notes.append("negative ratio NOT ASSESSED: no scenario carries the @negative tag, so "
                      "there is no negative-path convention to measure here. The ratio is null, "
                      "NOT 0.0 -- a zero would be a false number, not a missing convention.")

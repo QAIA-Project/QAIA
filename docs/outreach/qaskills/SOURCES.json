@@ -7,11 +7,11 @@
       "derived_from": [
         {
           "path": "plugins/qaia-core/skills/generate/references/03-understanding-the-need.md",
-          "sha256": "af3b24f2e5012b37070777034d17618d1339afe0047029c2cc1baa1f822109bf"
+          "sha256": "6bd721a392c2ca51a2d9a5b4acf70b11ac6baad051178d5e06e2898a7498b745"
         },
         {
           "path": "plugins/qaia-core/skills/generate/references/ambiguity-passes.md",
-          "sha256": "8473b82f34d5b39d35ce8f50442a894ee645c107af7fd123fdecd72c52d85d12"
+          "sha256": "a80babba3f15cb3bba657c6668faea2a55125e4996ec24e15c9f37e89acdea38"
         }
       ],
       "state": "live",
@@ -26,15 +26,15 @@
       "derived_from": [
         {
           "path": "plugins/qaia-core/skills/generate/references/04-choosing-techniques.md",
-          "sha256": "6857f24f0819328901a6f4efcfb04d30d0453d6709aac0ca2054458d18733fd9"
+          "sha256": "55359109dc0379e8be2811ecb07e56b30a6429e9ce0631536ec89a0c120c505c"
         },
         {
           "path": "plugins/qaia-core/skills/generate/references/coverage-expansion.md",
-          "sha256": "4dcd1dcf2ddf5da196d64fa711acf2f1fe302e08743372aec430ddd650bdab80"
+          "sha256": "bcb9f49d88b1b0e2cf9e526218802b906e4db6d9a6450c5ee122c8a08a08846e"
         },
         {
           "path": "plugins/qaia-core/skills/generate/references/knowledge-conditions.md",
-          "sha256": "d87ef13769eb3733d6cbb381803c2203e6edc19a1e37f32129c3f255c0d334f9"
+          "sha256": "9a90a26e7dd1185e84b753250572084b7efcb7291ddfd5028f261e29b9d2b433"
         }
       ],
       "state": "prepared",

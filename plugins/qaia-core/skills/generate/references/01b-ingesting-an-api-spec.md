@@ -1,14 +1,8 @@
-<!-- Absorbé le 2026-08-24 : cette page était la skill `openapi-ingest`.
-     Elle n'est plus une unité installable — elle est une étape de `generate`.
-     Le contenu est DÉPLACÉ, pas récrit : ce qui a été éprouvé le reste. -->
+# Step 1b — the specification as requirement
 
-> **Ce que cette étape fait.** Ingest an OpenAPI or Swagger specification as the requirement source and derive test conditions from it - equivalence partitions from enums, boundaries from schema constraints, refusal paths from required fields and declared error codes, and the contradictions the specification carries. Use when an API has a formal spec instead of a user story, before istqb-design and testbook-generate.
-
-# openapi-ingest — the specification as requirement
-
-`us-ingest` takes a user story written for humans. This skill takes the other common entry point:
-a **formal, machine-readable specification**. Same chain afterwards — `istqb-design`,
-`prioritize`, `testbook-generate` all work unchanged, because the output shape is the same.
+Step 1 takes a user story written for humans. This page takes the other common entry point:
+a **formal, machine-readable specification**. Same chain afterwards: steps
+2 to 8 work unchanged, because the output shape is the same.
 
 ## Why this entry point earns its place
 
@@ -93,18 +87,18 @@ one interpretation is worse than a prose-derived one, because its precision is m
 3. **Resolve `$ref`.** A condition that depends on an unresolved reference is not a condition.
 4. **Derive**, per the table above, one operation at a time.
 5. **Run the contradiction pass**, per the four above.
-6. **Emit** the same structure `us-ingest` emits, so `istqb-design` and the rest need no change —
+6. **Emit** the same structure step 1 emits, so step 4 and the rest need no change —
    plus the two things only this entry point can supply:
 
    - **`[level: api]` on every derived condition.** A clause of a service contract is observable
      in HTTP by construction, so the level is not a judgment call here the way it is on prose
-     ([ADR 0008](https://github.com/QAIA-Project/QAIA/blob/main/docs/adr/0008-test-level-is-a-design-property.md)). `istqb-design` may still *raise* a condition to `e2e` — a spec clause whose
+     ([ADR 0008](https://github.com/QAIA-Project/QAIA/blob/main/docs/adr/0008-test-level-is-a-design-property.md)). step 4 may still *raise* a condition to `e2e` — a spec clause whose
      real promise is what the user sees — but it does so explicitly and with a reason, rather than
      inheriting a blank.
    - **The clause reference, not just the operation.** Each condition cites `<operationId> ·
      <spec element>` — `requestBody.required`, `responses.404`, `security`,
-     `parameters.limit.maximum`. `testbook-generate` carries it into the scenario's `# contract:`
-     comment (`testbook-generate/references/api-steps.md`), which is what makes the chain **spec
+     `parameters.limit.maximum`. step 7 carries it into the scenario's `# contract:`
+     comment (`references/api-steps.md`), which is what makes the chain **spec
      clause → condition → scenario → test → result** traceable end to end. Citing only the
      operation stops one link short: it says *where* the promise lives, never *which* promise.
 

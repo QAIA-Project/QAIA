@@ -1,13 +1,13 @@
 # Export connector — TestRail (issue #35, remaining scope after the Xray connector)
 
-How `testbook-export` projects a QAIA test book into a file TestRail can import. **Export-only,
+How step 9 projects a QAIA test book into a file TestRail can import. **Export-only,
 file-only** (decision D29, portable-first): this connector never calls the TestRail API, never
 stores or asks for an API key, and makes no network call. It writes a file; the user imports that
 file themselves through TestRail's own **CSV/Excel import wizard**, on their own schedule, in their
 own instance/project.
 
 **Direction matters.** This is the test book → test-management-tool direction, the same direction as
-`connectors/xray.md`, and the opposite of a hypothetical `us-ingest` TestRail *source* connector
+`connectors/xray.md`, and the opposite of a hypothetical step 1 TestRail *source* connector
 (none exists). No live push exists here — file export only, same as Xray.
 
 ## What ships today: CSV, for TestRail's CSV/Excel importer, "Test Case (Text)" template
@@ -116,13 +116,13 @@ well-formed and matches the mapping table above**; it does not validate that Tes
 through the real import wizard, because that would require the live instance this connector
 deliberately does not call.
 
-## Steps (used by `testbook-export` when TestRail is the chosen target)
+## Steps (used by step 9 when TestRail is the chosen target)
 
 1. Confirm with the user this is an opt-in export (not one of the default three D25 deliverables) —
    ask for the target file path, default
    `.qaia/testbooks/<US-ID>/export/testrail/<US-ID>-testrail-import.csv`.
 2. Read the `.feature` files and `coverage-matrix.md` only — no regeneration, same rule as the rest
-   of `testbook-export`.
+   of step 9.
 3. Build one CSV row per scenario per the mapping table above (exploding Scenario Outlines, applying
    the Given/When/Then split, relocating `#` comments into `References`).
 4. Write the CSV (UTF-8, comma-separated, fields containing commas/newlines quoted per RFC 4180 —

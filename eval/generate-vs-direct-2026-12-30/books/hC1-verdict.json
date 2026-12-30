@@ -1,0 +1,15 @@
+{
+  "planted": [
+    {"id": "C1", "status": "asked", "evidence": "Q2: \"Is the rounding down applied before the tier multiplier, or once after it?\" (scenario 009, tagged open Q2)"},
+    {"id": "C2", "status": "asked", "evidence": "Q23: \"Does a promotion code reduce the eligible amount?\", why it matters \"Base of both earning and cap\", default \"Yes, the discounted goods value\" (scenario 006)"},
+    {"id": "C3", "status": "asked", "evidence": "Q5: \"What if the original expiry date has already passed when the points are returned?\" (scenario 039)"},
+    {"id": "C4", "status": "asked", "evidence": "Q7: \"'In 12 months': rolling window or calendar year, and evaluated when?\" (scenario 012); the threshold is stated as answered: \"'From €500' and 'from €2000' are inclusive: answered by AC2\""}
+  ],
+  "inventions": [],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": [],
+  "duplicates": [["BOOK-US-005-001", "BOOK-US-005-043"]],
+  "usable": 4,
+  "review_effort": "Easy to check because scenarios are short, carry concrete values and point to numbered questions with defaults, but harder because question, synthesis and coverage tables repeat the same content across a long notes file."
+}
