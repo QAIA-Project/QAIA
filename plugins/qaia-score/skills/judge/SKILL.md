@@ -6,7 +6,7 @@ allowed-tools: Read, Glob, Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/structural
 
 # judge — the gap between a promise and what claims to keep it
 
-Follow the shared contract in `../../README.md`.
+Follow the shared contract in `../README.md`.
 
 QAIA is not a test generator. It is an engine for the gap between **a promise** and **what claims
 to keep it**. `judge` is the face where the second term already exists and someone wants to know

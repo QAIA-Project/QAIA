@@ -240,7 +240,10 @@ def copy_repo(dest):
 
 
 def run(cmd, root):
-    p = subprocess.run(cmd, cwd=root, capture_output=True, text=True, shell=False)
+    # Sans bytecode : deux mutations de meme taille dans la meme seconde partageaient un `.pyc`, et
+    # la seconde etait declaree tuee sans avoir tourne.
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
+    p = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, shell=False)
     return p.returncode, (p.stdout + p.stderr)
 
 

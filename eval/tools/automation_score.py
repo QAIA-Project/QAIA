@@ -1275,7 +1275,10 @@ for _sig in ("SIGINT", "SIGTERM", "SIGBREAK"):
 def outside(path, tests_dir):
     """Vrai si `path` mene, par un lien symbolique, hors du repertoire de la suite."""
     root = os.path.realpath(tests_dir)
-    return os.path.commonpath([root, os.path.realpath(path)]) != root
+    try:
+        return os.path.commonpath([root, os.path.realpath(path)]) != root
+    except ValueError:          # deux lecteurs Windows differents
+        return True
 
 
 def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, timeout):
@@ -1424,6 +1427,10 @@ def collect_feature_ids(testbook):
 
 
 def main():
+    # Une sortie redirigee prend l'encodage de la console Windows (cp1252), et le JSON est lu en UTF-8.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tests-dir", required=True, help="directory holding the generated .spec files")
     ap.add_argument("--testbook", help="test book dir or .feature file, for traceability cross-check")
@@ -1509,6 +1516,11 @@ def main():
                         "comptent ni comme tuees ni comme survivantes, et le taux les exclut"
                         % (len(er), ", ".join(files)))
 
+    linked = mutation.get("outside_suite") or []
+    if linked:
+        blocking.append("mutation-outside-suite: %d spec file(s) are symbolic links leading out of the suite and were NOT "
+                        "mutated: %s. Point --tests-dir at the real files."
+                        % (len(linked), ", ".join(linked[:5])))
     nr = mutation.get("not_run") or []
     if nr:
         # Blocking, not informational: a run that reports "n/n killed" while n assertions were never

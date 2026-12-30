@@ -2,7 +2,7 @@
 // (Cursor, Copilot, ...) to read and follow the same way Claude Code reads a local skill file.
 // No business logic here beyond "find the file, read it" -- the interpretation of the content
 // is entirely up to the calling model, exactly as it already is inside Claude Code.
-import { readFile, readdir } from 'node:fs/promises';
+import { lstat, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,9 +35,9 @@ function parseFrontmatter(text) {
 }
 
 // The files a SKILL.md sends its reader to: everything in its own folder, plus the contract
-// shared by the skills of the plugin (`../README.md`). Symbolic links are not files here, so they
+// shared by the skills of the plugin and the two plugin-level files they cite. Symbolic links are not files here, so they
 // are never listed -- and only a listed page can be read.
-const SHARED_CONTRACT = '../README.md';
+const ABOVE = ['../README.md', '../../README.md', '../../OUTPUT-CONTRACT.md'];
 
 async function listPages(skillPath, below = '') {
   const pages = [];
@@ -47,8 +47,10 @@ async function listPages(skillPath, below = '') {
     else if (entry.isFile() && page !== 'SKILL.md') pages.push(page);
   }
   if (!below) {
-    const siblings = await readdir(path.dirname(skillPath), { withFileTypes: true });
-    if (siblings.some((e) => e.isFile() && e.name === 'README.md')) pages.push(SHARED_CONTRACT);
+    for (const page of ABOVE) {
+      const stat = await lstat(path.join(skillPath, page)).catch(() => null);
+      if (stat?.isFile()) pages.push(page);
+    }
   }
   return pages.sort();
 }

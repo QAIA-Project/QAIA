@@ -55,7 +55,7 @@ test('every page named in a SKILL.md is served', async () => {
   let named = 0;
   for (const s of await listSkills()) {
     const body = await getSkillContent(s.id);
-    for (const page of new Set(body.match(/(?<![\w/])references\/[\w-]+\.md|\.\.\/README\.md/g) || [])) {
+    for (const page of new Set(body.match(/(?<![\w/])references\/[\w-]+\.md|(?:\.\.\/)+[\w-]+\.md/g) || [])) {
       const [plugin, dir] = s.id.split('/');
       const onDisk = readFileSync(new URL(`../../plugins/${plugin}/skills/${dir}/${page}`, import.meta.url), 'utf8');
       assert.equal(await getSkillPage(s.id, page), onDisk, `${s.id} ${page}`);

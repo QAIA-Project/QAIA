@@ -18,7 +18,7 @@ subject to the same adversarial-review discipline as every other opt-in componen
 |---|---|---|---|
 | `list_skills` | Reads `plugins/*/skills/*/SKILL.md` frontmatter | none | Read-only enumeration |
 | `get_skill_content` | Reads one `SKILL.md`, by an id `list_skills` returned | none | Path is re-validated to stay inside `plugins/`; a client cannot supply an arbitrary path |
-| `get_skill_page` | Reads one page a `SKILL.md` refers to (`references/…`, templates, the shared `../README.md`) | none | The page must be one `list_skills` returned; anything else is refused, and symbolic links are never listed |
+| `get_skill_page` | Reads one page a `SKILL.md` refers to (`references/…`, templates, the shared contracts such as `../README.md`) | none | The page must be one `list_skills` returned; anything else is refused, and symbolic links are never listed |
 | `get_output_contract` | Reads `docs/OUTPUT-CONTRACT.md` | none | Read-only |
 | `score_feature` | Writes the Gherkin **content you pass in** to a fresh temp dir, runs `eval/tools/structural_score.py` on it, deletes the temp dir | none | Never reads a path you supply — content in, content out |
 | `validate_manifest` | Same pattern, wraps `eval/tools/validate_manifest.py` | none | Content in, content out |
