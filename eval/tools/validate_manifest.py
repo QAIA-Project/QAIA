@@ -7,7 +7,7 @@ avant tout commit"). D104. Complements structural_score.py (which scores .featur
 this validates the manifest.json envelope itself (docs/OUTPUT-CONTRACT.md, D39).
 
 NO LLM, NO network, NO third-party package (mirrors structural_score.py/second_judge.py:
-stdlib only, maintainer eval tooling, not shipped to installers) -- deliberately hand-rolled
+stdlib only; shipped in `qaia-score` by ship_scorers.py since #166) -- deliberately hand-rolled
 against the documented contract rather than a generic JSON Schema engine, since the contract
 itself already lives as prose in docs/OUTPUT-CONTRACT.md; this is a second, executable copy of
 the same rules, not a new source of truth.
@@ -334,7 +334,9 @@ def validate_structural(structural, errors):
             "whatever the score" % gate)
     if forced is False and isinstance(score, int) and gate in STRUCTURAL_GATE_ENUM:
         expected = "PASS" if score >= 80 else ("CONCERNS" if score >= 60 else "FAIL")
-        if gate != expected:
+        # `structural_score.py` caps a would-be PASS at CONCERNS when a step is truncated: that pair
+        # is what the scorer really returns, and refusing it left no honest way to write it down.
+        if gate != expected and not (expected == "PASS" and gate == "CONCERNS"):
             err(errors, f"{path}.gate",
                 "score %d puts this book in band %r, but gate says %r" % (score, expected, gate))
 
@@ -378,6 +380,9 @@ def validate_manifest(manifest, base_dir=None):
 
 
 def main(argv):
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
     if not argv:
         print(__doc__)
         return 2
@@ -388,14 +393,17 @@ def main(argv):
     if "--check-paths" in argv:
         i = argv.index("--check-paths")
         if i + 1 >= len(argv):
-            print("--check-paths requires a root directory")
+            print("BROKEN: --check-paths requires a root directory")
             return 2
         base_dir = argv[i + 1]
         argv = argv[:i] + argv[i + 2:]
     if not argv:
-        print("no manifest given")
+        print("BROKEN: no manifest given")
         return 2
     if argv[0] == "--batch":
+        if len(argv) != 2:
+            print("BROKEN: --batch requires one directory")
+            return 2
         targets = sorted(glob.glob(os.path.join(argv[1], "**", "manifest*.json"), recursive=True))
     else:
         targets = argv
@@ -406,7 +414,7 @@ def main(argv):
     for target in targets:
         try:
             manifest = json.load(open(target, encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as e:
+        except (OSError, ValueError) as e:
             print(f"FAIL {target}: cannot read/parse -- {e}")
             exit_code = 1
             continue

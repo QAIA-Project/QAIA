@@ -138,7 +138,8 @@ def no_manifest_declares_an_executable_tier():
 
 # Scoreurs livres dans le plugin `qaia-score` (decision du 2026-08-09). Ce sont des COPIES des
 # originaux de `eval/tools/`, ou une CI les eprouve par injection de faute a chaque commit.
-SHIPPED_SCORERS = ("structural_score.py", "automation_score.py", "spec_suite_drift.py")
+SHIPPED_SCORERS = ("structural_score.py", "automation_score.py", "spec_suite_drift.py",
+                   "validate_manifest.py")
 
 
 def shipped_scorers_match_their_source():

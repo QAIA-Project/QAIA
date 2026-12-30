@@ -194,7 +194,9 @@ producer — fix the source, re-project the manifest, never hand-edit the manife
   evidence is an image or a table), a C2 (no verifiable expected result) or the fabrication
   sniffer force `structural.gate = "FAIL"` whatever the score, and cap `gate.verdict` at FAIL
   regardless of the rubric total. The validator enforces the pair: a `forcedStop: true` with any
-  gate other than FAIL is rejected, as is a gate that contradicts its own score band.
+  gate other than FAIL is rejected, as is a gate that contradicts its own score band. One pair is
+  not a contradiction: CONCERNS with a score of 80 or more, which the scorer returns when a step is
+  truncated.
   *Added 2026-07-31: this block did not exist. The most binding gate of the product — the one
   that can fail a book independently of any score — was computed, reported in prose, and then
   lost, because the manifest had exactly one score field and the rubric owned it.*
@@ -244,16 +246,18 @@ did not write treats it as absent (degraded mode, shared contract rule 8), never
 [`docs/schemas/output-contract-v1.schema.json`](https://github.com/QAIA-Project/QAIA/blob/main/docs/schemas/output-contract-v1.schema.json) is a formal JSON Schema (draft 2020-12) copy of
 the rules above, and [`eval/tools/validate_manifest.py`](https://github.com/QAIA-Project/QAIA/blob/main/eval/tools/validate_manifest.py) is a stdlib-only, dependency-free
 validator against the same rules (hand-rolled rather than a generic JSON Schema engine, to stay
-consistent with `structural_score.py`/`second_judge.py`). *Correction du 2026-08-24 : cette
-parenthese disait « maintainer eval tooling, never shipped to installers », ce qui a cesse d'etre
-vrai le 2026-08-09 (ADR 0002) -- les trois scoreurs sont livres dans `plugins/qaia-score/scripts/`
-et une porte les y maintient identiques. `validate_manifest.py`, lui, ne l'est pas.* Both are a second, executable copy of this document, not a new source of
-truth — if they ever disagree with the prose above, the prose wins and the tooling is a bug.
+consistent with `structural_score.py`/`second_judge.py`). `qaia-score` ships a copy of the validator
+in its `scripts/` folder, next to the scorers, kept identical by the CI. Both are a second,
+executable copy of this document, not a new source of truth — if they ever disagree with the prose
+above, the prose wins and the tooling is a bug.
 
 ```
-python3 [eval/tools/validate_manifest.py](https://github.com/QAIA-Project/QAIA/blob/main/eval/tools/validate_manifest.py) .qaia/reports/US-001/manifest.json
-python3 [eval/tools/validate_manifest.py](https://github.com/QAIA-Project/QAIA/blob/main/eval/tools/validate_manifest.py) --batch .qaia/reports/   # recursive
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_manifest.py" .qaia/reports/US-001/manifest.json
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_manifest.py" --batch .qaia/reports/   # recursive
 ```
+
+`${CLAUDE_PLUGIN_ROOT}` is here the installed folder of `qaia-score`. From a terminal, or from a
+skill of another plugin, replace it with that folder.
 
 D104 (2026-07-28): added in response to the external Gemini audit's Phase 1 recommendation to
 formalize a validation schema for this contract, so a producer's drift from the documented

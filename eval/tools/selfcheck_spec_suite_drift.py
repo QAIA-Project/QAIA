@@ -99,7 +99,7 @@ def run(suite_src):
             sys.exit(2)
         pairs, seen, all_status, files_read, files_skipped = D.scan_suite(tests)
         run.last_counts = (files_read, files_skipped, len(all_status))
-        return D.compare(declared, pairs, seen, all_status)
+        return D.compare(declared, pairs, seen, all_status)[0]
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -227,6 +227,231 @@ try:
     check("...et rend ses ecarts", bool(data and data["findings"]), True)
 finally:
     shutil.rmtree(_tmp5, ignore_errors=True)
+
+# --- 6. ce que la specification declare autrement qu'en toutes lettres (#161, #162, #163, #147) --
+#
+# Par `main()`, comme la section 5 : c'est le code de sortie et le JSON que lit l'appelant. Dans
+# le meme processus, parce que `mutate_guards.py` rejoue ce fichier a chaque mutation. Chaque cas
+# corrige a sa contre-epreuve, sinon « ne plus accuser » s'obtiendrait en eteignant la regle.
+import contextlib             # noqa: E402
+
+
+def main_of(*argv):
+    """(code de sortie, stdout, stderr) de l'outil lance avec `argv`."""
+    out, err, saved = io.StringIO(), io.StringIO(), sys.argv
+    sys.argv = ["spec_suite_drift.py"] + list(argv)
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = D.main()
+            except SystemExit as exc:
+                code = exc.code
+    finally:
+        sys.argv = saved
+    return code, out.getvalue(), err.getvalue()
+
+
+def cli(files, *calls):
+    """Ecrit `files` (chemin relatif -> texte) et une suite d'un test par (chemin, code)."""
+    tmp = tempfile.mkdtemp(prefix="qaia-drift-")
+    try:
+        suite = "".join("test('t%d', async ({ page }) => {\n  await mockApi(page, '%s', %d);\n});\n"
+                        % (i, path, status) for i, (path, status) in enumerate(calls))
+        for rel, text in dict(files, **{"specs/tests/a.spec.ts": suite}).items():
+            full = os.path.join(tmp, *rel.split("/"))
+            if not os.path.isdir(os.path.dirname(full)):
+                os.makedirs(os.path.dirname(full))
+            io.open(full, "w", encoding="utf-8", newline="\n").write(text)
+        code, stdout, stderr = main_of("--spec", os.path.join(tmp, "specs", "openapi.yml"),
+                                       "--tests-dir", os.path.join(tmp, "specs", "tests"))
+        data = _json.loads(stdout) if stdout.startswith("{") else {}
+        data["exit"], data["stderr"] = code, stderr
+        data["found"] = [(f["rule"], f["path"], f["status"]) for f in data.get("findings", [])]
+        data["excluded"] = [e["path"] for e in data.get("excludedPaths", [])]
+        return data
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def spec(paths, head=""):
+    return {"specs/openapi.yml": "openapi: 3.0.0\n%spaths:\n%s" % (head, paths)}
+
+
+def item(path, *codes):
+    return "  %s:\n    get:\n      responses:\n%s" % (
+        path, "".join("        '%s': {description: x}\n" % c for c in codes))
+
+
+# 6a. plages et `default` (#161)
+r = cli(spec(item("/users", "200", "4XX")), ("/users", 409))
+check("4XX covers a 409", (r["exit"], r["found"]), (0, []))
+r = cli(spec(item("/users", "200", "4xx")), ("/users", 409))
+check("...in lower case too", (r["exit"], r["found"]), (0, []))
+r = cli(spec(item("/users", "200", "4XX")), ("/users", 409), ("/users", 302))
+check("4XX does not cover a 302", r["found"], [("undeclared-status", "/users", "302")])
+r = cli(spec(item("/users", "200", "4XX")), ("/users", 200))
+check("a range no test exercises is reported", r["found"], [("unexercised-status", "/users", "4XX")])
+r = cli(spec(item("/users", "200", "default")), ("/users", 404))
+check("default covers a 404", (r["exit"], r["found"]), (0, []))
+check("...and says the link is less precise",
+      [(n["path"], n["status"]) for n in r.get("notes", [])], [("/users", "404")])
+r = cli(spec(item("/users", "200", "404", "default")), ("/users", 404))
+check("no note when the code itself is declared", r.get("notes"), [])
+
+# 6b. prefixe declare par `servers` ou `basePath` (#162)
+V1 = "servers: [{url: 'https://api.example.com/v1'}]\n"
+ITEMS = item("/items", "200", "404")
+r = cli(spec(ITEMS, V1), ("/v1/items", 404))
+check("a declared server prefix is removed", (r["exit"], r["found"]), (0, []))
+r = cli(spec(ITEMS, V1), ("/items", 404))
+check("...and a suite that omits it still matches", (r["exit"], r["found"]), (0, []))
+r = cli(spec(ITEMS, V1), ("/v1/items", 409), ("/v1/items", 404))
+check("...without hiding an undeclared status", r["found"], [("undeclared-status", "/items", "409")])
+r = cli(spec(ITEMS, V1), ("/v2/items", 404))
+check("an undeclared prefix stays reported", r["found"], [("path-not-in-spec", "/v2/items", "")])
+r = cli(spec(ITEMS, V1), ("/v1items", 404))
+check("...and the prefix stops at a segment", r["found"], [("path-not-in-spec", "/v1items", "")])
+r = cli(spec(ITEMS), ("/v1/items", 404))
+check("...nor is it removed when no server declares it",
+      r["found"], [("path-not-in-spec", "/v1/items", "")])
+r = cli({"specs/openapi.yml": "swagger: '2.0'\nbasePath: /v1\npaths:\n" + ITEMS}, ("/v1/items", 404))
+check("Swagger 2 basePath is removed", (r["exit"], r["found"]), (0, []))
+VARS = ("servers:\n  - url: '{scheme}://{host}/{version}'\n    variables:\n"
+        "      scheme: {default: https}\n      host: {default: a.example.com}\n"
+        "      version: {default: v1, enum: [v1, v2]}\n")
+r = cli(spec(ITEMS, VARS), ("/v2/items", 404))
+check("server variables take their declared values", (r["exit"], r["found"]), (0, []))
+r = cli(spec(ITEMS, VARS), ("/v3/items", 404))
+check("...and no other", r["found"], [("path-not-in-spec", "/v3/items", "")])
+r = cli(spec(item("/{tenant}/items", "200", "409") + ITEMS, V1), ("/v1/items", 404), ("/x/items", 409))
+check("the prefix is not mistaken for a path parameter", (r["exit"], r["found"]), (0, []))
+
+# Trouves en relisant #162 : un prefixe declare restait signale.
+for url, path in (("https://api.example.com/api/v1", "/api/v1/items"), ("/api/v1", "/api/v1/items"),
+                  ("./v1", "/v1/items"), ("../v1", "/v1/items"), ("v1/", "/v1/items"),
+                  ("https://api.example.com/apiary", "/apiary/items")):
+    r = cli(spec(ITEMS, "servers: [{url: '%s'}]\n" % url), (path, 404))
+    check("server %s is removed from %s" % (url, path), (r["exit"], r["found"]), (0, []))
+r = cli({"specs/openapi.yml": "swagger: '2.0'\nbasePath: /api/v1\npaths:\n" + ITEMS}, ("/api/v1/items", 404))
+check("basePath /api/v1 is removed", (r["exit"], r["found"]), (0, []))
+r = cli(spec(item("/", "200", "404"), V1), ("/v1", 404))
+check("the prefix alone is the path `/`", (r["exit"], r["found"]), (0, []))
+r = cli(spec(ITEMS, V1), ("/v1", 404), ("/items", 404))
+check("...only when the specification declares `/`", r["found"], [("path-not-in-spec", "/v1", "")])
+# Une valeur de variable est un scalaire et n'est jamais relue : sans cela, quelques lignes de YAML
+# (alias imbriques, variables qui se citent) remplissaient la memoire. Tailles bornees ici expres.
+r = cli(spec(ITEMS, "servers:\n  - url: 'https://a/{v}'\n    variables: {v: {default: [v1]}}\n"),
+        ("/items", 404))
+check("a variable that is not a scalar is ignored", (r["exit"], r["found"]), (0, []))
+check("...and never written out", D.server_bases(
+    {"servers": [{"url": "/{v}", "variables": {"v": {"default": ["x"]}}}]}), {"/{}"})
+check("a variable quoting another is not expanded again", D.server_bases(
+    {"servers": [{"url": "/{a}", "variables": {"a": {"default": "{b}{b}"}, "b": {"default": "z"}}}]}),
+    {"/{}{}"})
+
+# 6c. chemins decrits par `$ref` (#163)
+OK = item("/ok", "200", "404")
+GET = "get:\n  responses:\n    '200': {description: x}\n    '404': {description: x}\n"
+
+
+def ref(path, target):
+    return "  %s: {$ref: '%s'}\n" % (path, target)
+
+
+r = cli(dict(spec(ref("/items", "./paths/items.yml")), **{"specs/paths/items.yml": GET}), ("/items", 404))
+check("a neighbouring file is read", (r["exit"], r["found"]), (0, []))
+r = cli(dict(spec(ref("/items", "./paths/items.yml")), **{"specs/paths/items.yml": GET}),
+        ("/items", 409), ("/items", 404))
+check("...and its codes are compared", r["found"], [("undeclared-status", "/items", "409")])
+r = cli(spec(ref("/items", "#/components/pathItems/a~1b%7Bc%7D"),
+             "components:\n  pathItems:\n    'a/b{c}':\n      get: {responses: {'404': {description: x}}}\n"),
+        ("/items", 404))
+check("an internal pointer is followed, escapes included", (r["exit"], r["found"]), (0, []))
+r = cli(dict(spec(ref("/items", "a/one.yml#/x")),
+             **{"specs/a/one.yml": "x: {$ref: '../b/two.yml'}\n", "specs/b/two.yml": GET}), ("/items", 404))
+check("a chain resolves from the file that holds it", (r["exit"], r["found"]), (0, []))
+r = cli(dict(spec("  /items:\n    get: {$ref: op.yml}\n"),
+             **{"specs/op.yml": "responses: {'404': {description: x}}\n"}), ("/items", 404))
+check("an operation held by $ref is read", (r["exit"], r["found"]), (0, []))
+r = cli(dict(spec("  /items:\n    get:\n      responses: {$ref: r.yml, 404: {description: x}}\n"),
+             **{"specs/r.yml": "200: {description: x}\n"}), ("/items", 404))
+check("codes written beside a $ref, as YAML integers, are kept", (r["exit"], r["found"]), (0, []))
+r = cli({"specs/openapi.yml": "openapi: 3.0.0\npaths: {$ref: all.yml}\n", "specs/all.yml":
+         "/items:\n  get: {responses: {'404': {description: x}}}\n"}, ("/items", 404))
+check("a `paths` block held by $ref is read", (r["exit"], r["found"]), (0, []))
+
+for label, target, why in (
+        ("remote", "https://example.invalid/items.yml", "distante"),
+        ("remote without a scheme", "//example.invalid/items.yml", "distante"),
+        ("file: URL", "file:///etc/hostname", "distante"),
+        ("missing file", "./nowhere.yml", "introuvable"),
+        ("missing pointer", "#/components/pathItems/none", "introuvable"),
+        ("parent folder", "../outside.yml", "hors du dossier"),
+        ("parent folder, escaped", "%2e%2e/outside.yml", "hors du dossier"),
+        ("circular", "#/paths/~1items", "circulaire")):
+    r = cli(dict(spec(ref("/items", target) + OK), **{"outside.yml": GET}), ("/items", 409), ("/ok", 404))
+    check("%s reference: excluded, not reported absent" % label,
+          (r["exit"], r["found"], r["excluded"]), (0, [], ["/items"]))
+    check("...and announced on both outputs, with its reason",
+          (why in str(r.get("excludedPaths")), "/items" in r["stderr"]), (True, True))
+r = cli(spec(ref("/items", "https://example.invalid/i.yml") + OK), ("/nope", 404), ("/ok", 404))
+check("an exclusion does not hide a truly absent path", r["found"], [("path-not-in-spec", "/nope", "")])
+r = cli(spec(ref("/items", "https://example.invalid/i.yml") + OK), ("/items", 404))
+check("a suite that only touches excluded paths is not declared in agreement",
+      (r["exit"], r.get("verdict")), (3, "UNCOMPARABLE"))
+
+if hasattr(os, "symlink"):
+    _tmp6 = tempfile.mkdtemp(prefix="qaia-drift-")
+    try:
+        os.makedirs(os.path.join(_tmp6, "s"))
+        io.open(os.path.join(_tmp6, "out.yml"), "w", encoding="utf-8").write(GET)
+        io.open(os.path.join(_tmp6, "s", "o.yml"), "w", encoding="utf-8").write(
+            "openapi: 3.0.0\npaths:\n" + ref("/items", "link.yml"))
+        try:
+            os.symlink(os.path.join(_tmp6, "out.yml"), os.path.join(_tmp6, "s", "link.yml"))
+        except OSError:
+            pass        # Windows sans le droit de creer un lien : le cas n'existe pas ici.
+        else:
+            got = D.load_spec(os.path.join(_tmp6, "s", "o.yml"))
+            check("a link leaving the folder is not followed",
+                  "hors du dossier" in got.get("excluded", {}).get("/items", ""), True)
+    finally:
+        shutil.rmtree(_tmp6, ignore_errors=True)
+
+# 6d. un fichier de test qu'on n'a pas pu ouvrir est dit, jamais compte comme lu. Un lien casse
+# echoue pour tout le monde, y compris `root`, que des droits retires n'arretent pas.
+if hasattr(os, "symlink"):
+    for others in (True, False):
+        _tmp7 = tempfile.mkdtemp(prefix="qaia-drift-")
+        try:
+            io.open(os.path.join(_tmp7, "o.yml"), "w", encoding="utf-8").write(
+                "openapi: 3.0.0\npaths:\n" + ITEMS)
+            os.mkdir(os.path.join(_tmp7, "t"))
+            if others:
+                io.open(os.path.join(_tmp7, "t", "a.spec.ts"), "w", encoding="utf-8").write(
+                    "test('t', async ({ page }) => {\n  await mockApi(page, '/items', 404);\n});\n")
+            try:
+                os.symlink(os.path.join(_tmp7, "gone"), os.path.join(_tmp7, "t", "b.spec.ts"))
+            except OSError:
+                break
+            code, stdout, stderr = main_of("--spec", os.path.join(_tmp7, "o.yml"),
+                                           "--tests-dir", os.path.join(_tmp7, "t"))
+            data = _json.loads(stdout)
+            check("an unopened test file is announced on both outputs (others=%s)" % others,
+                  ([u["path"] for u in data.get("unreadableFiles", [])], "b.spec.ts" in stderr),
+                  (["b.spec.ts"], True))
+            check("...and not counted as read", (code, data["counts"]["suite_files_read"]),
+                  (0, 1) if others else (3, 0))
+        finally:
+            shutil.rmtree(_tmp7, ignore_errors=True)
+r = cli(spec(ITEMS), ("/items", 404))
+check("no unopened file, no announcement", (r.get("unreadableFiles"), "NON LU" in r["stderr"]), ([], False))
+
+# 6e. une option sans valeur (#147)
+for argv in (["--spec"], ["--spec", "x.yml", "--tests-dir"], [], ["--nope"]):
+    code, _, stderr = main_of(*argv)
+    check("%r gives one BROKEN line and exit 2" % argv,
+          (code, stderr.startswith("BROKEN: "), stderr.count("\n")), (2, True, 1))
 
 if failures:
     print("selfcheck_spec_suite_drift: %d FAILURE(S)\n" % len(failures))

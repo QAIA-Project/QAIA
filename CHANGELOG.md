@@ -10,6 +10,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## 2026-12-30 — tag `v0.5.0-prealpha` · `qaia-score` 0.7.0
+
+### `qaia-score` 0.7.0: spec against suite, on real OpenAPI files
+
+Guarded by `eval/tools/selfcheck_spec_suite_drift.py`. Only one of the seven foreign suites has an OpenAPI
+file, and it uses none of these forms: the rules are proven on constructed cases.
+
+#### Changed
+- `spec_suite_drift.py` reports a declared range (`4XX`) when no test mentions any code of its
+  hundred. **Breaking** for a pipeline whose specification declares ranges: it may now exit 1.
+- It exits 3 (`UNCOMPARABLE`) when the suite only touches paths whose description could not be read. The
+  JSON gains `notes`, `excludedPaths`, `unreadableFiles` and `counts.spec_paths_excluded`; a test file
+  that cannot be opened is announced and no longer counted in `suite_files_read`.
+- `validate_manifest.py` is shipped in `scripts/`, so a user can run the command of the output contract. It
+  runs only when invoked, and `judge` does not pre-approve it (#166).
+
+#### Fixed
+- `4XX` covers a 409, and `default` covers any other code, with a note that the link is less precise (#161).
+- The base path of `servers`, `/api/v1` and relative URLs included, or `basePath` in Swagger 2, is
+  removed before comparing. An undeclared prefix is still reported (#162).
+- A path described by `$ref` is read, inside the folder of the specification only. A remote, missing,
+  circular or outside reference is announced and its path left out, instead of reported absent (#163).
+- `validate_manifest.py` accepts `CONCERNS` with a score of 80 or more, which the scorer returns when a
+  step is truncated. `--help`, a missing argument and an unreadable file no longer end in a traceback
+  or a false verdict (#147).
+- Two pages of `judge` had a note in the middle of a sentence, and one said the plugin ships no code
+  (#165). `judge` points to the dashboard instead of an outdated PASS count (#135, partly).
+
+### Outside the plugins
+- `check_shipped_pages.py` runs in `make check`: no note cutting a sentence, no link in a command
+  block, no reference to a script that is not shipped.
+
 ## 2026-12-30 — tag `v0.4.0-prealpha` · `qaia-score` 0.6.0
 
 ### `qaia-score` 0.6.0: the Gherkin scorer explains every point it takes
