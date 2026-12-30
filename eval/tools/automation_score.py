@@ -188,7 +188,10 @@ EMPTY_BODY_NOISE = re.compile(r"^\s*[})\];,]*\s*$")
 # camelCase (`openAndAssertHeading`).
 INDIRECT_ASSERTION = re.compile(
     r"\.\s*waitFor(?:URL|Selector|Response|Request|Event|Function|LoadState)\s*\(|"
-    r"\b(?:expect|assert|verify|should|check)[A-Z_]\w*\s*\(|"
+    r"\b(?:expect|assert|verify|check)[A-Z_]\w*\s*\(|"
+    # `should` seul nomme aussi bien un predicat (`shouldSkipLogin(page)`) qu'une verification :
+    # il lui faut un verbe d'etat derriere (audit du 2026-12-30).
+    r"\bshould_?(?:Not_?)?(?:Be|Have|Contain|Show|See|Display|Match|Equal|Exist|Include)\w*\s*\(|"
     r"\b\w+(?:Assert|Expect|Verify)[A-Z_]?\w*\s*\(")
 
 
@@ -261,6 +264,194 @@ COMMENT_TAIL = re.compile(r"(?<!:)//.*$")
 
 def code_of(line):
     return COMMENT_TAIL.sub("", line)
+
+
+# --- lecture lexicale : ce qui est du code, et ce qui n'en est pas -----------------------------
+#
+# `code_of` ne retire que les `//`. Une assertion mise en commentaire de bloc, ou citee dans une
+# chaine, etait donc creditee comme une vraie : 100/100 pour un test qui ne verifie rien (audit
+# du 2026-12-30). Le bloc ci-dessous parcourt le fichier une fois et rend deux textes de MEME
+# longueur que l'original, pour que numeros de ligne et positions restent justes.
+REGEX_BEFORE = set("(,=:[!&|?{};+-*%~^<>")
+REGEX_AFTER_WORD = re.compile(r"\b(?:return|typeof|case|in|of|do|else|void|await|yield)$")
+
+
+def mask_js(text):
+    """(code, bare) : commentaires blanchis ; commentaires ET contenu des litteraux blanchis."""
+    code, bare = list(text), list(text)
+    n, i = len(text), 0
+    stack = []          # profondeur d'accolades de chaque `${` ouvert
+    last = ""           # dernier caractere significatif, pour distinguer regex et division
+
+    def blank(buf, a, b):
+        for k in range(a, min(b, n)):
+            if buf[k] not in "\r\n":
+                buf[k] = " "
+
+    def template(k):
+        """Avance dans un gabarit ; rend (position, True si on entre dans un `${`)."""
+        while k < n:
+            if text[k] == "\\":
+                k += 2
+            elif text[k] == "`":
+                return k + 1, False
+            elif text.startswith("${", k):
+                return k + 2, True
+            else:
+                k += 1
+        return None, False
+
+    while i < n:
+        c = text[i]
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            blank(code, i, j)
+            blank(bare, i, j)
+            i = j
+            continue
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            blank(code, i, j)
+            blank(bare, i, j)
+            i = j
+            continue
+        if c in "'\"":
+            j = i + 1
+            while j < n and text[j] not in (c, "\n"):
+                j += 2 if text[j] == "\\" else 1
+            blank(bare, i + 1, j)
+            i, last = j + 1, c
+            continue
+        if c == "`" or (c == "}" and stack and stack[-1] == 0):
+            if c == "}":
+                stack.pop()
+            j, opened = template(i + 1)
+            if j is None:       # gabarit jamais ferme : lecture perdue, on revient au plus simple
+                plain = "\n".join(code_of(ln) for ln in text.split("\n"))
+                return plain, plain
+            blank(bare, i + 1, j - (2 if opened else 1))
+            if opened:
+                stack.append(0)
+            i, last = j, "{" if opened else "`"
+            continue
+        if c == "/" and (not last or last in REGEX_BEFORE
+                         or REGEX_AFTER_WORD.search(text[max(0, i - 12):i].rstrip())):
+            j, in_class = i + 1, False
+            while j < n and text[j] != "\n" and (in_class or text[j] != "/"):
+                if text[j] == "\\":
+                    j += 1
+                elif text[j] == "[":
+                    in_class = True
+                elif text[j] == "]":
+                    in_class = False
+                j += 1
+            if j < n and text[j] == "/":
+                blank(bare, i + 1, j)
+                i, last = j + 1, "/"
+                continue
+        if stack and c in "{}":
+            stack[-1] += 1 if c == "{" else -1
+        if not c.isspace():
+            last = c
+        i += 1
+    return "".join(code), "".join(bare)
+
+
+def closing(bare, start):
+    """Position juste apres la fermante de l'ouvrante situee en `start`, ou None."""
+    pairs = {"(": ")", "{": "}", "[": "]"}
+    depth, o, c = 0, bare[start], pairs[bare[start]]
+    for k in range(start, len(bare)):
+        if bare[k] == o:
+            depth += 1
+        elif bare[k] == c:
+            depth -= 1
+            if depth == 0:
+                return k + 1
+    return None
+
+
+# Les matchers « web-first » de Playwright rendent une promesse. Sans `await`, le test se termine
+# avant le verdict : l'assertion existe et ne peut pas le faire echouer.
+ASYNC_MATCHER = re.compile(
+    r"\s*(?:\.\s*not\s*)?\.\s*(?:toBe(?:Attached|Checked|Disabled|Editable|Empty|Enabled|Focused|"
+    r"Hidden|InViewport|Visible|OK)|toContain(?:Text|Class)|toHave(?:Accessible\w+|Attribute|"
+    r"Class|Count|CSS|Id|JSProperty|Role|Screenshot|Text|Values?|Title|URL)|"
+    r"toMatchAriaSnapshot|toPass)\s*\(")
+EXPECT_OPEN = re.compile(r"\bexpect\s*(?:\.\s*soft\s*)?\(")
+HANDLED_BY = re.compile(r"\b(?:await|return|void|yield)$")
+SELF_COMPARED = re.compile(
+    r"\bexpect\s*\(\s*([A-Za-z_$][\w$.]*)\s*\)\s*\.\s*(?:toBe|toEqual|toStrictEqual)"
+    r"\s*\(\s*\1\s*\)")
+SILENT_CATCH = re.compile(
+    r"\.\s*catch\s*\(\s*(?:async\s*)?(?:\([^()]*\)|\w+)\s*=>\s*\{\s*\}\s*\)")
+CONSOLE_CALL = re.compile(r"\bconsole\s*\.\s*\w+\s*\([^;{}]*\)\s*;?")
+
+
+def powerless_assertions(code, bare):
+    """(findings, bare') : les assertions qui ne peuvent pas faire echouer leur test, et le texte
+    ou elles sont effacees pour ne plus etre creditees."""
+    out, buf = [], list(bare)
+
+    def erase(a, b):
+        for k in range(a, b):
+            if buf[k] != "\n":
+                buf[k] = " "
+
+    def add(kind, pos, detail, blocking):
+        out.append({"kind": kind, "line": bare.count("\n", 0, pos) + 1, "detail": detail,
+                    "blocking": blocking})
+
+    for m in SELF_COMPARED.finditer(code):
+        if bare.startswith("expect", m.start()):
+            erase(m.start(), m.end())
+            add("tautological-assertion", m.start(),
+                "cette valeur est comparee a elle-meme : l'assertion ne peut pas echouer", True)
+
+    # Non bloquant en soi : un `try` autour d'un bandeau facultatif est un usage legitime. Ce qui
+    # bloque, c'est le test qui n'a RIEN d'autre (`test-without-assertion`).
+    swallowed = "l'echec de cette assertion est avale : elle ne peut pas faire echouer le test"
+    for m in re.finditer(r"\btry\s*\{", bare):
+        end = closing(bare, m.end() - 1)
+        c = end and re.compile(r"\s*catch\s*(?:\([^()]*\))?\s*\{").match(bare, end)
+        cend = c and closing(bare, c.end() - 1)
+        if not cend or CONSOLE_CALL.sub("", bare[c.end():cend - 1]).strip(" \t\r\n;"):
+            continue
+        for e in EXPECT_CALL.finditer(bare, m.end(), end):
+            add("swallowed-assertion", e.start(), swallowed, False)
+        erase(m.end(), end - 1)
+
+    for m in EXPECT_OPEN.finditer(bare):
+        if buf[m.start()] == " ":
+            continue
+        end = closing(bare, m.end() - 1)
+        am = end and ASYNC_MATCHER.match(bare, end)
+        if not am:
+            continue
+        stop = closing(bare, am.end() - 1) or am.end()
+        if SILENT_CATCH.match(bare, stop):
+            erase(m.start(), stop)
+            add("swallowed-assertion", m.start(), swallowed, False)
+            continue
+        before = bare[:m.start()].rstrip()
+        if HANDLED_BY.search(before[-12:]) or before[-1:] in tuple("([,=>?:&|"):
+            continue
+        # Une instruction, donc precedee d'une fin d'instruction ou d'un saut de ligne.
+        if before[-1:] in (";", "{", "}") or "\n" in bare[len(before):m.start()]:
+            erase(m.start(), stop)
+            add("missing-await", m.start(),
+                "matcher asynchrone sans `await` : le test se termine avant son verdict", True)
+    return out, "".join(buf)
+
+
+def declaration_tail(line):
+    """Ce qui suit la declaration sur SA ligne : le corps entier d'un test ecrit sur une ligne."""
+    m = TEST_DECL.match(line)
+    rest = line[m.end():] if m else ""
+    m = re.search(r"=>\s*\{?|\bfunction\b[^{]*\{", rest)
+    return rest[m.end():] if m else ""
 
 
 def first_match(rules, line):
@@ -463,13 +654,19 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
 
     for path in spec_files:
         text = read(path)
-        lines = text.split("\n")
+        # `raw_lines` pour ce qui se lit dans les commentaires (citations, drapeaux) ; `lines`
+        # pour tout le reste, commentaires blanchis.
+        raw_lines = text.split("\n")
+        code, bare = mask_js(text)
+        powerless, bare = powerless_assertions(code, bare)
+        lines, bare_lines = code.split("\n"), bare.split("\n")
         rel = os.path.relpath(path, tests_dir)
-        blocks = split_tests(text)
+        blocks = split_tests(code)
         wait_lines = []
+        findings.extend(dict(f, file=rel) for f in powerless)
 
         for i, line in enumerate(lines, start=1):
-            for cm in CITATION.finditer(line):
+            for cm in CITATION.finditer(raw_lines[i - 1]):
                 target = cm.group(1)
                 # resolved against the tests dir and against its parent (a suite root), the two
                 # places a relative citation in a spec can plausibly mean
@@ -520,8 +717,9 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
 
         for title, start, end in blocks:
             tests_total += 1
-            body = "\n".join(lines[start - 1:end - 1])
-            body_lines = join_chains(body)
+            body = "\n".join(raw_lines[start - 1:end - 1])
+            body_lines = join_chains("\n".join(lines[start - 1:end - 1]))
+            bare_body = join_chains("\n".join(bare_lines[start - 1:end - 1]))
 
             # A test whose body holds no executable statement at all — empty braces, or nothing
             # but comments describing what someone meant to write. It runs, does nothing, and
@@ -533,22 +731,22 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
             decl = TEST_DECL.match(lines[start - 1])
             declared_placeholder = bool(decl) and decl.group("modifier") in DECLARED_PLACEHOLDER
             if not declared_placeholder and not [
-                    ln for ln in body_lines[1:]
+                    ln for ln in [declaration_tail(lines[start - 1])] + body_lines[1:]
                     if code_of(ln).strip() and not EMPTY_BODY_NOISE.match(code_of(ln))]:
                 findings.append({"kind": "empty-test-body", "file": rel, "line": start,
                                  "detail": "no executable statement: " + title[:120],
                                  "blocking": True})
             real_assertions = len([
-                1 for ln in body_lines
+                1 for ln, seen in zip(body_lines, bare_body)
                 # Les tautologiques sortent du compte au meme titre que les creuses : elles
                 # etaient signalees comme bloquantes ET creditees au budget, ce qui revenait a
                 # payer pour une assertion qu'on venait de declarer sans valeur.
-                if EXPECT_CALL.search(code_of(ln))
+                if EXPECT_CALL.search(seen)
                 and not any(rx.search(code_of(ln)) for rx, _ in HOLLOW_ASSERTIONS)
                 and not TAUTOLOGICAL.search(code_of(ln))
             ])
             # Verification held by a throwing wait or by a page object counts: it fails the test.
-            real_assertions += len([1 for ln in body_lines if INDIRECT_ASSERTION.search(code_of(ln))])
+            real_assertions += len([1 for ln in bare_body if INDIRECT_ASSERTION.search(ln)])
             # Essaye et RETIRE le 2026-11-23 (#112) : ne pas crediter un test dont toutes les
             # assertions sont faibles (`toBeTruthy()`...). Mesure sur les six suites etrangeres :
             # un seul cas, et c'est un faux positif -- `expect(response.ok()).toBeTruthy()` vaut
@@ -1066,9 +1264,11 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
     for path in spec_files:
         text = read(path)
         lines = text.split("\n")
-        blocks = split_tests(text)
+        code, bare = mask_js(text)
+        blocks = split_tests(code)
+        bare_lines = bare.split("\n")
         for i, line in enumerate(lines, start=1):
-            if not EXPECT_CALL.search(line):
+            if not EXPECT_CALL.search(bare_lines[i - 1]):
                 continue
             if any(rx.search(line) for rx, _ in HOLLOW_ASSERTIONS):
                 continue  # already reported as blocking by the static track
@@ -1191,8 +1391,11 @@ def main():
     ap.add_argument("--tests-dir", required=True, help="directory holding the generated .spec files")
     ap.add_argument("--testbook", help="test book dir or .feature file, for traceability cross-check")
     ap.add_argument("--run-cwd", help="cwd for the Playwright run (defaults to --tests-dir)")
-    ap.add_argument("--run-cmd", default="npx playwright test",
-                    help="commande qui lance la suite (decoupee par shlex, jamais passee a un shell)")
+    ap.add_argument("--run-cmd",
+                    help="commande qui lance la suite, p. ex. \"npx playwright test\". Sans elle la "
+                         "piste mutation est sautee : lancer la suite jugee, c'est EXECUTER le code "
+                         "de quelqu'un d'autre, et cela ne se fait que sur demande. (decoupee par "
+                         "shlex, jamais passee a un shell)")
     ap.add_argument("--max-mutations", type=int, default=25, help="cap on mutations (0 = no cap)")
     ap.add_argument("--timeout", type=int, default=300, help="per-run timeout in seconds")
     ap.add_argument("--skip-mutation", action="store_true", help="static track only")
@@ -1241,6 +1444,11 @@ def main():
 
     if args.skip_mutation:
         mutation = {"status": "skipped", "blocker": "--skip-mutation requested",
+                    "total": 0, "killed": 0, "survived": []}
+    elif not args.run_cmd:
+        mutation = {"status": "skipped",
+                    "blocker": "no --run-cmd given: the judged suite was NOT executed, so its "
+                               "assertions have not been shown to be load-bearing",
                     "total": 0, "killed": 0, "survived": []}
     else:
         # shlex des l'entree : `run_cmd` n'accepte plus qu'une liste argv (B8).

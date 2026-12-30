@@ -18,6 +18,8 @@ pass be averaged into a judgement that is not.
 python "${CLAUDE_PLUGIN_ROOT}/scripts/structural_score.py" --batch <folder of .feature files>
 ```
 
+It exits 1 when any book is FAIL or UNSCORED, 0 otherwise (CONCERNS included): a CI step can rely on it.
+
 If `qaia-score` is not installed, say so and offer the one-line install rather than rebuilding the
 algorithm from this page.
 

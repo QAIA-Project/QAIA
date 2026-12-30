@@ -10,6 +10,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## Unreleased — `qaia-score` 0.4.0
+
+False verdicts found by the audit of 2026-12-30, each guarded in both directions by
+`eval/tools/selfcheck_false_verdicts.py`. The pinned 244-file corpus and seven foreign Playwright
+suites return exactly the same verdicts before and after.
+
+### Changed
+- **`judge` no longer executes the judged suite by default.** `automation_score.py` runs the
+  mutation track only when `--run-cmd` is given; the skill asks first. **Breaking** for a caller
+  that relied on the implicit `npx playwright test`.
+- **`structural_score.py` exits 1 on FAIL or UNSCORED.** It always exited 0, so a CI step running
+  it could not fail. **Breaking** for a pipeline that ignored the verdict.
+- **`judge` pre-approves only the two read-only scorers**, no longer any Python command nor `Write`.
+
+### Fixed
+- An assertion in a block comment or a string, swallowed by an empty `catch`, comparing a variable
+  to itself, or missing its `await` no longer scores 100.
+- A Playwright test written on one line is no longer reported as empty.
+- The common noun "todo" is no longer read as the marker `TODO`.
+- French `Lorsque`, `Étant donné`, `Sachant que`, `Donc` are read as steps.
+
 ## 2026-11-23 — tag `v0.2.0-prealpha` · `qaia-core` 0.6.3 · `qaia-playwright` 0.3.2 · `qaia-score` 0.3.3
 
 The second tag of the repository, and the first since the redesign: 4 skills in 3 plugins.

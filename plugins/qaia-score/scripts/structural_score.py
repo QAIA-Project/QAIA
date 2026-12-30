@@ -98,7 +98,9 @@ REQ_REF_RE = re.compile(
 # Sensible a la casse, volontairement : `@html5` n'est pas une convention d'exigence, et une
 # regle insensible a la casse reprendrait tout ce que la liste fermee vient d'ecarter.
 
-MARKER_RE = re.compile(r"\[\s*(?:À|A)\s*D[EÉ]FINIR[^\]]*\]|\bTODO\b|\bFIXME\b|<\s*placeholder\s*>|\bXXX\b|\bTBD\b", re.I)
+MARKER_RE = re.compile(r"\[\s*(?:À|A)\s*D[EÉ]FINIR[^\]]*\]|(?-i:\bTODO\b)|\btodo\s*:|\bFIXME\b|<\s*placeholder\s*>|\bXXX\b|\bTBD\b", re.I)
+# `TODO` en capitales, ou `todo:` : le nom commun « todo » est le sujet de toute application de
+# taches, et le lire comme un marqueur forcait un FAIL sur un cahier correct (audit 2026-12-30).
 # XXX/TBD are also legitimate literal test data (e.g. ISO 4217's reserved "no currency" code is
 # literally "XXX") -- found by running the scorer on a real generated .feature (2026-07-29 pilot
 # campaign), not a hand-built fixture. A quoted occurrence is business data, not an unresolved
@@ -183,6 +185,27 @@ def has_strict_assertion(t):
 # fabrication sniffer: technical literals that should trace to a source/oracle
 TECH_LITERAL_RE = re.compile(r"https?://\S+|\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[a-z0-9.-]+\.(?:com|net|org|io|local|internal)\b|:\d{2,5}\b|\b[A-Z]{2,}-\d+\b|\b\d+[.,]\d{2}\s?(?:€|EUR|\$|USD)\b", re.I)
 
+# Mots-cles de pas anglais et francais, liste officielle de Gherkin, chacun range sous son role.
+# UNE table : le motif de lecture et le rattachement du resultat attendu en tenaient chacun une,
+# ni l'une ni l'autre complete -- `Lorsque` et `Étant donné` n'etaient lus par aucune, et deux
+# scenarios francais differents passaient pour des doublons (audit du 2026-12-30).
+STEP_ROLES = (
+    ("given", r"Given|[ÉE]tant donn[ée]e?s?(?:\s+qu(?:e\b|['’]))?|Sachant(?:\s+qu(?:e\b|['’]))?|Soit"),
+    ("when", r"When|Quand|Lorsqu(?:e\b|['’])"),
+    ("then", r"Then|Alors|Donc"),
+    ("and", r"And|But|Et(?:\s+qu(?:e\b|['’]))?|Mais(?:\s+qu(?:e\b|['’]))?"),
+    ("any", r"\*"),
+)
+STEP_RE = re.compile("(" + "|".join(p for _r, p in STEP_ROLES) + r")(?:\b|\s|(?<=['’]))(.*)", re.I)
+
+
+def step_role(keyword):
+    for role, pattern in STEP_ROLES:
+        if re.fullmatch(pattern, keyword, re.I):
+            return role
+    return None
+
+
 def parse_scenarios(text):
     scen, cur = [], None
     tags_pending = []
@@ -266,7 +289,7 @@ def parse_scenarios(text):
         # Cucumber. Absent de ce motif, les pas de Karate (qui n'utilise que `*`) n'etaient
         # jamais captures : `then` restait vide et C2 prononcait un FAIL force sur des suites
         # correctes qui tournent en production (#103, 2026-08-10).
-        sm = re.match(r"(Given|When|Then|And|But|Soit|Quand|Alors|Etant donn[ée]e?s?|Et|Mais|\*)(?:\b|\s)(.*)", line, re.I)
+        sm = STEP_RE.match(line)
         if sm and (cur is not None or in_background):
             kw, txt = sm.group(1), sm.group(2).strip()
             (background if in_background else cur["steps"]).append((kw, txt))
@@ -279,10 +302,10 @@ def parse_scenarios(text):
     for s in scen:
         in_then = False
         for kw, txt in s["steps"]:
-            k = kw.lower()
-            if k in ("then", "alors"): in_then = True; s["then"].append(txt)
-            elif k in ("and", "but", "et", "mais") and in_then: s["then"].append(txt)
-            elif k in ("given", "when", "soit", "quand", "etant donné", "etant donnée"): in_then = False
+            role = step_role(kw)
+            if role == "then": in_then = True; s["then"].append(txt)
+            elif role == "and" and in_then: s["then"].append(txt)
+            elif role in ("given", "when"): in_then = False
     return scen
 
 def score_feature(path, declared_acs=None, source_text=None, profile="universal",
@@ -775,6 +798,15 @@ def render_markdown(rows, where, profile):
     return "\n".join(out)
 
 
+def exit_code(rows):
+    """1 des qu'un cahier est FAIL ou UNSCORED, comme `automation_score.py` sur un bloquant.
+
+    L'outil sortait toujours 0 : l'etape CI qui le lance ne pouvait pas rougir (2026-12-30).
+    CONCERNS reste a 0 -- c'est un avis a lire, pas un refus.
+    """
+    return 1 if any(r["gate"] in ("FAIL", "UNSCORED") for r in rows) else 0
+
+
 def main():
     # Findings text uses non-ASCII characters (e.g. the "->" arrow); on Windows, stdout defaults
     # to the console's legacy codepage (cp1252) rather than UTF-8, crashing on print() -- found by
@@ -835,7 +867,7 @@ def main():
             print(render_markdown(rows, args[1], profile))
         else:
             for r in rows: print(json.dumps(r, ensure_ascii=False))
-        return
+        return exit_code(rows)
     declared = None; source = None; path = args[0]
     if "--acs" in args: declared = args[args.index("--acs") + 1].split(",")
     if "--source" in args:
@@ -845,8 +877,9 @@ def main():
         except (IOError, OSError) as exc:
             print("BROKEN: --source %s illisible -- %s" % (_src_path, exc), file=sys.stderr)
             raise SystemExit(2)
-    print(json.dumps(score_feature(path, declared, source, profile=profile),
-                     ensure_ascii=False, indent=2))
+    row = score_feature(path, declared, source, profile=profile)
+    print(json.dumps(row, ensure_ascii=False, indent=2))
+    return exit_code([row])
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
