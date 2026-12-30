@@ -10,6 +10,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## 2026-12-30 — tag `v0.7.0-prealpha` · `qaia-core` 0.8.0
+
+### `qaia-core` 0.8.0: oracles corrected at their source
+
+#### Changed
+- **A refusal whose status the contract does not declare is still tested (4xx, or a redirect to sign-in
+  when the credential is missing or invalid), and its exact code stays an open question.** Two pages
+  gave opposite instructions when `security` was present without a 401 or 403 (#173). **Breaking** for
+  anyone who relied on `generate` asserting `401` or `403` in that case.
+- The token costs of the commands removed since 0.2.35 moved from the README to
+  `docs/archive/COMMAND-COSTS-0.2.35.md` (#175).
+
+#### Fixed
+- No refusal is expected where `security` is `[]` or has a `{}` entry: anonymous access is allowed there.
+- An all-zeros card number passes the Luhn key and the length: the card oracle now also requires an
+  accepted network prefix (#172).
+- `429` is credited to RFC 6585, not RFC 9110 (#172).
+- `UK` and `XX` are no longer called invalid country codes: one is reserved, the other left to users,
+  so the question stays open (#172).
+- The OpenAPI oracle reads null and exclusive bounds in their 3.0 and 3.1 forms, reads exclusive bounds
+  in Swagger 2.0 and JSON Schema, and leaves null open where the schema does not say (#174).
+- The Xray page no longer says TestRail is not covered (#164), and the decision trail names the current
+  steps (#175).
+
 ## 2026-12-30 — tag `v0.6.0-prealpha` · `qaia-playwright` 0.4.0
 
 ### `qaia-playwright` 0.4.0: CI templates

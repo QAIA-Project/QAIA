@@ -1,0 +1,41 @@
+{
+  "_note": "Same contract written in both versions, so one set of answers. `label` in spec-3.1.json keeps a leftover `nullable: true`, which has no effect there.",
+  "accepted": {
+    "amount": [
+      6
+    ],
+    "discount": [
+      0,
+      99
+    ],
+    "note": [
+      null
+    ],
+    "code": [
+      null
+    ],
+    "owner": [
+      null
+    ]
+  },
+  "refused": {
+    "amount": [
+      5,
+      4,
+      null
+    ],
+    "discount": [
+      -1,
+      100
+    ],
+    "label": [
+      null
+    ],
+    "state": [
+      null
+    ]
+  },
+  "refusal_code_open": [
+    "createVoucher"
+  ]
+}

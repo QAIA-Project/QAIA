@@ -1,0 +1,113 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Voucher service (fixture)",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/vouchers": {
+      "post": {
+        "operationId": "createVoucher",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Voucher"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listVouchers",
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the list"
+          },
+          "401": {
+            "description": "no valid token"
+          },
+          "403": {
+            "description": "not allowed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Voucher": {
+        "type": "object",
+        "required": [
+          "amount",
+          "label"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 5,
+            "exclusiveMinimum": true
+          },
+          "discount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "exclusiveMaximum": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner": {
+            "oneOf": [
+              {
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "state": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "open",
+              "used"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

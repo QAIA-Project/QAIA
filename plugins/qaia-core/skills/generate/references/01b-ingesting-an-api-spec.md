@@ -30,7 +30,7 @@ mixing the two is how a specification becomes a rubber stamp.
 |---|---|---|
 | `enum` | one valid partition per value, **plus one value outside the enum** | equivalence partitioning |
 | `required` (schema or parameter) | one refusal path per required field, omitted in turn | equivalence partitioning, invalid class |
-| `minimum` / `maximum` / `minLength` / `maxLength` | the bound, and just outside it | boundary value analysis |
+| `minimum` / `maximum` / `minLength` / `maxLength` | the bound, and just outside it. Exclusive bounds and null are written differently in 3.0 and 3.1: read them with [`../oracles/openapi.md`](../oracles/openapi.md) | boundary value analysis |
 | `pattern`, `format` | one conforming, one not | equivalence partitioning |
 | declared `responses` codes | one condition per declared code — **including the error codes** | specification-based |
 | `security` on an operation | absent credential, invalid credential, insufficient scope | specification-based |
@@ -48,7 +48,8 @@ worth a systematic pass, and each is an **ambiguity to raise**, never a defect t
    schema, and a same-named query parameter typed only as `string`.
 3. **`security` declared with no failure code declared.** An operation that requires a credential
    but never states what happens without one leaves the whole refusal path unspecified — and the
-   refusal path is where the interesting defects live.
+   refusal path is where the interesting defects live. The refusal is still tested; only its code
+   is the open question (`references/api-steps.md`).
 4. **A constraint stated in prose but absent from the schema.** `description: "IDs above 1000 will
    generate errors"` with no `maximum: 1000`. Machines read the schema, so the constraint is not
    enforced by anything.

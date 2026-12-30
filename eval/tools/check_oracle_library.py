@@ -57,6 +57,35 @@ def iban_ok(iban):
     return int(digits) % 97 == 1
 
 
+# Prefixes des reseaux dont la bibliotheque cite un numero (Visa, Mastercard, Amex, Discover).
+# ISO/IEC 7812-1 : le premier chiffre designe le secteur, et aucun reseau de carte n'a le 0.
+NETWORK_PREFIX = re.compile(r"^(4|5[1-5]|2[2-7]|3[47]|6011|64[4-9]|65)")
+
+
+def card_ok(number):
+    """Cle de Luhn ET prefixe de reseau : la regle d'acceptation que la page enonce."""
+    return luhn_ok(number) and bool(NETWORK_PREFIX.match(number))
+
+
+def luhn_only(number):
+    """Passe la cle, et n'est refuse que par son prefixe."""
+    return luhn_ok(number) and not NETWORK_PREFIX.match(number)
+
+
+# ISO 3166-1 alpha-2 : codes absents du registre SANS etre simplement invalides, car reserves ou
+# laisses a l'usage de chacun (https://www.iso.org/glossary-for-iso-3166.html ; listes des codes
+# reserves : https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2, relevees le 2026-12-30).
+RESERVED_ALPHA2 = set(
+    "AC CP CQ DG EA EU EZ FX IC SU TA UK UN "  # a titre exceptionnel
+    "AN BU CS NT TP YU ZR "                    # a titre transitoire
+    "AP BX DY EF EM EP EV EW FL GC IB JA LF OA PI RA RB RC RH RI RL RM RN RP SF WG WL WO WV YV"
+    .split())
+
+
+def not_simply_invalid(code):
+    return code in RESERVED_ALPHA2 or bool(re.match(r"^(AA|Q[M-Z]|X[A-Z]|ZZ)$", code))
+
+
 def date_ok(text):
     """`YYYY-MM-DD` ou ordinale `YYYY-DDD`. Retourne True si la date existe."""
     import datetime
@@ -99,7 +128,8 @@ def parse_computable_claims(text):
     controle vert. Chaque valeur est desormais classee par la ligne qui la porte, et une
     section dont aucun panier n'est lisible est signalee plutot que silencieusement ignoree.
     """
-    out = {"Luhn valide": (luhn_ok, True, []), "Luhn invalide": (luhn_ok, False, []),
+    out = {"Luhn valide": (card_ok, True, []), "Luhn invalide": (luhn_ok, False, []),
+           "Luhn valide, refuse par prefixe": (luhn_only, True, []),
            "IBAN valide": (iban_ok, True, []),
            "date valide": (date_ok, True, []), "date impossible": (date_ok, False, [])}
     PAN = re.compile(r"`(\d[\d ]{12,21})`")
@@ -110,6 +140,8 @@ def parse_computable_claims(text):
             out["Luhn valide"][2].extend(PAN.findall(h))
         elif h.startswith("**Invalid (Luhn-fails):**"):
             out["Luhn invalide"][2].extend(PAN.findall(h))
+        elif h.startswith("**Luhn-valid, refused by prefix only:**"):
+            out["Luhn valide, refuse par prefixe"][2].extend(PAN.findall(h))
         elif h.startswith("**Valid example:**"):
             m = re.search(r"`([A-Z]{2}[0-9A-Z ]{10,})`", h)
             if m:
@@ -173,7 +205,7 @@ def parse_iso_claims(text):
     return claims
 
 NOT_COVERED = [
-    ("RFC 9110", "semantique d'un code de statut : pas calculable, pas tabulable"),
+    ("RFC 9110", "semantique d'un code de statut : pas calculable (seule la source de 429 est verifiee)"),
     ("ISO 4217 / XXX", "le registre gele est indexe PAR PAYS -- l'absence de XXX n'y prouve rien, "
                        "et XXX est bel et bien assigne par la norme"),
     ("RFC 5322 / cas absents", "une adresse que le corpus canonique ne contient pas n'est ni "
@@ -204,6 +236,11 @@ def main():
                             % ("valide" if expected else "invalide",
                                "valide" if got else "invalide")))
 
+    # `429` n'est dans aucune section de la RFC 9110 : il vient de la RFC 6585, section 4.
+    head = re.search(r"^## HTTP status semantics.*$", text, re.M)
+    if not head or "`429` is RFC 6585" not in head.group(0):
+        bad.append(("HTTP", "429", "defini par la RFC 6585, pas par la RFC 9110"))
+
     # --- registres externes geles ---------------------------------------------------------
     iso_path = os.path.join(ORACLES, "iso-3166-4217.json")
     mail_path = os.path.join(ORACLES, "rfc5322-isemail.json")
@@ -222,6 +259,9 @@ def main():
             if (code in iso["alpha2"]) is not claimed:
                 bad.append(("ISO 3166 alpha-2", code, "la bibliotheque l'affirme %s ; le registre "
                             "dit le contraire" % ("valide" if claimed else "invalide")))
+            elif not claimed and not_simply_invalid(code):
+                bad.append(("ISO 3166 alpha-2", code, "absent du registre, mais reserve ou laisse a "
+                            "l'usage de chacun : [open], pas invalide"))
         for code, claimed in ISO_CLAIMS["alpha3"]:
             external += 1
             if (code in iso["alpha3"]) is not claimed:
