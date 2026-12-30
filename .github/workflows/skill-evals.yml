@@ -91,8 +91,7 @@ jobs:
       - name: Run the evals
         timeout-minutes: 300
         env:
-          # Le secret a ete annonce sous deux orthographes ; celle qui existe est prise.
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_KEY || secrets.ANTROPIC_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
           SUITE: ${{ inputs.suite }}
           MODEL: ${{ inputs.model }}
@@ -101,7 +100,7 @@ jobs:
           MAX_COST_USD: ${{ inputs.max_cost_usd }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::error::Aucun secret ANTHROPIC_KEY (ni ANTROPIC_KEY) n'est visible de ce job."
+            echo "::error::Aucun secret ANTHROPIC_API_KEY n'est visible de ce job."
             exit 1
           fi
           bash .github/scripts/run-skill-evals.sh "$RUNNER_TEMP/skill-evals"

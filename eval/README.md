@@ -24,7 +24,7 @@ Skills are LLM prompts: their behavior is non-deterministic and drifts with ever
 and reports the score gap and the cost ([#141](https://github.com/QAIA-Project/QAIA/issues/141)).
 The cases are in `plugins/qaia-score/evals/` and `plugins/qaia-core/evals/`. **It spends money**, so it
 only starts by hand (Actions > *Skill evals (paid, manual)* > Run workflow), under a ceiling chosen at
-launch, with the repository secret `ANTHROPIC_KEY`. The ceiling is checked before each run, so it can
+launch, with the repository secret `ANTHROPIC_API_KEY`. The ceiling is checked before each run, so it can
 be exceeded by one run at most. Installing or using QAIA still needs no key.
 
 To gate every launch on an approval, add a required reviewer to the `skill-evals` environment.
