@@ -1,11 +1,11 @@
 ---
 language: en
-source: landing-and-navigation.feature, published-contract.feature
+source: landing-and-navigation.feature, published-contract.feature, rendering-and-excerpts.feature
 ---
 
 # QAIA site — US-SITE-001: the test book in plain language
 
-Projection of the two feature files. Same scenarios, same steps, same order — readable without knowing Gherkin. The .feature files stay the source of truth; this file is checked against them step by step, and a single divergence fails the build.
+Projection of the three feature files. Same scenarios, same steps, same order — readable without knowing Gherkin. The .feature files stay the source of truth; this file is checked against them step by step, and a single divergence fails the build.
 
 ### QAIA-US-SITE-001-008 · The first screen states what goes in and what comes out
 
@@ -442,3 +442,306 @@ Requirement: AC5 · Priority: 1 (highest) · Level: API (service contract) · Te
 3. the response status is 200
 4. the body mentions the demo application
 
+### QAIA-US-SITE-001-015-e1 · Every page fits a phone screen
+
+Requirement: AC8 · Priority: 1 (highest) · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/" on a screen 375 px wide
+
+**Action**
+
+3. the page has finished rendering
+
+**Expected result**
+
+4. its content is at most 375 px wide
+5. 0 navigation links of its header are outside the screen
+
+### QAIA-US-SITE-001-015-e2 · Every page fits a phone screen
+
+Requirement: AC8 · Priority: 1 (highest) · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/compare.html" on a screen 375 px wide
+
+**Action**
+
+3. the page has finished rendering
+
+**Expected result**
+
+4. its content is at most 375 px wide
+5. 0 navigation links of its header are outside the screen
+
+### QAIA-US-SITE-001-015-e3 · Every page fits a phone screen
+
+Requirement: AC8 · Priority: 1 (highest) · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/walkthrough.html" on a screen 375 px wide
+
+**Action**
+
+3. the page has finished rendering
+
+**Expected result**
+
+4. its content is at most 375 px wide
+5. 0 navigation links of its header are outside the screen
+
+### QAIA-US-SITE-001-015-e4 · Every page fits a phone screen
+
+Requirement: AC8 · Priority: 1 (highest) · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/try.html" on a screen 375 px wide
+
+**Action**
+
+3. the page has finished rendering
+
+**Expected result**
+
+4. its content is at most 375 px wide
+5. 0 navigation links of its header are outside the screen
+
+### QAIA-US-SITE-001-015-e5 · Every page fits a phone screen
+
+Requirement: AC8 · Priority: 1 (highest) · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/demo/" on a screen 375 px wide
+
+**Action**
+
+3. the page has finished rendering
+
+**Expected result**
+
+4. its content is at most 375 px wide
+5. 0 navigation links of its header are outside the screen
+
+### QAIA-US-SITE-001-016-e1 · No page carries a serious accessibility finding
+
+Requirement: AC8 · Priority: 2 · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/" on a screen 375 px wide
+
+**Action**
+
+3. axe-core analyses the page
+
+**Expected result**
+
+4. it reports 0 findings of serious or critical impact
+5. it reports 0 findings about the main landmark or the heading order
+
+### QAIA-US-SITE-001-016-e2 · No page carries a serious accessibility finding
+
+Requirement: AC8 · Priority: 2 · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/" on a screen 1280 px wide
+
+**Action**
+
+3. axe-core analyses the page
+
+**Expected result**
+
+4. it reports 0 findings of serious or critical impact
+5. it reports 0 findings about the main landmark or the heading order
+
+### QAIA-US-SITE-001-016-e3 · No page carries a serious accessibility finding
+
+Requirement: AC8 · Priority: 2 · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/compare.html" on a screen 375 px wide
+
+**Action**
+
+3. axe-core analyses the page
+
+**Expected result**
+
+4. it reports 0 findings of serious or critical impact
+5. it reports 0 findings about the main landmark or the heading order
+
+### QAIA-US-SITE-001-016-e4 · No page carries a serious accessibility finding
+
+Requirement: AC8 · Priority: 2 · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/compare.html" on a screen 1280 px wide
+
+**Action**
+
+3. axe-core analyses the page
+
+**Expected result**
+
+4. it reports 0 findings of serious or critical impact
+5. it reports 0 findings about the main landmark or the heading order
+
+### QAIA-US-SITE-001-016-e5 · No page carries a serious accessibility finding
+
+Requirement: AC8 · Priority: 2 · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/walkthrough.html" on a screen 375 px wide
+
+**Action**
+
+3. axe-core analyses the page
+
+**Expected result**
+
+4. it reports 0 findings of serious or critical impact
+5. it reports 0 findings about the main landmark or the heading order
+
+### QAIA-US-SITE-001-016-e6 · No page carries a serious accessibility finding
+
+Requirement: AC8 · Priority: 2 · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/walkthrough.html" on a screen 1280 px wide
+
+**Action**
+
+3. axe-core analyses the page
+
+**Expected result**
+
+4. it reports 0 findings of serious or critical impact
+5. it reports 0 findings about the main landmark or the heading order
+
+### QAIA-US-SITE-001-016-e7 · No page carries a serious accessibility finding
+
+Requirement: AC8 · Priority: 2 · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/try.html" on a screen 375 px wide
+
+**Action**
+
+3. axe-core analyses the page
+
+**Expected result**
+
+4. it reports 0 findings of serious or critical impact
+5. it reports 0 findings about the main landmark or the heading order
+
+### QAIA-US-SITE-001-016-e8 · No page carries a serious accessibility finding
+
+Requirement: AC8 · Priority: 2 · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/try.html" on a screen 1280 px wide
+
+**Action**
+
+3. axe-core analyses the page
+
+**Expected result**
+
+4. it reports 0 findings of serious or critical impact
+5. it reports 0 findings about the main landmark or the heading order
+
+### QAIA-US-SITE-001-016-e9 · No page carries a serious accessibility finding
+
+Requirement: AC8 · Priority: 2 · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/demo/" on a screen 375 px wide
+
+**Action**
+
+3. axe-core analyses the page
+
+**Expected result**
+
+4. it reports 0 findings of serious or critical impact
+5. it reports 0 findings about the main landmark or the heading order
+
+### QAIA-US-SITE-001-016-e10 · No page carries a serious accessibility finding
+
+Requirement: AC8 · Priority: 2 · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/demo/" on a screen 1280 px wide
+
+**Action**
+
+3. axe-core analyses the page
+
+**Expected result**
+
+4. it reports 0 findings of serious or critical impact
+5. it reports 0 findings about the main landmark or the heading order
+
+### QAIA-US-SITE-001-017-e1 · Every excerpt is identical to the file it quotes
+
+Requirement: AC4 · Priority: 1 (highest) · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/"
+
+**Action**
+
+3. they compare each excerpt with the file it names
+
+**Expected result**
+
+4. 0 excerpts differ from their source
+
+### QAIA-US-SITE-001-017-e2 · Every excerpt is identical to the file it quotes
+
+Requirement: AC4 · Priority: 1 (highest) · Level: end-to-end (user interface) · Technique: equivalence partitioning
+
+**Preconditions**
+
+1. the site is served locally as the Pages workflow publishes it
+2. a visitor opens "/walkthrough.html"
+
+**Action**
+
+3. they compare each excerpt with the file it names
+
+**Expected result**
+
+4. 0 excerpts differ from their source

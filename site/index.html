@@ -62,7 +62,8 @@
   code,pre,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
   .wrap{max-width:980px;margin:0 auto;padding:0 20px}
   header.site{border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);z-index:10}
-  header.site .wrap{display:flex;align-items:center;gap:16px;height:56px}
+  header.site .wrap{display:flex;align-items:center;gap:16px;min-height:56px;padding-top:8px;padding-bottom:8px}
+  @media (max-width:760px){header.site{position:static}}
   .brand{font-weight:700;letter-spacing:-.02em;font-size:18px;text-decoration:none;color:var(--fg)}
   .brand span{color:var(--accent)}
   nav.top{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
@@ -85,7 +86,7 @@
      Found by running this project's own a11y-audit skill against this page. */
   .btn-primary{background:var(--accent);color:var(--on-accent)}
   .btn-ghost{border-color:var(--line);color:var(--fg);background:var(--card)}
-  a:focus-visible,.btn:focus-visible,.scroll:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+  a:focus-visible,.btn:focus-visible,.scroll:focus-visible,pre:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
   .scroll:focus-visible{outline-offset:0}
 
   section{padding:44px 0;border-top:1px solid var(--line)}
@@ -95,13 +96,13 @@
 
   .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--shadow)}
-  .card h4{margin:0 0 8px;font-size:15px;letter-spacing:-.01em}
+  .card h3{margin:0 0 8px;font-size:15px;letter-spacing:-.01em}
   .card p{margin:0;color:var(--muted);font-size:14.5px}
   .card .num{font-size:28px;font-weight:750;letter-spacing:-.02em;display:block;margin-bottom:2px}
 
   pre{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:0}
-  .flow{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
-  @media (max-width:760px){.flow{grid-template-columns:1fr}}
+  .flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  @media (max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}}
   .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:7px;font-weight:650}
   .tag{color:var(--accent)}
   .cmt{color:var(--muted)}
@@ -149,7 +150,7 @@
   </div>
 </header>
 
-<div class="wrap">
+<main class="wrap">
 
   <div class="hero">
     <div class="pill"><span class="dot"></span> Pre-alpha — no human pilot has run it end to end yet</div>
@@ -166,7 +167,7 @@
   <section id="what">
     <h2>Markdown skills. Nothing runs by itself.</h2>
     <p class="lede">QAIA ships no code into your repository and no API key. The 4 skills are Markdown, invoked on demand inside your own Claude Code session on your own model quota. Installing it does not register a hook, an agent, or an MCP server that executes on its own. <span class="mono" style="font-size:.9em">(Precisely: the plugins also carry 20 non-Markdown files — plugin manifests, CI templates you copy, test fixtures, and the five Python files, four of which are <code>qaia-score</code>'s scorers and manifest validator. None of them runs at install or on its own; the scorers run when <em>you</em> invoke the scoring skill, with your permissions, and you can read or pin them first. <a href="https://github.com/QAIA-Project/QAIA/tree/main/plugins">Check for yourself</a>.)</span></p>
-    <pre><span class="cmt"># in Claude Code</span>
+    <pre tabindex="0" role="group" aria-label="Install commands" data-kind="commands"><span class="cmt"># in Claude Code</span>
 /plugin marketplace add https://github.com/QAIA-Project/QAIA
 /plugin install qaia-core@qaia          <span class="cmt"># user story → Gherkin test book</span>
 /plugin install qaia-playwright@qaia    <span class="cmt"># optional: runnable tests, contract probing</span>
@@ -176,42 +177,45 @@
 
   <section id="how">
     <h2>Real input, real output</h2>
-    <p class="lede">Not a mockup. Both panels below are copied verbatim from <a href="https://github.com/QAIA-Project/QAIA/tree/main/examples/expense-demo/qaia-journey">examples/expense-demo/qaia-journey/</a> in the repository, where the whole run is kept — source capture, ambiguity pass, technique justification, priorities, and the emitted book.</p>
+    <p class="lede">Not a mockup. Both panels below are copied verbatim — only the line breaks are ours, and <code>[...]</code> marks a cut — from <a href="https://github.com/QAIA-Project/QAIA/tree/main/examples/expense-demo/qaia-journey">examples/expense-demo/qaia-journey/</a> in the repository, where the whole run is kept — source capture, ambiguity pass, technique justification, priorities, and the emitted book.</p>
 
     <div class="flow">
       <div>
         <div class="lbl">In — our own gold-set ticket, ambiguities planted on purpose</div>
-        <pre>As an employee, I want to submit an expense
-report and have it approved through the right
-chain, so that I get reimbursed correctly and
-the company keeps an auditable trail.
+        <pre tabindex="0" role="group" aria-label="Input: the user story and two of its acceptance criteria" data-source="examples/expense-demo/qaia-journey/state/US-004/00-source.md">&gt; **As an** employee,
+&gt; **I want** to submit an expense report and have
+  it approved through the right chain,
+&gt; **so that** I get reimbursed correctly and the
+  company keeps an auditable trail.
 
-...
-4. Each line item must have a category, an
-   amount, and a date within the last 90 days;
-   a line outside 90 days is blocked at
-   submission with an explanatory message.
-5. Receipts are mandatory for any single line
-   ≥ €25; submission is refused if a ≥ €25 line
-   has no attached receipt.</pre>
+[...]
+&gt; 4. Each line item must have a category, an
+  amount, and a date within the last 90 days;
+  a line outside 90 days is blocked at
+  submission with an explanatory message.
+&gt; 5. Receipts are mandatory for any single line
+  ≥ €25; submission is refused if a ≥ €25 line
+  has no attached receipt.</pre>
       </div>
       <div>
         <div class="lbl">Out — Gherkin with stable IDs and the technique named</div>
-        <pre><span class="tag">@QAIA-US-004-019 @AC4 @P2 @negative @boundary</span>
-<span class="cmt"># condition: AC4-C3 [req-neg] — priority P2</span>
+        <pre tabindex="0" role="group" aria-label="Output: two scenarios from the generated test book" data-source="examples/expense-demo/qaia-journey/testbooks/US-004/line-items.feature"><span class="tag">@QAIA-US-004-019 @AC4 @P2 @negative @api @boundary</span>
+<span class="cmt"># condition: AC4-C3 [req-neg] — priority P2 [...]</span>
 Scenario: A line dated 91 days ago is blocked
           with an explanatory message
   Given "employee@demo" has a draft report with
         one EUR line "supplies" of 10.00 dated
         91 days ago, receipt attached
   When "employee@demo" submits the report
-  Then the attempt is refused with a message mentioning "receipt"
-       and a message mentioning "90 days"
+  Then the attempt is refused with a message
+       mentioning "90 days"
 
-<span class="tag">@QAIA-US-004-021 @AC5 @P1 @negative @boundary</span>
-<span class="cmt"># condition: AC5-C2 [req-neg] — priority P1</span>
+[...]
+<span class="tag">@QAIA-US-004-021 @AC5 @P1 @negative @api @boundary</span>
+<span class="cmt"># condition: AC5-C2 [req-neg] — priority P1 [...]</span>
 Scenario: A line at exactly the receipt
-          threshold without a receipt is refused</pre>
+          threshold without a receipt is refused
+[...]</pre>
       </div>
     </div>
 
@@ -262,15 +266,15 @@ Scenario: A line at exactly the receipt
 
     <div class="grid3">
       <div class="card">
-        <h4>A one-character contract break</h4>
+        <h3>A one-character contract break</h3>
         <p>The documentation promised <code>_dependent</code>. The code read <code>dependent</code>. The endpoint answered <em>success</em>, deleted the post, and silently left every dependent record in place. <strong>A suite written by reading the code cannot find this</strong> — it copies the mistake. A real user had filed it as <a href="https://github.com/typicode/json-server/issues/1551">issue #1551</a>; the maintainer fixed it in <code>1b7c0fb</code>.</p>
       </div>
       <div class="card">
-        <h4>Two filters that overwrote each other</h4>
+        <h3>Two filters that overwrote each other</h3>
         <p>Asking for <em>views &gt; 100 <strong>and</strong> views &lt; 300</em> returned everything. Conditions were stored in a map keyed by field name, so the second silently replaced the first. Fixed by the maintainer in <code>e6055e6</code>, three months after the version we tested.</p>
       </div>
       <div class="card">
-        <h4>A third finding we refused to count</h4>
+        <h3>A third finding we refused to count</h3>
         <p><code>_start</code> used alone returns an empty list — a fact, verified by hand. But the README only ever shows it <em>paired</em>, so the test extrapolated a promise the document does not make. <strong>Counted as contested, not as a defect. Two, not three.</strong></p>
       </div>
     </div>
@@ -286,34 +290,34 @@ Scenario: A line at exactly the receipt
 
     <div class="grid3">
       <div class="card">
-        <h4>The generated tests run without QAIA</h4>
+        <h3>The generated tests run without QAIA</h3>
         <p>A suite produced by the <code>automate</code> skill executes on a GitHub Actions runner — <strong>no Claude session, no skill loaded, nothing from <code>plugins/</code> read</strong>. 8 tests, 8 green.
         <br><br><a href="https://github.com/QAIA-Project/QAIA/actions/runs/30702503888">Open run 30702503888 →</a></p>
       </div>
       <div class="card">
-        <h4>No producer scores its own work</h4>
+        <h3>No producer scores its own work</h3>
         <p>The structural score is a deterministic algorithm living in a separate, read-only plugin, kept apart from the semantic judge. It has repeatedly caught defects the producing skill could not see in itself. Until 2026-08-09 the plugin shipped <em>no code</em> and asked the model to rebuild the scorer from prose each run, so two runs on one file could legitimately disagree. <strong>A score that is not reproducible is not a score</strong> — the scorers now ship as pinned Python you can read, diff or refuse, and still do not auto-execute.
         <br><br><a href="https://github.com/QAIA-Project/QAIA/tree/main/plugins/qaia-score">See qaia-score →</a></p>
       </div>
       <div class="card">
-        <h4>The bad grades are published too — and they are self-administered</h4>
+        <h3>The bad grades are published too — and they are self-administered</h3>
         <p>A 13-persona review scored QAIA <strong>2.4/5</strong>; an architecture review gave <strong>5.0/10</strong>. Both are published with what was fixed and what wasn't — and <strong>both were run by this project on itself</strong>, agent panels playing a fictional review firm, not outside humans. That makes them a hostile-reading exercise, not independent validation; calling them an "external audit" would be the same overclaim the grades exist to guard against.
         <br><br><a href="https://github.com/QAIA-Project/QAIA/blob/main/docs/STATUS-en.md">Read the honest status →</a></p>
       </div>
     </div>
 
     <h3>Including the benchmark that goes against us</h3>
-    <p class="lede">The obvious question is not "QAIA or a rival" — it is <strong>"why not just prompt Claude directly?"</strong> We measured it on the same ticket, and the result is mixed at best:</p>
+    <p class="lede">The obvious question is not "QAIA or a rival" — it is <strong>"why not just prompt Claude directly?"</strong> We measured it again on 30 December 2026, on the current single <code>generate</code> skill, and the result is mixed at best:</p>
     <ul class="tight">
-      <li>QAIA cost <strong>~2.9× more tokens</strong> — 133,100 against 46,548 for a single direct prompt.</li>
-      <li>Structurally it scored better on average (72 vs 47/100) but <strong>not cleanly</strong>: 2 of 7 files still failed the structural gate, on the same defect class the direct prompt failed on.</li>
-      <li>On strict recall of the planted ambiguities, <strong>the direct prompt matched or slightly beat QAIA on that run.</strong> "It finds more" is not a claim this benchmark supports.</li>
-      <li>What did separate them: the direct prompt silently invented 4 business rules and mixed them into the output. The QAIA arm invented none, and every assumption it made is traceable to a numbered question.</li>
-      <li>Honest limit, stated in the file: <strong>N=1 per arm.</strong> One run is not an average.</li>
-      <li>And a second one: it was measured in July 2026 on the journey as <strong>six separate skills</strong>. It is one skill now, and <strong>its cost has not been re-measured yet</strong> (<a href="https://github.com/QAIA-Project/QAIA/issues/96">#96</a>). Until it is, 2.9× is the only number we have.</li>
+      <li>One <code>generate</code> run used <strong>104k to 119k tokens, against 64k to 72k</strong> for a careful direct prompt: about 1.6 times as many.</li>
+      <li>A judge model, given anonymous copies, rated both <strong>equally usable, 4 out of 5</strong>. "Better scenarios" is not a claim this benchmark supports. On our own structural score they are level too: 93 to 100 for the direct prompt, 92 to 98 for <code>generate</code>, replaying today's scorer on the stored books. The report itself gives 93 to 99 against 80 to 91, because the scorer did not yet read "the booking is refused" as an expected result.</li>
+      <li>On the planted ambiguities, the direct prompt raised 20 of 24 and <code>generate</code> 14 of 16. Too few runs to call a difference.</li>
+      <li>What did separate them: across its six runs the direct prompt invented 4 behaviours without saying so. The four <code>generate</code> runs invented none; their books record each assumption as a numbered question.</li>
+      <li>Honest limits, stated in the report: <strong>four <code>generate</code> runs, two requirements written by this project, one model</strong>, and one of the two requirements had served to tune the skill. A trend, not a proof.</li>
+      <li>History: the first benchmark, in July 2026, ran the journey as six separate skills, once per arm. It cost ~2.9× a direct prompt (133,100 tokens against 46,548). <a href="https://github.com/QAIA-Project/QAIA/blob/main/eval/baselines/qaia-vs-direct-prompt-benchmark-2026-07-28.md">The July file is kept as it was</a>.</li>
     </ul>
-    <p class="lede" style="margin-top:14px">So the value proposition is narrow and worth stating as such: <em>structure and verifiability, at roughly three times the token cost.</em> If that trade is wrong for your work, a direct prompt is a legitimate answer and this page would rather you knew.
-    <br><a href="https://github.com/QAIA-Project/QAIA/blob/main/eval/baselines/qaia-vs-direct-prompt-benchmark-2026-07-28.md">Read the full benchmark, including its verdict against us →</a></p>
+    <p class="lede" style="margin-top:14px">So the value proposition is narrow and worth stating as such: <em>structure and verifiability, at about 1.6 times the token cost.</em> If that trade is wrong for your work, a direct prompt is a legitimate answer and this page would rather you knew.
+    <br><a href="https://github.com/QAIA-Project/QAIA/blob/main/eval/generate-vs-direct-2026-12-30/REPORT.md">Read the full report, including what goes against us →</a></p>
   </section>
 
   <section id="repo">
@@ -321,7 +325,7 @@ Scenario: A line at exactly the receipt
     <p class="lede">The two questions a QA lead asks in the first sixty seconds, answered before you have to ask them.</p>
 
     <h3>Everything QAIA writes goes in one directory</h3>
-    <p class="lede">Everything lands under <code>.qaia/</code> — the team knowledge base, the journey checkpoints, the <code>.feature</code> files and coverage matrix, and one <code>manifest.json</code> per run that all three plugins share. Plain files, meant to be committed and diffed. Nothing is written outside <code>.qaia/</code> and the test directories you point it at, and nothing in there executes. <a href="./walkthrough.html">The seven steps, and the artifact each one produces →</a></p>
+    <p class="lede">Everything lands under <code>.qaia/</code> — the team knowledge base, the journey checkpoints, the <code>.feature</code> files and coverage matrix, and one <code>manifest.json</code> per run that all three plugins share. Plain files, meant to be committed and diffed. Nothing is written outside <code>.qaia/</code> and the test directories you point it at, and nothing in there executes. <a href="./walkthrough.html">The seven steps of one real run, with excerpts of six files it produced →</a></p>
 
     <h3>Three things your security reviewer will ask</h3>
     <ul class="tight">
@@ -331,8 +335,8 @@ Scenario: A line at exactly the receipt
     </ul>
 
     <h3>The cost, in real measured numbers</h3>
-    <p class="lede">QAIA runs on your Claude subscription quota, not an API bill. Measured round-trip cost per command ranges from <strong>40k tokens</strong> (choosing techniques) to <strong>140k</strong> (the run-manifest step), with test-book emission at <strong>112k</strong>. Measured before the journey became one <code>generate</code> skill (2026-08-24), one run per step, so treat them as orders of magnitude, not averages.</p>
-    <p class="lede">The uncomfortable part, published rather than smoothed: <strong>13 of the 14 measured commands cost more than the project's own prior expert estimate</strong>, some by a factor of four. The estimates were wrong; the measurements replaced them instead of the other way round. <a href="https://github.com/QAIA-Project/QAIA/blob/main/plugins/qaia-core/README.md">The full 14-command table, the method behind the numbers, and what each tier buys →</a></p>
+    <p class="lede">QAIA runs on your Claude subscription quota, not an API bill. A whole <code>generate</code> journey, from story to test book, was measured at <strong>104k to 119k tokens</strong> on 30 December 2026 (four runs, two stories, one model).</p>
+    <p class="lede">The uncomfortable part, published rather than smoothed: in July 2026, when the journey was still separate commands, <strong>13 of the 14 measured commands cost more than the project's own prior expert estimate</strong>, some by a factor of four. The estimates were wrong; the measurements replaced them instead of the other way round. <a href="https://github.com/QAIA-Project/QAIA/blob/main/docs/archive/COMMAND-COSTS-0.2.35.md">The archived 14-command table and its method →</a> · <a href="https://github.com/QAIA-Project/QAIA/blob/main/plugins/qaia-core/README.md">What each subscription tier buys →</a></p>
   </section>
 
   <section id="limits">
@@ -342,7 +346,7 @@ Scenario: A line at exactly the receipt
       <span style="display:block;margin-top:10px">Saying that four times and then asking for a star would be a strange trade. So: <strong><a href="https://github.com/QAIA-Project/QAIA/blob/main/docs/PILOT-KIT.md">there is a 15-minute pilot kit</a></strong> — a ready-made story, guided steps, and one question at the end: where was it wrong? You keep whatever it produces; we get the first field evidence this project has ever had, and your findings go into the tracker with attribution, including the ones we cannot fix.</span>
     </div>
     <ul class="tight">
-      <li><strong>It runs on your Claude quota.</strong> Every generation consumes your own session budget. Indicative cost per command is published per plugin.</li>
+      <li><strong>It runs on your Claude quota.</strong> Every generation consumes your own session budget. The measured cost of a <code>generate</code> run is published in <a href="https://github.com/QAIA-Project/QAIA/blob/main/plugins/qaia-core/README.md">the <code>qaia-core</code> README</a>.</li>
       <li><strong>"Learning" means local files.</strong> Feedback enriches a git-versioned knowledge base in your repo. No model training, no central server, nothing leaves your session beyond what you already send to Claude.</li>
       <li><strong>Web-first.</strong> Mobile coverage means browser emulation, not native iOS/Android.</li>
       <li><strong>Not a regulatory claim.</strong> The healthcare-shaped example proves traceability on a healthcare-<em>shaped</em> domain. It maps no actual framework — not IEC&nbsp;62304, not 21&nbsp;CFR&nbsp;Part&nbsp;11, not ISO&nbsp;13485.</li>
@@ -361,7 +365,7 @@ Scenario: A line at exactly the receipt
     </div>
   </section>
 
-</div>
+</main>
 
 <footer>
   <div class="wrap">

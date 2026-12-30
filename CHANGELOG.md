@@ -10,6 +10,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## 2026-12-30 — tag `v0.7.1-prealpha` · site and public pages, no plugin change
+
+### Fixed
+- The cost of `generate` is the one measured on 2026-12-30 everywhere it is quoted: 104k to 119k
+  tokens against 64k to 72k for a direct prompt, about 1.6 times, with its limits. The July figure
+  (2.9 times) stays as dated history, and the structural comparison is replayed with the current scorer
+  (93 to 100 for a direct prompt, 92 to 98 for `generate`). `check_public_claims.py` refuses a stale
+  one (#135).
+- Excerpts announced as verbatim are identical to the file they quote, and cuts are marked. The home
+  page had added an expected result to a scenario (#136).
+- The try-it preview gives the same gate as `structural_score.py`: on the 244-file foreign corpus it
+  differed on 152 books, now on none. One built-in example displayed 91 PASS where the scorer said 70
+  CONCERNS. Pasted text is escaped. Browsers without lookbehind (Safari before 16.4) get the page and a
+  notice. `check_site_preview.py` compares both (#137).
+- Every page fits a 375 px screen, code blocks take keyboard focus, and `site-qa` checks width, axe
+  and excerpts in CI: 43 tests instead of 26 (#138).
+
 ## 2026-12-30 — tag `v0.7.0-prealpha` · `qaia-core` 0.8.0
 
 ### `qaia-core` 0.8.0: oracles corrected at their source

@@ -1,0 +1,94 @@
+<testsuites id="" name="" tests="43" failures="0" skipped="0" errors="0" time="8.763639">
+<testsuite name="api.site.spec.js" timestamp="2026-12-30T11:54:24.268Z" hostname="api" tests="15" failures="0" skipped="0" time="0.146" errors="0">
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/&quot; is served" classname="api.site.spec.js" time="0.026">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/compare.html&quot; is served" classname="api.site.spec.js" time="0.01">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/walkthrough.html&quot; is served" classname="api.site.spec.js" time="0.007">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/demo/&quot; is served" classname="api.site.spec.js" time="0.009">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/llms.txt&quot; is served" classname="api.site.spec.js" time="0.005">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/robots.txt&quot; is served" classname="api.site.spec.js" time="0.008">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-001 @AC5 &quot;/sitemap.xml&quot; is served" classname="api.site.spec.js" time="0.005">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-002 @AC5 an address never published is not served" classname="api.site.spec.js" time="0.013">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-003 @AC6 robots.txt points at a sitemap that answers" classname="api.site.spec.js" time="0.013">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-004 @AC6 the sitemap lists exactly the published entry points" classname="api.site.spec.js" time="0.023">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-005 @AC5 &quot;/&quot; is served as HTML" classname="api.site.spec.js" time="0.005">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-005 @AC5 &quot;/compare.html&quot; is served as HTML" classname="api.site.spec.js" time="0.004">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-005 @AC5 &quot;/walkthrough.html&quot; is served as HTML" classname="api.site.spec.js" time="0.009">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-006 @AC6 llms.txt is served and is not empty" classname="api.site.spec.js" time="0.005">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-007 @AC5 the demo is served from the second assembly source" classname="api.site.spec.js" time="0.004">
+</testcase>
+</testsuite>
+<testsuite name="e2e.rendering.spec.js" timestamp="2026-12-30T11:54:24.268Z" hostname="e2e-desktop" tests="17" failures="0" skipped="0" time="7.392" errors="0">
+<testcase name="@QAIA-US-SITE-001-015 @AC8 &quot;/&quot; fits a 375 px wide screen" classname="e2e.rendering.spec.js" time="0.428">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-015 @AC8 &quot;/compare.html&quot; fits a 375 px wide screen" classname="e2e.rendering.spec.js" time="0.196">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-015 @AC8 &quot;/walkthrough.html&quot; fits a 375 px wide screen" classname="e2e.rendering.spec.js" time="0.148">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-015 @AC8 &quot;/try.html&quot; fits a 375 px wide screen" classname="e2e.rendering.spec.js" time="0.205">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-015 @AC8 &quot;/demo/&quot; fits a 375 px wide screen" classname="e2e.rendering.spec.js" time="0.182">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/&quot; at 375 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.925">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/&quot; at 1280 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.782">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/compare.html&quot; at 375 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.558">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/compare.html&quot; at 1280 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.592">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/walkthrough.html&quot; at 375 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.609">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/walkthrough.html&quot; at 1280 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.532">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/try.html&quot; at 375 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.524">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/try.html&quot; at 1280 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.541">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/demo/&quot; at 375 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.433">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-016 @AC8 &quot;/demo/&quot; at 1280 px has no serious accessibility finding" classname="e2e.rendering.spec.js" time="0.437">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-017 @AC4 every excerpt of &quot;/&quot; is identical to its source" classname="e2e.rendering.spec.js" time="0.155">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-017 @AC4 every excerpt of &quot;/walkthrough.html&quot; is identical to its source" classname="e2e.rendering.spec.js" time="0.145">
+</testcase>
+</testsuite>
+<testsuite name="e2e.site.spec.js" timestamp="2026-12-30T11:54:24.268Z" hostname="e2e-desktop" tests="11" failures="0" skipped="0" time="2.033" errors="0">
+<testcase name="@QAIA-US-SITE-001-008 @AC1 @low-confidence the first screen states what goes in and what comes out" classname="e2e.site.spec.js" time="0.337">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-009 @AC2 &quot;/&quot; discloses the pre-alpha status" classname="e2e.site.spec.js" time="0.169">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-009 @AC2 &quot;/compare.html&quot; discloses the pre-alpha status" classname="e2e.site.spec.js" time="0.153">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-009 @AC2 &quot;/walkthrough.html&quot; discloses the pre-alpha status" classname="e2e.site.spec.js" time="0.141">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-010 @AC3 the install block can be copied as it stands" classname="e2e.site.spec.js" time="0.186">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-011 @AC4 the proof claim points at the artifact behind it" classname="e2e.site.spec.js" time="0.168">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-012 @AC5 every in-page navigation anchor has a target" classname="e2e.site.spec.js" time="0.209">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-013 @AC7 &quot;/&quot; declares its language" classname="e2e.site.spec.js" time="0.168">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-013 @AC7 &quot;/compare.html&quot; declares its language" classname="e2e.site.spec.js" time="0.149">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-013 @AC7 &quot;/walkthrough.html&quot; declares its language" classname="e2e.site.spec.js" time="0.135">
+</testcase>
+<testcase name="@QAIA-US-SITE-001-014 @AC7 the three pages carry three different titles" classname="e2e.site.spec.js" time="0.218">
+</testcase>
+</testsuite>
+</testsuites>

@@ -115,9 +115,11 @@ QAIA, all verifiable by a stranger in five minutes:
 - **The failures are published too.** A generated suite runs on a GitHub Actions runner with **no
   Claude session and no skill loaded** ([run 30702503888](https://github.com/QAIA-Project/QAIA/actions/runs/30702503888));
   every number cited as measured points at the raw file it came from — including a benchmark that
-  concludes QAIA costs ~2.9× a direct prompt and does not find more (measured in July 2026 on the
-  six-skill journey, before it became one skill; not yet re-measured —
-  [#96](https://github.com/QAIA-Project/QAIA/issues/96)).
+  concludes a `generate` run costs about 1.6× a direct prompt (104k to 119k tokens against 64k to
+  72k) for a test book judged equally usable
+  ([2026-12-30](eval/generate-vs-direct-2026-12-30/REPORT.md): four runs, two of our own
+  requirements, one model). The [July 2026 benchmark](eval/baselines/qaia-vs-direct-prompt-benchmark-2026-07-28.md),
+  on the former six-skill journey, had measured ~2.9×.
 
 **The honest counterweight:** QAIA is younger and far less used than any of them, **no human pilot
 has ever run it end to end**, and what it produces for a real user is unmeasured.
@@ -132,10 +134,11 @@ validating `--strict`, proven end-to-end on two independent domains: healthcare
 ([`examples/expense-demo/`](examples/expense-demo), 56 green tests, real bugs found during
 automation), plus a 24-case multi-model robustness corpus.
 
-- **It runs on your Claude quota.** Per-command cost is published per plugin, measured, and higher
-  than this project's own prior estimates on 13 of 14 commands — measured on the 0.2.35 commands,
-  before the journey became one skill; the merged skills have not been re-measured yet
-  ([#96](https://github.com/QAIA-Project/QAIA/issues/96)).
+- **It runs on your Claude quota.** A whole `generate` journey was measured at 104k to 119k tokens
+  on 2026-12-30 ([report and limits](eval/generate-vs-direct-2026-12-30/REPORT.md)). The older
+  per-command table, taken in July 2026 before the journey became one skill, is archived in
+  [`docs/archive/COMMAND-COSTS-0.2.35.md`](docs/archive/COMMAND-COSTS-0.2.35.md); 13 of its
+  14 commands cost more than this project's own prior estimates.
 - **No learning loop.** `generate` reads a git-versioned knowledge base in your repo, which your
   team keeps by hand. No model training, no central server.
 - **Web-first.** Mobile coverage means browser emulation, not native iOS/Android.

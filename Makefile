@@ -48,6 +48,9 @@ check: ## Lance tous les controles que la CI lance (skills, provenance, outillag
 	python eval/tools/check_skill_cli_claims.py
 	python eval/tools/check_ci_templates.py
 	python eval/tools/selfcheck_ci_templates.py
+	python eval/tools/check_site_preview.py
+	python eval/tools/check_public_claims.py
+	python eval/tools/selfcheck_public_claims.py
 	python eval/tools/check_repo_structure.py
 	# Le produit passe son propre outil : la suite et les cahiers de la demo ExpenseFlow.
 	# Sans la piste mutation, qui exige l'application demarree.

@@ -121,9 +121,11 @@ le distinguent réellement, toutes vérifiables par un inconnu en cinq minutes :
   **sans session Claude ni skill chargée**
   ([run 30702503888](https://github.com/QAIA-Project/QAIA/actions/runs/30702503888)) ; chaque
   chiffre annoncé comme mesuré pointe vers le fichier brut dont il vient — y compris un benchmark
-  qui conclut que QAIA coûte ~2,9× un prompt direct et n'en trouve pas plus (mesuré en juillet
-  2026 sur le parcours à six skills, avant qu'il ne devienne une seule skill ; pas encore remesuré
-  — [#96](https://github.com/QAIA-Project/QAIA/issues/96)).
+  qui conclut qu'un passage de `generate` coûte environ 1,6× un prompt direct (104 à 119 k tokens
+  contre 64 à 72 k) pour un cahier jugé aussi utilisable
+  ([2026-12-30](eval/generate-vs-direct-2026-12-30/REPORT.md) : quatre passages, deux exigences du
+  projet, un seul modèle). Le [benchmark de juillet 2026](eval/baselines/qaia-vs-direct-prompt-benchmark-2026-07-28.md),
+  sur l'ancien parcours à six skills, avait mesuré ~2,9×.
 
 **Le contrepoids honnête :** QAIA est plus jeune et bien moins utilisée que chacun d'eux, **aucun
 pilote humain ne l'a jamais menée de bout en bout**, et ce qu'elle produit pour un vrai
@@ -139,10 +141,12 @@ validant tous `--strict`, prouvés bout-en-bout sur deux domaines indépendants 
 ([`examples/expense-demo/`](examples/expense-demo), 56 tests verts, vrais bugs trouvés pendant
 l'automatisation), plus un corpus de robustesse multi-modèles à 24 cas.
 
-- **L'outil consomme votre quota Claude.** Le coût par commande est publié, mesuré, et supérieur
-  aux estimations du projet lui-même sur 13 des 14 commandes — mesuré sur les commandes de la
-  0.2.35, avant que le parcours ne devienne une seule skill ; les skills fusionnées n'ont pas
-  encore été remesurées ([#96](https://github.com/QAIA-Project/QAIA/issues/96)).
+- **L'outil consomme votre quota Claude.** Un parcours `generate` complet a été mesuré à 104 à 119 k
+  tokens le 2026-12-30 ([rapport et limites](eval/generate-vs-direct-2026-12-30/REPORT.md)).
+  L'ancien tableau par commande, relevé en juillet 2026 avant que le parcours ne devienne une seule
+  skill, est archivé dans
+  [`docs/archive/COMMAND-COSTS-0.2.35.md`](docs/archive/COMMAND-COSTS-0.2.35.md) ; 13 de ses
+  14 commandes dépassaient les estimations du projet lui-même.
 - **Pas de boucle d'apprentissage.** `generate` lit une base de connaissance versionnée dans votre
   dépôt, que votre équipe tient à la main. Pas d'entraînement de modèle, pas de serveur central.
 - **Web-first.** Le mobile signifie émulation navigateur, pas natif iOS/Android.
