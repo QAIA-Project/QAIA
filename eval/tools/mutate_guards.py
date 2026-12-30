@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """Campagne mutation sur les GARDE-FOUS construits en S38-S40.
 
-Run: python eval/tools/mutate_guards.py   (ecrit eval/mutation-guards-<date>.txt)
+Run: python eval/tools/mutate_guards.py [--log]   (--log complete eval/mutation-guards-2026-08-11.txt)
 
-Elle N'est PAS dans `make check` : elle modifie des fichiers du depot le temps de chaque
-mutation, ce qu'une cible lancee en boucle par un nouveau venu ne doit pas faire. Elle se
-relance a la main quand un garde-fou change.
+Elle est dans `make check` depuis le 2026-12-30. Tant qu'elle se lancait a la main, personne ne
+l'a lancee apres un refactor : sept motifs sur 46 ne se trouvaient plus et une mutation survivait,
+sans que rien ne le dise. Elle travaille desormais sur une COPIE du depot, jamais sur le depot.
 
 Un controle protege une regle. Qui protege le controle ? Son auto-verification -- si elle est
 reelle. Cette campagne mute la LOGIQUE DE DETECTION de chaque controle et exige que son selfcheck
 passe au rouge. Une mutation qui survit designe une regle que le controle croit appliquer et
 n'applique pas.
 """
-import datetime, io, os, subprocess, sys, json
+import datetime, io, os, shutil, subprocess, sys, tempfile
 
-ROOT = os.getcwd()
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 MUTATIONS = [
     # (cible, selfcheck attendu rouge, libelle, avant, apres)
@@ -91,7 +91,7 @@ MUTATIONS = [
      "reqneg = bool(REQNEG_MARK.search(line))"),
     ("eval/tools/automation_score.py", "eval/tools/selfcheck_automation_score.py",
      "attentes fixes : la discipline temporelle ne pese plus rien (#112)",
-     '"timing_discipline": 1.0 - pct(tests_with_forbidden_wait, tests_total),',
+     '"timing_discipline": 1.0 - pct(tally.tests_with_forbidden_wait, tally.tests_total),',
      '"timing_discipline": 1.0,'),
     ("eval/tools/automation_score.py", "eval/tools/selfcheck_automation_score.py",
      "attentes fixes : un hook n'atteint plus les tests de son fichier (#112)",
@@ -111,8 +111,8 @@ MUTATIONS = [
      'REQ_REF_PREFIXES = "QAIA"'),
     ("eval/tools/structural_score.py", "eval/tools/check_universal_default.py",
      "profil : les conventions maison sont de nouveau imposees par defaut",
-     '    if profile == "qaia":\n        if no_priority:',
-     "    if True:\n        if no_priority:"),
+     '    if profile == "qaia":\n        tag_audit["missing_priority_tag"]',
+     '    if True:\n        tag_audit["missing_priority_tag"]'),
     ("eval/tools/structural_score.py", "eval/tools/check_universal_default.py",
      "profil : le defaut bascule sur `qaia` a l'insu de l'appelant",
      'def score_feature(path, declared_acs=None, source_text=None, profile="universal",',
@@ -128,15 +128,15 @@ MUTATIONS = [
      '                  "robust_selectors": True, "pom_as_fixtures": True, "traceability": True}'),
     ("eval/tools/automation_score.py", "eval/tools/selfcheck_automation_score.py",
      "tracabilite : la detection revient a n'accepter que la convention maison",
-     "            ref = tag or REQ_REF.search(title)", "            ref = tag"),
+     "    ref = tag or REQ_REF.search(title)", "    ref = tag"),
     ("eval/tools/automation_score.py", "eval/tools/selfcheck_automation_score.py",
      "profil : le defaut bascule sur `qaia` a l'insu de l'appelant",
      '                 profile="universal", third_party=None):',
      '                 profile="qaia", third_party=None):'),
     ("eval/tools/automation_score.py", "eval/tools/selfcheck_automation_score.py",
      "constats : ceux de convention remontent meme pour une dimension non evaluee",
-     "        if dim in applicable:\n            findings.extend(convention_findings[key])",
-     "        if True:\n            findings.extend(convention_findings[key])"),
+     "        if dim in applicable:\n            tally.findings.extend(tally.convention_findings[key])",
+     "        if True:\n            tally.findings.extend(tally.convention_findings[key])"),
     ("eval/tools/automation_score.py", "eval/tools/selfcheck_automation_score.py",
      "portee : le score ne dit plus qu'il est etroit",
      '"narrow": len(applicable) < 3,', '"narrow": False,'),
@@ -185,23 +185,30 @@ MUTATIONS = [
      '                     r")\\b")'),
     ("eval/tools/automation_score.py", "eval/tools/selfcheck_automation_score.py",
      "selecteurs : la precondition dure saute de nouveau sous le profil qaia",
-     '    if selectors_applicable and (profile == "qaia" or selector_role > 0):',
-     '    if profile == "qaia" or (selectors_applicable and selector_role > 0):'),
+     '    if selectors_applicable and (profile == "qaia" or tally.selector_role > 0):',
+     '    if profile == "qaia" or (selectors_applicable and tally.selector_role > 0):'),
     ("eval/tools/automation_score.py", "eval/tools/selfcheck_automation_score.py",
      "parse vide : la suite sans test rend de nouveau un verdict",
-     "    if tests_total == 0:", "    if False:"),
+     "    if tally.tests_total == 0:", "    if False:"),
     ("eval/tools/structural_score.py", "eval/tools/check_universal_default.py",
      "ratio negatif : un zero faux revient a la place du non-evalue",
      "    negative_convention_present = bool(negative)",
      "    negative_convention_present = True"),
     ("eval/tools/structural_score.py", "eval/tools/check_universal_default.py",
      "redondance : une paire de valeurs limites redevient un doublon facture",
-     "        if len({raw_of[n] for n in names}) == 1:",
+     "        if len({raw_key(s) for s in group}) == 1:",
      "        if True:"),
     ("eval/tools/structural_score.py", "eval/tools/check_universal_default.py",
      "redondance : le texte brut redevient reduit, donc indiscernable d'une paire limite",
-     '        return "\\n".join(re.sub(r"\\s+", " ", t).strip().lower() for _kw, t in s["steps"])',
-     '        return shape_key(s)'),
+     '    return "\\n".join(re.sub(r"\\s+", " ", t).strip().lower() for _kw, t in s["steps"])',
+     '    return shape_key(s)'),
+    # La signature du 2026-12-30 : un etat constate vaut un resultat attendu, un jugement non.
+    ("eval/tools/structural_score.py", "eval/tools/selfcheck_gherkin_fr.py",
+     "etats : « is refused » redevient une absence de resultat",
+     '                r"|" + STATE_OUTCOME)', '                r"")'),
+    ("eval/tools/automation_score.py", "eval/tools/selfcheck_false_verdicts.py",
+     "mutation : un lien symbolique fait de nouveau ecrire hors de la suite",
+     "        if outside(path, tests_dir):", "        if False:"),
     ("eval/tools/structural_score.py", "eval/tools/check_universal_default.py",
      "redondance : le detecteur est eteint au lieu d'etre affine",
      "    redundant_scenarios = [name for group in duplicate_groups for name in group]",
@@ -221,12 +228,32 @@ def write_atomic(path, text):
     os.replace(tmp, path)
 
 
-def run(cmd):
-    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, shell=False)
+def copy_repo(dest):
+    """Copie les fichiers suivis (et les nouveaux non ignores) : ni `.git`, ni `node_modules`."""
+    names = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z"], cwd=REPO,
+                           capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+    for name in filter(None, names):
+        src, dst = os.path.join(REPO, name), os.path.join(dest, name)
+        if os.path.isfile(src):
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst)
+
+
+def run(cmd, root):
+    p = subprocess.run(cmd, cwd=root, capture_output=True, text=True, shell=False)
     return p.returncode, (p.stdout + p.stderr)
 
 
 def main():
+    root = tempfile.mkdtemp(prefix="qaia-mutate-")
+    try:
+        copy_repo(root)
+        return campaign(root)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def campaign(root):
     # La date etait ECRITE EN DUR (« 2026-08-11 »), si bien que toute passe ulterieure
     # s'archivait sous une date a laquelle elle n'avait pas eu lieu. Un registre dont
     # les entrees mentent sur leur date ne prouve plus dans quel ordre les choses se
@@ -237,7 +264,13 @@ def main():
     log.append("TUEE = l'auto-verification du controle passe au rouge. SURVIT = personne ne l'aurait vu.")
     log.append("")
     killed = survived = unrunnable = 0
-    for target, selfcheck, label, before, after in MUTATIONS:
+    # Un controle deja rouge « tuerait » toutes ses mutations sans rien prouver.
+    red = [s for s in sorted({m[1] for m in MUTATIONS}) if run([sys.executable, s], root)[0] != 0]
+    if red:
+        print("controle(s) deja rouge(s) avant toute mutation :", ", ".join(red))
+        return 1
+    for name, selfcheck, label, before, after in MUTATIONS:
+        target = os.path.join(root, name)
         original = io.open(target, encoding="utf-8", newline="").read()
         if before not in original:
             print("!! motif introuvable :", label)
@@ -246,7 +279,7 @@ def main():
             continue
         write_atomic(target, original.replace(before, after, 1))
         try:
-            code, out = run([sys.executable, selfcheck])
+            code, out = run([sys.executable, selfcheck], root)
             ok = code != 0
         finally:
             write_atomic(target, original)
@@ -257,7 +290,8 @@ def main():
                    % ("TUEE  " if ok else "SURVIT", label,
                       os.path.basename(selfcheck),
                       code, first[:150]))
-        print(("TUEE   " if ok else "SURVIT "), label)
+        if not ok:
+            print("SURVIT ", label)
     log.append("")
     executed = killed + survived
     log.append("TOTAL : %d candidates, %d executees, %d tuees, %d survivantes, %d motif(s) "
@@ -273,18 +307,21 @@ def main():
     # son message « trace brute conservee des DEUX passages ». Un outil de mesure qui detruit
     # la mesure precedente est la faute la plus couteuse qu'il puisse commettre, et aucun
     # controle ne l'aurait vue -- c'est la passe de refutation qui l'a trouvee.
-    journal = "eval/mutation-guards-2026-08-11.txt"
+    print("killed", killed, "survived", survived, "unrunnable", unrunnable)
+    code = 1 if (survived or unrunnable) else 0
+    if "--log" not in sys.argv[1:]:
+        return code
+    journal = os.path.join(REPO, "eval", "mutation-guards-2026-08-11.txt")
     previous = ""
     if os.path.exists(journal):
         previous = io.open(journal, encoding="utf-8").read().rstrip("\n") + "\n\n"
         log.insert(0, "## Passe du %s -- les passes precedentes sont conservees ci-dessus" % today)
         log.insert(1, "")
     io.open(journal, "w", encoding="utf-8", newline="\n").write(previous + "\n".join(log) + "\n")
-    print("killed", killed, "survived", survived, "unrunnable", unrunnable)
     # Une campagne qui laisse une survivante ou une mutation non jouee ne peut pas sortir 0 :
     # aucune automatisation ne pourrait s'appuyer dessus. La survivante legitime s'annote dans
     # le journal et se retire de la liste, elle ne se tolere pas par le code de sortie.
-    return 1 if (survived or unrunnable) else 0
+    return code
 
 
 if __name__ == "__main__":

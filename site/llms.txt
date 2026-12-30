@@ -50,7 +50,7 @@ techniques and do so competently. Three things are specific to QAIA:
 
 ## Worked examples with real artifacts
 
-- [examples/expense-demo](https://github.com/QAIA-Project/QAIA/tree/main/examples/expense-demo): finance/HR domain, full journey from user story to 38 traced scenarios to Playwright tests
+- [examples/expense-demo](https://github.com/QAIA-Project/QAIA/tree/main/examples/expense-demo): finance/HR domain, full journey from user story to 45 traced scenarios to Playwright tests
 - [examples/medibook](https://github.com/QAIA-Project/QAIA/tree/main/examples/medibook): healthcare-shaped domain (a demonstration of traceability, NOT a regulatory conformance claim)
 - [CI proof](https://github.com/QAIA-Project/QAIA/actions/runs/30702503888): a generated suite running on a GitHub Actions runner with no Claude session and no skill loaded
 

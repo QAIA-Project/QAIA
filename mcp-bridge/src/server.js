@@ -19,7 +19,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { listSkills, getSkillContent, getOutputContract } from './skills.js';
+import { listSkills, getSkillContent, getSkillPage, getOutputContract } from './skills.js';
 import { scoreFeature, validateManifest } from './tools.js';
 
 const server = new McpServer({
@@ -34,8 +34,8 @@ server.registerTool(
   {
     title: 'List QAIA skills',
     description:
-      'Lists every QAIA skill across all installed plugins (id, plugin, name, description). ' +
-      'Read-only; use get_skill_content with the returned id to read a skill in full.',
+      'Lists every QAIA skill across all installed plugins (id, plugin, name, description, pages). ' +
+      'Read-only; use get_skill_content for its entry point, then get_skill_page for its pages.',
     inputSchema: {},
   },
   async () => {
@@ -52,12 +52,28 @@ server.registerTool(
       'Returns the full Markdown content of one QAIA skill (SKILL.md), given the "id" ' +
       '(format "plugin/skill-dir") returned by list_skills. Follow it the same way you would ' +
       'follow any instruction file -- QAIA skills are plain Markdown, not an API.',
-    inputSchema: { id: z.string().describe('Skill id as returned by list_skills, e.g. "qaia-core/istqb-design"') },
+    inputSchema: { id: z.string().describe('Skill id as returned by list_skills, e.g. "qaia-core/generate"') },
   },
   async ({ id }) => {
     const content = await getSkillContent(id);
     return { content: [{ type: 'text', text: content }] };
   }
+);
+
+server.registerTool(
+  'get_skill_page',
+  {
+    title: 'Read a page of a QAIA skill',
+    description:
+      'Returns one page a SKILL.md refers to (step, reference, template, shared contract), given ' +
+      'the skill "id" and one of the "pages" list_skills returned for it. A skill keeps its steps ' +
+      'in these pages: read the page of a step before running it.',
+    inputSchema: {
+      id: z.string().describe('Skill id as returned by list_skills'),
+      page: z.string().describe('Page as listed by list_skills, e.g. "references/04-choosing-techniques.md"'),
+    },
+  },
+  async ({ id, page }) => ({ content: [{ type: 'text', text: await getSkillPage(id, page) }] })
 );
 
 server.registerTool(

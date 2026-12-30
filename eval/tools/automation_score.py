@@ -1272,6 +1272,12 @@ for _sig in ("SIGINT", "SIGTERM", "SIGBREAK"):
             pass  # pas le thread principal : le atexit suffit
 
 
+def outside(path, tests_dir):
+    """Vrai si `path` mene, par un lien symbolique, hors du repertoire de la suite."""
+    root = os.path.realpath(tests_dir)
+    return os.path.commonpath([root, os.path.realpath(path)]) != root
+
+
 def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, timeout):
     code, out = baseline(run_cwd, base_cmd, timeout)
     if code is None:
@@ -1285,7 +1291,13 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
                 "total": 0, "killed": 0, "survived": []}
 
     candidates = []
+    out_of_suite = []
     for path in spec_files:
+        # Muter, c'est ecrire. Un `*.spec.ts` qui est un lien vers un fichier exterieur ferait
+        # reecrire ce fichier-la, que personne n'a designe.
+        if outside(path, tests_dir):
+            out_of_suite.append(os.path.relpath(path, tests_dir))
+            continue
         text = read(path)
         lines = text.split("\n")
         code, bare = mask_js(text)
@@ -1356,6 +1368,7 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
         "errored": errored,
         "not_run": not_run,
         "skipped_over_cap": skipped,
+        "outside_suite": out_of_suite,
         # `killed` is now over `total - len(not_run)`. A report that divides by `total` while
         # not_run is non-empty overstates the coverage, which is exactly the bug this field exists
         # to make visible.

@@ -92,16 +92,16 @@ sortant ; **C** est le travail de décision du fondateur.
    (les docstrings lus comme des scénarios, invariant I11), puis le corpus **re-figé** (#119) —
    chaque dépôt épinglé à un commit, 15 empreintes sur 15. Rejouée sur ce corpus, la référence
    de la spec (le niveau de l'opt-in) vaut **96**, pas 107 : 101 et 107 avaient été mesurés sur
-   un corpus déjà dérivé. **Défaut actuel : 120 / 244** (104 avant le correctif du 2026-12-30).
+   un corpus déjà dérivé. **Défaut actuel : 124 / 244** (104 avant les correctifs du 2026-12-30).
 2. **#111 — la mesure préalable.** *Faite le 2026-11-23*
    ([rapport](../eval/probe-vs-testbook-2026-11-23/REPORT.md)) : `probe` seul, mené à l'aveugle,
    trouve **1 des 2** défauts d'origine et **2 que le cahier avait manqués** — 3 défauts réels,
    tous corrigés depuis par le mainteneur. Les deux défauts d'origine venaient du cahier, pas de
    Playwright. La décision reste au fondateur (section C).
 3. **#96 — le coût** de `generate` d'un seul tenant contre un prompt direct, même protocole que
-   le benchmark du 2026-07-28. **Ouvert.** Le découpage en étapes chargées à la demande que
-   l'issue réclamait est déjà fait par la fusion (`SKILL.md` de 819 mots, une page par étape) ;
-   reste la mesure, qui coûte deux exécutions complètes.
+   le benchmark du 2026-07-28. **Fait le 2026-12-30**
+   ([rapport](../eval/generate-vs-direct-2026-12-30/REPORT.md)) : utilisabilité jugée égale, 104 à
+   119 k tokens par passage après allègement (147 à 167 k avant), 64 à 72 k pour un prompt direct.
 
 ### D — Le développement du produit, repris le 2026-11-23
 
@@ -119,12 +119,11 @@ Ordonné par ce qui rend une promesse du produit vérifiable par un tiers.
    contradiction entre deux pages de `generate` trouvée et levée. **Limite** : seules deux paires
    du dépôt déclarent leurs niveaux et lient leurs scénarios ; la règle d'émission n° 8 l'exige
    désormais de tout nouveau cahier.
-5. **#96** — l'économie de contexte de `generate`, mesurée avant/après. Coûte des tokens.
+5. ~~**#96** — l'économie de contexte de `generate`.~~ **Fait** : mesurée avant et après (B3).
 6. **#97** — la langue de sortie, après un premier pilote.
-7. **#123** — discipline temporelle : la dimension proportionnelle livrée (`realworld` 100 → 98)
-   contre la déduction plafonnée d'une branche restée hors de `main` (100 → 84), trancher sur
-   mesure.
-8. **#122** — le pont MCP ne sert que les `SKILL.md`, donc aucune page des skills fusionnées.
+7. ~~**#123** — discipline temporelle, proportion ou déduction plafonnée.~~ **Fait** : la proportion
+   reste ([mesure](../eval/automation-timing-2026-12-30/REPORT.md)).
+8. ~~**#122** — le pont MCP sert aussi les pages des skills.~~ **Fait** (`get_skill_page`).
 
 *Le 2026-11-23, en fin de journée : relecture de toute la documentation et `CHANGELOG.md`
 (`e18511a`), fusion puis suppression de toutes les branches (`1027163`, `0070833`), tag

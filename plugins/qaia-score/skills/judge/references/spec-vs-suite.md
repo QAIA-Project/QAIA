@@ -104,7 +104,7 @@ ever writing `200`.
 ## What this skill must refuse
 
 - **Deciding which side is right.** Every finding is a question, never a verdict.
-- **Rewriting either artefact.** It reads; it does not repair. `testbook-generate` and the
+- **Rewriting either artefact.** It reads; it does not repair. `qaia-core:generate` and the
   developers own the fixes.
 - **Reporting a finding whose file and line were not opened.** The heuristic is honest about being
   a heuristic; the reporting must be too.

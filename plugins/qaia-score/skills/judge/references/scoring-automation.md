@@ -93,7 +93,10 @@ The weights are **rescaled to 100 over the dimensions assessed**. A dimension no
 named in `scoreScope.excluded` and in `notes`, never scored zero; `--profile qaia` assesses all
 five. Read `scoreScope` before the number: a score over two dimensions is narrow, and says so.
 Timing discipline joined the two always-assessed dimensions on 2026-11-23 (#112): before it, a
-foreign suite with fixed waits on the meter could display 100.0.
+foreign suite with fixed waits on the meter could display 100.0. A fixed deduction per wait was
+measured against it on seven foreign suites and refused: 8 of their 22 waits prove an *absence* (no
+XSS fired, no layout shift), where a delay is the test itself. **Read the findings, not only the
+total**: a large suite dilutes its waits.
 
 **Findings that are blocking regardless of score:**
 

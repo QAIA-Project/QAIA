@@ -66,3 +66,44 @@ détectée, 231 caractères manquants signalés à la ligne 1).
 
 Même logique que `check_skill_counts.py` et `check_decision_register.py`, nés le même jour du même
 constat : **une règle qui se répète malgré son rappel n'est pas tenable par l'intention.**
+
+## Clore chaque routine par une revue de code
+
+Demandé par le fondateur le 2026-12-03. Une routine (une boucle de travail autonome, un sprint,
+une session qui modifie du code) ne se déclare **pas terminée** tant que ses propres changements
+n'ont pas été revus. Jusqu'ici la revue dépendait de l'attention : elle sautait dès que le tour se
+terminait sur un `make check` vert, qui prouve l'absence de régression mesurée, pas l'absence de
+défaut dans le diff qu'on vient d'écrire.
+
+**Règle — à la fin de chaque routine, dans cet ordre, avant de la clore :**
+
+1. **Revue.** Lancer la revue de code (skill `code-review`) sur le **diff de la routine** — ce qui
+   a changé pendant cette boucle, pas tout le dépôt. Effort `high` par défaut pour une routine qui
+   touche un scoreur, un garde-fou ou une skill ; `medium` pour un changement de doc ou de vitrine.
+
+2. **Corriger tout le high et le medium.** Chaque constat de gravité **haute** ou **moyenne** est
+   corrigé dans la même routine, avec la discipline habituelle (mesurer d'abord si la correction
+   touche une règle de scoreur, `ship_scorers.py` si un scoreur bouge, garde-fou/selfcheck quand
+   c'est graveable, `make check` vert, commit `-s -F`). Bandes de gravité, pour que le tri soit
+   reproductible et non laissé à l'humeur :
+   - **haute** : bug de correction, faille de sécurité, perte de données, rupture d'un contrat
+     publié (sortie d'un scoreur, manifeste, schéma) ou de la CI ;
+   - **moyenne** : défaut réel mais à rayon limité, ou manquement de qualité/maintenabilité que les
+     propres garde-fous du projet voudraient (copie de scoreur divergente, règle non mesurée, doc
+     devenue fausse) ;
+   - **basse** : style, nettoyage mineur, confort, et tout constat `PLAUSIBLE` non confirmé.
+
+3. **Une issue avec le RAF et les constats bas.** Ouvrir **une seule** issue qui porte le
+   reste-à-faire de la routine **et** les constats de gravité basse, chacun nommé avec son
+   `fichier:ligne`. Corps et titre passent par un **fichier**, jamais par le shell (règle
+   ci-dessus) :
+
+   ```bash
+   python eval/tools/gh_comment.py --new-issue --file corps.md --title-file titre.txt
+   ```
+
+**Un high/medium qu'on ne peut pas corriger ne devient jamais un low.** S'il sort du périmètre ou
+exige une décision du fondateur, il va dans l'issue **explicitement étiqueté comme high/medium non
+corrigé, avec la raison** — même discipline que la clôture non-interactive du méta-agent (« nommer
+la dette » plutôt que la cacher sous un vert). Dégrader sa gravité pour vider la liste est la seule
+façon de tricher sur cette règle, donc c'est la seule chose qu'elle interdit nommément.

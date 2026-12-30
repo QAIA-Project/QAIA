@@ -80,7 +80,7 @@ a first-class use case, not an afterthought.
 5. **Deliver the report**: the structural score and the checklist score **as two distinct
    numbers**, the evidence table, the gate decision, and the three highest-impact fixes.
 
-   When the book is QAIA-managed, offer to apply the fixes via `testbook-generate`'s regeneration
+   When the book is QAIA-managed, offer to apply the fixes via `qaia-core:generate`'s regeneration
    mode — and phrase it as **a direct request for approval** ("would you like me to apply these
    via regeneration?"). Never auto-apply, and never leave the offer as a possibility mentioned in
    passing: an offer the reader is not asked to answer is not an offer. Stating that fixes exist

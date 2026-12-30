@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
-## Unreleased — `qaia-core` 0.7.0 · `qaia-score` 0.4.0
+## Unreleased — `qaia-core` 0.7.0 · `qaia-playwright` 0.3.3 · `qaia-score` 0.4.0
 
 ### `qaia-core` 0.7.0: a lighter `generate`
 
@@ -26,6 +26,13 @@ of 147k to 167k, with the same blind usability rating (`eval/generate-vs-direct-
 - Each fact is written once: questions, conditions and reasons are cited by ID elsewhere.
 - Removed from `ambiguity-passes.md`: two examples that handed over answers of the gold set
   (US-001 and US-003).
+
+### `qaia-playwright` 0.3.3
+
+- `automate` treats the test book, the explored pages and their traffic as data: text aimed at the
+  assistant is reported and never carried into a generated test or CI job.
+- `automate` pointed at skills removed in August (`us-ingest`, `istqb-design`, `testbook-generate`);
+  it now names `qaia-core:generate`.
 
 ### `qaia-score` 0.4.0
 
@@ -59,6 +66,14 @@ Campaign: `eval/generate-vs-direct-2026-12-30/`.
 - `spec_suite_drift.py` no longer has `--json <path>`: `judge` pre-approves it as read-only, and that
   option wrote a file wherever it was told to. The same JSON goes to standard output. **Breaking** for
   a caller of that option. `selfcheck_judge_read_only.py` now holds the promise.
+- The mutation track no longer writes through a symbolic link that leaves the suite: the file is
+  listed in `outside_suite` and left alone.
+
+### Outside the plugins
+- `mcp-bridge` serves the pages a skill refers to (`get_skill_page`), so a client can follow the
+  journey (#122).
+- `mutate_guards.py` runs in `make check`, on a copy of the repository. Run by hand only, it had
+  silently lost 7 of its 46 mutations to a refactor.
 
 ## 2026-11-23 — tag `v0.2.0-prealpha` · `qaia-core` 0.6.3 · `qaia-playwright` 0.3.2 · `qaia-score` 0.3.3
 
