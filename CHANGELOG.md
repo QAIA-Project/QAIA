@@ -10,6 +10,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## 2026-12-30 — tag `v0.6.0-prealpha` · `qaia-playwright` 0.4.0
+
+### `qaia-playwright` 0.4.0: CI templates
+
+The GitHub commands were run with Playwright 1.66.1. The GitLab template ran in a local emulator
+(`gitlab-ci-local`, shell executor). The Jenkins template has not been executed on a server.
+
+#### Changed
+- The GitHub template uses Node 24 (Node 20 reached end of life on 2026-04-30) and the current majors
+  of its actions, and limits its token to `contents: read` (#169, #170).
+- The Playwright image tag of the GitLab and Jenkins templates is filled in by `automate` from the
+  version in the suite's lockfile, instead of a frozen 1.62.0 (#169). **Breaking** for anyone copying a
+  template by hand: replace `<PLAYWRIGHT_VERSION>`.
+
+#### Fixed
+- Quarantined tests run and are reported in all three templates, without blocking. GitLab and Jenkins
+  only excluded them, so they disappeared (#168).
+- The GitHub quarantine step no longer fails when nothing is quarantined, nor overwrites the reports of
+  the blocking run: it writes `quarantine-junit.xml` and `quarantine-report/`. **Breaking** for a job that
+  read quarantine results from `junit.xml`.
+- The browser run of the GitHub template no longer erases the reports and traces of the `api` run, now in
+  `api-junit.xml`, `api-report/` and `api-results/`. **Breaking** for a job that read `api` results
+  from `junit.xml`, API-only suites included.
+- An unset `BASE_URL` no longer reaches the suite as the text `null` with the Jenkins template (#171).
+
+### Outside the plugins
+- The repository CI runs on Node 24, and `check_ci_templates.py` fails when a template falls behind it.
+
 ## 2026-12-30 — tag `v0.5.0-prealpha` · `qaia-score` 0.7.0
 
 ### `qaia-score` 0.7.0: spec against suite, on real OpenAPI files

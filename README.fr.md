@@ -132,7 +132,7 @@ utilisateur reste non mesuré.
 
 ## État et limites
 
-**Pré-alpha, en développement actif.** `qaia-core` 0.7.0 (1 skill, `generate`), `qaia-playwright` 0.3.3
+**Pré-alpha, en développement actif.** `qaia-core` 0.7.0 (1 skill, `generate`), `qaia-playwright` 0.4.0
 (2 skills, `automate` et `probe`), `qaia-score` 0.7.0 (**1 skill**, `judge`) — **4 skills** —
 validant tous `--strict`, prouvés bout-en-bout sur deux domaines indépendants : santé
 ([`examples/medibook/`](examples/medibook), 26 tests / 32 exécutions, tous verts) et finance/RH

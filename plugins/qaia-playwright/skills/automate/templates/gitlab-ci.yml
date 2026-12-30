@@ -2,31 +2,30 @@
 # Autonomous: no dependency on QAIA or a Claude session at runtime.
 # Set BASE_URL / API_TOKEN as masked CI/CD variables (Settings → CI/CD → Variables) — never
 # commit secrets (T3).
-stages: [test]
+stages: [test, quarantine]
 
 e2e:
   stage: test
-  # The image tag MUST match the `@playwright/test` version in your package.json. The image
-  # ships pre-installed browser binaries built for one specific Playwright version; when the two
-  # drift, `npm ci` installs a Playwright that cannot find the browsers baked into the image and
-  # every test fails at launch with "Executable doesn't exist ... run npx playwright install".
-  # The symptom names a missing browser, so it reads like an install bug rather than the version
-  # mismatch it actually is — which is why it is called out here instead of left to be debugged.
-  # Bump both together, or add `- npx playwright install --with-deps chromium` to before_script
-  # to reinstall matching browsers at the cost of a download on every run.
-  image: mcr.microsoft.com/playwright:v1.62.0-noble
+  # The image ships browsers built for ONE Playwright version, so its tag must be the version
+  # of `@playwright/test` that `npm ci` installs. `automate` replaces <PLAYWRIGHT_VERSION>
+  # with the version resolved in `tests/package-lock.json`; replace it again whenever that
+  # version changes. When the two drift, every test fails at launch with "Executable doesn't
+  # exist ... run npx playwright install", which reads like an install bug and is a version
+  # mismatch. The alternative is to run `npx playwright install --with-deps chromium` after
+  # `npm ci`, at the cost of a download on every run (the job must then run as root).
+  image: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble
   timeout: 30 minutes
-  variables:
-    # Overridden by masked project variables; do not hard-code real values here.
-    BASE_URL: "$BASE_URL"
-    API_TOKEN: "$API_TOKEN"
+  # BASE_URL and API_TOKEN reach the job by themselves once set in the project. Do not redeclare
+  # them here as `BASE_URL: "$BASE_URL"`: an unset variable could then reach the suite as
+  # that text, instead of leaving the default of `playwright.config.js` in place.
   before_script:
     - cd tests
     - npm ci
   script:
     # Retry/quarantine policy (T2): 0 automatic retries -- masking instability would hide the
     # exact signal a flakiness review exists to surface. A test tagged @quarantine
-    # by a human after a flakiness finding is excluded from this blocking job.
+    # by a human after a flakiness finding is excluded from this blocking job
+    # and runs in `e2e-quarantine` below.
     - npx playwright test --grep-invert "@quarantine"
   artifacts:
     when: always
@@ -36,3 +35,23 @@ e2e:
     reports:
       junit: tests/junit.xml
     expire_in: 14 days
+
+# Quarantined tests: executed and reported, never blocking. A later stage rather than a parallel
+# job, so that both runs do not share the application at the same time; `when: always` runs it
+# after a red `e2e` too. `--pass-with-no-tests` keeps it green when nothing is quarantined.
+e2e-quarantine:
+  extends: e2e
+  stage: quarantine
+  when: always
+  allow_failure: true
+  variables:
+    PLAYWRIGHT_JUNIT_OUTPUT_FILE: quarantine-junit.xml
+    PLAYWRIGHT_HTML_OUTPUT_DIR: quarantine-report
+  script:
+    - npx playwright test --grep "@quarantine" --pass-with-no-tests --output=quarantine-results --reporter=list,junit,html
+  artifacts:
+    paths:
+      - tests/quarantine-report/
+      - tests/quarantine-results/
+    reports:
+      junit: tests/quarantine-junit.xml

@@ -8,6 +8,11 @@ on:
     branches: [main]
   pull_request:
 
+# The job only reads the code. Without this block the token takes the repository default, which
+# may include write access.
+permissions:
+  contents: read
+
 jobs:
   playwright:
     timeout-minutes: 30
@@ -20,26 +25,30 @@ jobs:
       BASE_URL: ${{ vars.BASE_URL }}
       API_TOKEN: ${{ secrets.API_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: tests/package-lock.json
 
       - run: npm ci
 
-      # Le projet `api` tourne AVANT l'installation du navigateur, et sans lui : ses tests
-      # passent par APIRequestContext, aucun moteur n'entre dans leur resultat (ADR 0008 --
-      # le niveau est decide a la conception, `automate` le lit). Deux effets : le retour
-      # arrive plus vite sur la moitie de la suite qui n'a pas besoin de 200 Mo de navigateur,
-      # et une suite 100 % API n'installe jamais Chromium.
-      # `|| [ $? -eq 1 ]` n'est PAS ecrit ici a dessein : un projet `api` absent fait sortir
-      # Playwright en erreur, et c'est le bon comportement -- une etape qui passerait verte sur
-      # un projet inexistant est exactement la panne de porte vide corrigee deux fois en 2026.
+      # The `api` project runs BEFORE the browser is installed, and without it: its tests go
+      # through APIRequestContext, so no engine takes part in their result (the level is decided
+      # when the test book is designed; `automate` only reads it). Feedback comes sooner on the
+      # tests that need no browser download, and an API-only suite never installs Chromium.
+      # There is deliberately no `|| [ $? -eq 1 ]` here: Playwright exits in error when the `api`
+      # project does not exist, and a step that stays green on a missing project checks nothing.
+      # Its reports get their own names: each Playwright run overwrites the JUnit and HTML reports
+      # and empties the output folder of the previous one, so with the default names the browser
+      # run below would erase every `api` result.
       - name: Run the api project (no browser)
-        run: npx playwright test --project=api --grep-invert "@quarantine"
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: api-junit.xml
+          PLAYWRIGHT_HTML_OUTPUT_DIR: api-report
+        run: npx playwright test --project=api --grep-invert "@quarantine" --output=api-results
 
       - run: npx playwright install --with-deps chromium
 
@@ -47,19 +56,24 @@ jobs:
       # exact signal a flakiness review exists to surface). A test tagged @quarantine
       # by a human after a flakiness finding is excluded from the blocking run below but
       # still executed and reported separately, so it stays visible instead of disappearing.
-      # Les projets a moteur, nommes explicitement pour que le projet `api` ne soit pas rejoue
-      # une seconde fois sous navigateur. `automate` ne garde ici QUE les projets que le
-      # `playwright.config.js` genere declare reellement -- une ligne `--project=` pointant un
-      # projet inexistant fait echouer Playwright, ce qui est preferable a un oubli silencieux.
+      # The browser projects are named one by one so that `api` is not replayed here. `automate`
+      # keeps ONLY the projects the generated `playwright.config.js` declares: a `--project=`
+      # naming a missing project makes Playwright fail, which is better than a silent omission.
       - name: Run the browser projects (excludes @quarantine)
         run: >
           npx playwright test --grep-invert "@quarantine"
           --project=e2e-desktop --project=e2e-mobile --project=a11y --project=visual
 
+      # `--pass-with-no-tests` keeps this step green when nothing is quarantined, the normal case.
+      # Its reports get their own names: with the default ones, this run would overwrite the
+      # JUnit and HTML reports of the browser run above.
       - name: Run quarantined tests (non-blocking, reported separately)
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: npx playwright test --grep "@quarantine" --output=quarantine-results
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: quarantine-junit.xml
+          PLAYWRIGHT_HTML_OUTPUT_DIR: quarantine-report
+        run: npx playwright test --grep "@quarantine" --pass-with-no-tests --output=quarantine-results --reporter=list,junit,html
 
       # Uploaded on failure too (`!cancelled()`), not only on green: the run you most need the
       # trace and screenshots for is the one that failed.
@@ -68,7 +82,7 @@ jobs:
       # their absence a warning instead of turning a passing suite into a red build.
       - name: Publish JUnit + Cucumber + HTML (T1)
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qaia-reports
           path: |
@@ -76,6 +90,12 @@ jobs:
             tests/cucumber.json
             tests/playwright-report/
             tests/test-results/
+            tests/api-junit.xml
+            tests/api-report/
+            tests/api-results/
+            tests/quarantine-junit.xml
+            tests/quarantine-report/
+            tests/quarantine-results/
             .qaia/reports/**/manifest.json
           retention-days: 14
           if-no-files-found: warn

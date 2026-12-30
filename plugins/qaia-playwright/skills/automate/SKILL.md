@@ -44,8 +44,8 @@ Two architectural choices are fixed, not renegotiated per run:
 - **Quarantine** — tagging a scenario `@quarantine` once repeated runs of unchanged code have shown it
   unstable *with evidence*. Never silent, always a human decision recorded in the tag itself. CI templates
   exclude `@quarantine` from the blocking run (`--grep-invert "@quarantine"`) while still
-  executing and reporting it in a separate non-blocking step, so a flagged-flaky test stays
-  visible instead of disappearing from the suite.
+  executing it in a separate non-blocking step with its own report files, so a flagged-flaky test
+  stays visible instead of disappearing from the suite. Keep that step in whichever template you emit.
 - **Secrets and environments** — never in the session, never committed. `.env` + Playwright
   fixtures pattern.
 - **Shared mutable SUT** → serialize (`workers: 1`) or isolate per test — a real lesson from the
@@ -150,8 +150,12 @@ Two architectural choices are fixed, not renegotiated per run:
 
    The GitHub Actions template is proven by execution — a generated suite runs green on a real
    runner (`eval/ci-proof-2026-08-01/`). The GitLab and Jenkins templates are **not** yet proven
-   by a run; their Docker image tag must match the `@playwright/test` version in `package.json`
-   or every test fails at launch.
+   by a run. Their Docker image must carry the browsers of the Playwright version the suite
+   installs, or every test fails at launch: replace `<PLAYWRIGHT_VERSION>` in the template with the
+   version **resolved in the suite's `package-lock.json`** (`packages["node_modules/@playwright/test"].version`),
+   not the range in `package.json`. With no lockfile, run `npm install` first: `npm ci` needs it anyway.
+   Never leave the placeholder nor guess a version, and tell the user to change the tag each time
+   they update Playwright.
 7. **Run** the suite against the app; report pass/fail per scenario ID. Do not claim green without a real run. A scenario that cannot execute against the app is reported **blocked**, never passed.
 8. **Traceability report**: emit a table AC → scenario ID → test → result (see [`examples/medibook/traceability.md`](https://github.com/QAIA-Project/QAIA/blob/main/examples/medibook/traceability.md)); include any scenario left blocked-for-assertion by step 5, and any testability gap flagged by step 2.
 9. **Hand off to reporting.** Merge the `execution` section into `.qaia/reports/<US-ID>/manifest.json` (the standardized output contract every QAIA plugin writes to, `../../OUTPUT-CONTRACT.md`) — pass/fail/blocked, `byType`, and `scenariosAutomated`/`scenariosTotal`. `qaia-score` then reads the same manifest to gate the run.
