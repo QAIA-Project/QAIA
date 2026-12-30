@@ -10,7 +10,48 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
-## Unreleased — `qaia-core` 0.7.0 · `qaia-playwright` 0.3.3 · `qaia-score` 0.4.0
+## 2026-12-30 — tag `v0.3.0-prealpha` · `qaia-core` 0.7.0 · `qaia-playwright` 0.3.3 · `qaia-score` 0.5.0
+
+Also contains everything merged since `v0.2.0-prealpha`, listed under the three versions below.
+
+### `qaia-score` 0.5.0: the Playwright scorer reads what Playwright runs
+
+Each rule is guarded in both directions by `eval/tools/selfcheck_false_verdicts.py`. Of seven foreign
+suites, six keep their score. The mutation track was exercised with a fake runner, not with a real
+Playwright run.
+
+#### Changed
+- **`automation_score.py` reads `*.test.*` as well as `*.spec.*`**, Playwright's own default. A
+  `*.test.*`, `*.spec.tsx`, `.jsx`, `.mts` or `.cts` file that shows no sign of Playwright is set aside,
+  and every test file set aside is named in `static.notes` (#155). **Breaking**: a mixed folder can get
+  new findings and a different score.
+- **`test.only`, `test.fail.only` and `test.describe.only` are blocking** (#156). **Breaking** for a
+  suite that carries one.
+- **Skipped tests are counted apart** (`tests_active`, `tests_skipped`, `tests_conditionally_skipped`)
+  and leave the assertion and timing ratios. One foreign suite moves, 85.3 to 92.0: its 11 `test.fixme`
+  were charged as tests without assertion. **Breaking**: a suite where nothing runs, or where no test
+  is found, gets no score and exits 1.
+- Test files of another runner no longer count as page objects.
+- `automation_score.py` needs `structural_score.py` next to it. **Breaking** for a caller that copied
+  the one file.
+- A wrong call prints one `BROKEN:` line and exits 2; a `--testbook` that does not exist is refused
+  instead of ignored (#147, this scorer). **Breaking** for a caller that passed a wrong path.
+
+#### Fixed
+- The mutation track restores files byte for byte, also after Ctrl-C, SIGTERM or a closed terminal (not
+  `kill -9`). It turned CRLF into LF and lost every byte that was not UTF-8. A file that is not UTF-8
+  is never mutated and blocks, in `mutation.not_utf8` (#153).
+- A file that could not be written back is listed in `mutation.not_restored` and blocks; before, the
+  next mutation took the mutant for the original. A read-only file is reported in `mutation.errored`.
+- An edit made to a test file while it is mutated is kept, minus the inverted assertion. It was overwritten.
+- One `@low-confidence` in a French test book, or one using `Example:` or `Scenario Template:`, no
+  longer flags every scenario of the file (#154).
+- A requirement ID in Playwright's `tag` option, on a test or its group, counts as traceability (#159).
+- A test whose title sits on the line after `test(` is no longer invisible.
+- Assertions of skipped tests are no longer mutated, and a fixed wait inside a skipped group is no
+  longer charged to the other tests of the file.
+- The mutation cap is spread over the files, and `mutation.notes` says how many assertions and files
+  were not tested (#160).
 
 ### `qaia-core` 0.7.0: a lighter `generate`
 

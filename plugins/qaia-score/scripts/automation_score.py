@@ -53,7 +53,15 @@ import subprocess
 import sys
 import tempfile
 
-SPEC_GLOB = re.compile(r"\.spec\.(js|ts|mjs|cjs)$")
+# Le dossier de ce fichier, que `python -I` retire du chemin d'import.
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import structural_score  # noqa: E402  (livre a cote, dans eval/tools/ comme dans le plugin)
+
+# Le `testMatch` par defaut de Playwright. `.spec.*` seul laissait un `b.test.ts` hors du compte,
+# sans un mot, sous une note qui paraissait complete (#155).
+SPEC_GLOB = re.compile(r"\.(?:spec|test)\.[cm]?[jt]sx?$")
+# Ce qui se nomme comme un test, y compris ce que Playwright ne lance pas de lui-meme.
+TEST_FILE = re.compile(r"\.(?:spec|test|e2e)\.[cm]?[jt]sx?$")
 
 # --------------------------------------------------------------------------- static track
 
@@ -222,8 +230,11 @@ def join_chains(body):
 # `test(...)`, `test.only(...)`, `test.fixme(...)` — but never `test.describe(...)`, which is a
 # grouping block, not a test. Counting describe blocks as tests reported every suite as having a
 # "test without assertion" (found by running the tool on US-EVAL-001, not by reading it).
+#
+# Lu sur le texte entier, pas ligne a ligne : des que l'appel porte des options, un formateur met
+# le titre a la ligne, et un tel test n'etait pas compte du tout (#159).
 TEST_DECL = re.compile(
-    r"^\s*test\s*(?:\.\s*(?P<modifier>only|skip|fixme|fail|slow)\s*)?\(\s*(['\"`])(?P<title>(?:\\.|(?!\2).)*)\2")
+    r"^[^\S\n]*(?P<call>test)\s*(?:\.\s*(?P<modifier>only|skip|fixme|fail|slow)\s*(?:\.\s*only\s*)?)?\(\s*(['\"`])(?P<title>(?:\\.|(?!\3).)*)\3", re.M)
 
 # `test.fixme('x', () => {})` and `test.skip(...)` are DECLARED placeholders: Playwright reports
 # them as skipped, not passed, which is exactly the remedy `empty-test-body` recommends. Firing on
@@ -231,6 +242,8 @@ TEST_DECL = re.compile(
 # right thing — 10 of its 16 flagged bodies were `test.fixme`, found 2026-08-09 by reading the
 # source before filing rather than after.
 DECLARED_PLACEHOLDER = ("skip", "fixme", "fail")
+# `test.fail` attend un echec mais TOURNE : lui seul des trois reste un test actif.
+NEVER_RUN = ("skip", "fixme")
 QAIA_TAG = re.compile(r"@?\bQAIA[-A-Za-z0-9_]*-\d+\b")
 FEATURE_TAG = re.compile(r"@(QAIA[-A-Za-z0-9_]*-\d+)\b")
 # Une reference d'exigence, dans N'IMPORTE QUELLE convention -- pas seulement la notre.
@@ -446,12 +459,151 @@ def powerless_assertions(code, bare):
     return out, "".join(buf)
 
 
-def declaration_tail(line):
-    """Ce qui suit la declaration sur SA ligne : le corps entier d'un test ecrit sur une ligne."""
-    m = TEST_DECL.match(line)
-    rest = line[m.end():] if m else ""
-    m = re.search(r"=>\s*\{?|\bfunction\b[^{]*\{", rest)
-    return rest[m.end():] if m else ""
+# --- ce que Playwright lance vraiment, et sous quelles etiquettes ----------------------------------
+TEST_CALL = re.compile(r"(?<![\w$.])test((?:\s*\.\s*\w+)*)\s*\(")
+SKIP_CALL = re.compile(r"(?<![\w$.])(?:test\s*\.\s*info\s*\(\s*\)|testInfo|test)"
+                       r"\s*\.\s*(?:skip|fixme)\s*\(")
+CALLBACK_OPEN = re.compile(r"=>\s*\{?|\bfunction\b[^{]*\{")
+OPTIONS_OPEN = re.compile(r"\s*(?:(['\"`])(?:\\.|(?!\1).)*\1|[\w$.]+)\s*,\s*\{")
+STRING_LITERAL = re.compile(r"(['\"`])((?:\\.|(?!\1).)*)\1")
+
+
+def options_span(code, bare, opening):
+    """L'objet d'options `{ tag: ... }` de l'appel ouvert en `opening`, ou None."""
+    m = OPTIONS_OPEN.match(code, opening + 1)
+    end = m and closing(bare, m.end() - 1)
+    return (m.end() - 1, end) if end else None
+
+
+def option_tags(code, bare, span):
+    """Les etiquettes de `tag: '@x'` ou `tag: ['@x', '@y']`."""
+    key = span and re.compile(r"\btag\s*:\s*").search(bare, *span)
+    if not key:
+        return []
+    if code[key.end()] == "[":
+        return [m.group(2) for m in STRING_LITERAL.finditer(
+            code, key.end(), closing(bare, key.end()) or span[1])]
+    m = STRING_LITERAL.match(code, key.end())
+    return [m.group(2)] if m else []
+
+
+def guarded(bare, pos, callback):
+    """Vrai si l'instruction en `pos` depend d'un `if`, d'un `else` ou d'un operateur. Une fleche
+    n'en dispense que si elle est le rappel lui-meme (`callback`) : `const f = () => test.skip()`
+    definit une aide, et ne saute rien."""
+    before = re.sub(r"\b(?:await|return|void)$", "", bare[:pos].rstrip()).rstrip()
+    if before.endswith("=>"):
+        return not callback
+    if not before or before[-1] in ";{}":
+        return False
+    if re.search(r"\belse$", before):
+        return True
+    if before[-1] == ")":
+        depth, k = 0, len(before)
+        while k:
+            k -= 1
+            depth += {")": 1, "(": -1}.get(before[k], 0)
+            if depth == 0:
+                break
+        if re.search(r"\b(?:if|while|for)$", before[:k].rstrip()):
+            return True
+    return before[-1] in "&|?:,=(" or "\n" not in bare[len(before):pos]
+
+
+def suite_shape(code, bare):
+    """Ce que la declaration des tests dit d'eux, par ligne de declaration.
+
+    `skipped` et `conditional` : les tests qu'un saut touche, dans leur corps, leur groupe ou un
+    `beforeEach`. Un saut n'est dit sans condition que s'il est une instruction directe du rappel,
+    avec zero argument ou `true` ; tout le reste depend de l'execution et le test reste actif.
+    `focused` : les `.only`. `tags` : les etiquettes propres et heritees. `body` : la
+    ligne et la colonne ou commence le corps. `dead` : les lignes des tests et des groupes sautes.
+    """
+    def line_of(pos):
+        return bare.count("\n", 0, pos) + 1
+
+    calls, groups, tests, focused = {}, [], {}, []
+    for m in TEST_CALL.finditer(bare):
+        members = re.findall(r"\w+", m.group(1))
+        opening = m.end() - 1
+        if members[:1] == ["describe"] and members[-1] != "configure":
+            kind = "group"
+            groups.append((opening, closing(bare, opening) or len(bare), members,
+                           option_tags(code, bare, options_span(code, bare, opening))))
+        elif members == ["fail", "only"] or len(members) < 2 and (members or ["only"])[0] in ("only", "slow") + DECLARED_PLACEHOLDER:
+            kind = "test"
+        elif members in (["beforeEach"], ["beforeAll"]):
+            kind = "hook"
+        elif members in (["afterEach"], ["afterAll"]):
+            kind = "after"          # trop tard pour sauter quoi que ce soit
+        else:
+            kind = "other"
+        calls[opening] = (kind, line_of(m.start()))
+        if kind in ("group", "test") and members[-1:] == ["only"]:
+            focused.append((line_of(m.start()), "test." + ".".join(members)))
+
+    tags, body = {}, {}
+    for m in TEST_DECL.finditer(code):
+        opening = code.index("(", m.end("call"))
+        ln = line_of(m.start("call"))
+        tests[ln] = opening
+        span = options_span(code, bare, opening)
+        tags[ln] = option_tags(code, bare, span) + [
+            t for a, b, _members, own in groups if a < opening < b for t in own]
+        cb = CALLBACK_OPEN.search(bare, span[1] if span else m.end(), closing(bare, opening) or len(bare))
+        body[ln] = cb and (line_of(cb.end()), cb.end() - bare.rfind("\n", 0, cb.end()) - 1)
+
+    def inside(a, b):
+        return {ln for ln, pos in tests.items() if a <= pos < b}
+
+    skipped = {ln for m in TEST_DECL.finditer(code) if m.group("modifier") in NEVER_RUN
+               for ln in [line_of(m.start("call"))]}
+    conditional, dead = set(), []
+    for a, b, members, _own in groups:
+        if members[-1] in NEVER_RUN:
+            skipped |= inside(a, b)
+            dead.append((a, b))
+
+    jumps = {m.end() - 1: m.start() for m in SKIP_CALL.finditer(bare)}
+    stack = []
+    for m in re.finditer(r"[(){}\[\]]", bare) if jumps else ():
+        pos, c = m.start(), m.group()
+        if c in ")}]":
+            if stack:
+                stack.pop()
+            continue
+        if pos in jumps:
+            args = bare[pos + 1:(closing(bare, pos) or pos + 2) - 1].strip()
+            # `test.skip('titre', ...)` declare un test ; ce n'est pas un saut.
+            declares = args[:1] in tuple("'\"`") or re.search(
+                r",\s*(?:async\b|function\b|\([^()]*\)\s*=>)", args)
+            at = next((k for k in range(len(stack) - 1, -1, -1)
+                       if calls.get(stack[k], ("other",))[0] != "other"), None)
+            if not declares and (at is not None or not stack):
+                kind, ln = calls[stack[at]] if at is not None else ("file", 0)
+                if kind == "after":
+                    reach = set()
+                elif kind == "test":
+                    reach = {ln} & set(tests)
+                else:
+                    around = [g for g in groups if g[0] in stack]
+                    reach = inside(*around[-1][:2]) if around else set(tests)
+                direct = at is None or len(stack) - at <= 2
+                plain = re.fullmatch(r"(?:true\s*(?:,.*)?)?", args, re.S)
+                # Un `return` place avant le saut peut l'eviter.
+                left = at is not None and kind != "group" and re.search(
+                    r"\b(?:return|throw)\b(?!\s*$)", bare[stack[at]:jumps[pos]])
+                if direct and plain and not left and not guarded(
+                        bare, jumps[pos], at is not None and at == len(stack) - 1):
+                    skipped |= reach
+                    if kind == "group":
+                        dead.append(around[-1][:2])
+                else:
+                    conditional |= reach
+        stack.append(pos)
+    dead += [(tests[ln], closing(bare, tests[ln]) or len(bare)) for ln in skipped]
+    return {"skipped": skipped, "conditional": conditional - skipped, "focused": focused,
+            "tags": tags, "body": body, "dead": [(line_of(a), line_of(b)) for a, b in dead]}
 
 
 def first_match(rules, line):
@@ -473,7 +625,9 @@ SOURCE_GLOB = re.compile(r"\.(js|ts|mjs|cjs)$")
 
 def _walk(tests_dir):
     for root, dirs, files in os.walk(tests_dir):
-        dirs[:] = [d for d in dirs if d not in ("node_modules", "test-results", "playwright-report", ".git")]
+        # Tries : l'echantillon de la passe mutation doit etre le meme d'une machine a l'autre.
+        dirs[:] = sorted(d for d in dirs
+                         if d not in ("node_modules", "test-results", "playwright-report", ".git"))
         for f in sorted(files):
             yield os.path.join(root, f)
 
@@ -485,7 +639,7 @@ def _walk(tests_dir):
 # Vitest unit tests, producing 7 hollow-assertion findings that were all false.
 FOREIGN_RUNNER = re.compile(r"""from\s+['"](vitest|@jest/globals|jest|mocha|node:test)['"]|"""
                             r"""require\(\s*['"](vitest|jest|mocha|node:test)['"]""")
-PLAYWRIGHT_IMPORT = re.compile(r"""['"]@playwright/test['"]""")
+PLAYWRIGHT_IMPORT = re.compile(r"""['"]@playwright/(?:test|experimental-ct-\w+)['"]""")
 
 # Angular and Karma specs declare nothing: `describe`/`it` are globals injected by Jasmine, so
 # there is no import to recognise and the "no runner found, judge it anyway" branch let them in.
@@ -496,11 +650,25 @@ PLAYWRIGHT_IMPORT = re.compile(r"""['"]@playwright/test['"]""")
 JASMINE_STYLE = re.compile(r"^\s*(?:it|fit|xit)\s*\(", re.M)
 
 
+# `.test.ts` is first of all the default name of Jest and Vitest, whose `test(` is often a global:
+# no import to recognise, and `test(` is what Playwright writes too. A `.test.*` file with no
+# runner import is therefore read only if it shows Playwright: a built-in fixture taken by an
+# async callback, or `test` itself taken from a fixtures module (plain data also lives in files
+# called `fixtures`). Same proof asked of `.spec.tsx` and the like, where component tests live.
+PLAYWRIGHT_SIGN = re.compile(
+    r"\basync\s*\(\s*\{[^{}()]*\b(?:page|request|context|browser)\b[^{}()]*\}\s*(?:,\s*\w+\s*)?\)\s*=>|"
+    r"""(?:\{[^{}]*\btest\b[^{}]*\}|\btest)\s*(?:from\s+|=\s*require\(\s*)['"][^'"]*fixtures?\b[^'"]*['"]""",
+    re.I)
+NAMED_AS_PLAYWRIGHT = re.compile(r"\.spec\.(?:js|ts|mjs|cjs)$")
+
+
 def find_spec_files(tests_dir):
-    """Playwright specs only. A file that imports another runner is skipped, never scored."""
+    """Playwright tests only: (read, set aside). A file set aside is never scored, always named."""
     out, skipped = [], []
     for p in _walk(tests_dir):
         if not SPEC_GLOB.search(os.path.basename(p)):
+            if TEST_FILE.search(p):
+                skipped.append(p)
             continue
         # Lu une seule fois : `read(p)` etait appele deux fois par fichier candidat, la seconde
         # dans la ligne juste en dessous (B19). Sans consequence sur le resultat, mais un fichier
@@ -510,6 +678,8 @@ def find_spec_files(tests_dir):
         if PLAYWRIGHT_IMPORT.search(head):
             out.append(p)
         elif FOREIGN_RUNNER.search(head) or JASMINE_STYLE.search(body):
+            skipped.append(p)
+        elif not NAMED_AS_PLAYWRIGHT.search(p) and not PLAYWRIGHT_SIGN.search(body):
             skipped.append(p)
         else:
             out.append(p)     # no runner signal either way: judged, as before
@@ -524,6 +694,7 @@ def find_support_files(tests_dir, spec_files):
     specs = set(spec_files)
     return [p for p in _walk(tests_dir)
             if p not in specs
+            and not TEST_FILE.search(os.path.basename(p))     # ecarte : ni juge, ni objet de page
             and SOURCE_GLOB.search(os.path.basename(p))
             and not os.path.basename(p).startswith("playwright.config")]
 
@@ -543,11 +714,8 @@ def split_tests(text):
     sufficient: we only need to attribute a line to its owning test.
     """
     lines = text.split("\n")
-    starts = []
-    for i, line in enumerate(lines):
-        m = TEST_DECL.match(line)
-        if m:
-            starts.append((i + 1, unescape_js(m.group("title"))))
+    starts = [(text.count("\n", 0, m.start("call")) + 1, unescape_js(m.group("title")))
+              for m in TEST_DECL.finditer(text)]
     blocks = []
     for idx, (ln, title) in enumerate(starts):
         end = starts[idx + 1][0] if idx + 1 < len(starts) else len(lines) + 1
@@ -561,6 +729,8 @@ class SuiteTally:
     def __init__(self):
         self.findings = []
         self.tests_total = 0
+        self.skipped = []           # "fichier:ligne" des tests que Playwright ne lance jamais
+        self.conditional = []       # ... et de ceux qu'une condition peut faire sauter
         self.tests_with_real_assertion = 0
         self.tests_with_forbidden_wait = 0
         self.selector_role = 0
@@ -650,10 +820,15 @@ def scan_line(tally, rel, i, raw_line, line, tests_dir):
     return bool(wait)
 
 
-def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids):
+def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids, shape):
     """Juge UN test : corps vide, assertions reelles, preuve a sens unique, tracabilite."""
     title, start, end = block
     tally.tests_total += 1
+    skipped = start in shape["skipped"]
+    if skipped:
+        tally.skipped.append("%s:%d" % (rel, start))
+    elif start in shape["conditional"]:
+        tally.conditional.append("%s:%d" % (rel, start))
     body = "\n".join(raw_lines[start - 1:end - 1])
     body_lines = join_chains("\n".join(lines[start - 1:end - 1]))
     bare_body = join_chains("\n".join(bare_lines[start - 1:end - 1]))
@@ -665,11 +840,14 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids):
     # Found 2026-08-09 on `Jokimbe/ComfyUI-DrawThings-gRPC`: nine such tests, no
     # `test.fixme`/`test.skip` anywhere in the repository. Blocking — a green that means
     # nothing is worse than a red.
-    decl = TEST_DECL.match(lines[start - 1])
-    declared_placeholder = bool(decl) and decl.group("modifier") in DECLARED_PLACEHOLDER
+    decl = TEST_DECL.match("\n".join(lines[start - 1:end - 1]))
+    declared_placeholder = skipped or (bool(decl) and decl.group("modifier") in DECLARED_PLACEHOLDER)
+    # Le corps commence apres l'ouverture du rappel, ou qu'elle soit : ni les options ni les
+    # parametres ecrits sur plusieurs lignes ne sont des instructions.
+    first, col = shape["body"].get(start) or (start + 1, 0)
+    inner = [ln[col if k == 0 else 0:] for k, ln in enumerate(lines[first - 1:end - 1])]
     if not declared_placeholder and not [
-            ln for ln in [declaration_tail(lines[start - 1])] + body_lines[1:]
-            if code_of(ln).strip() and not EMPTY_BODY_NOISE.match(code_of(ln))]:
+            ln for ln in inner if code_of(ln).strip() and not EMPTY_BODY_NOISE.match(code_of(ln))]:
         tally.findings.append({"kind": "empty-test-body", "file": rel, "line": start,
                          "detail": "no executable statement: " + title[:120],
                          "blocking": True})
@@ -688,7 +866,7 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids):
     # assertions sont faibles (`toBeTruthy()`...). Mesure sur les six suites etrangeres :
     # un seul cas, et c'est un faux positif -- `expect(response.ok()).toBeTruthy()` vaut
     # `toBe(true)` sur un booleen. Une regle lexicale qui punit un idiome n'entre pas.
-    if real_assertions:
+    if real_assertions and not skipped:
         tally.tests_with_real_assertion += 1
     elif declared_placeholder:
         # `test.fixme(...)` reports as SKIPPED, not passed. It has no assertion by
@@ -723,17 +901,19 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids):
     # donc comme trace, mais n'est jamais declare « pendant » faute de figurer dans un
     # cahier QAIA -- sans cette separation, noter une suite tierce en fournissant un
     # cahier aurait signale chacun de ses identifiants comme invente.
-    tag = QAIA_TAG.search(title)
-    ref = tag or REQ_REF.search(title)
+    # L'option `tag` de Playwright vaut le titre : `--grep` y trouve l'identifiant aussi (#159).
+    labels = [title] + shape["tags"].get(start, [])
+    tag = [m.group(0).lstrip("@") for m in map(QAIA_TAG.search, labels) if m]
+    ref = tag or any(REQ_REF.search(label) for label in labels)
     if ref:
         tally.tagged_tests += 1
     if tag:
-        sid = tag.group(0).lstrip("@")
-        tally.seen_ids.add(sid)
-        # Un identifiant par TEST : `seen_ids` est un ensemble et perd la multiplicite,
+        # Une entree par TEST : `seen_ids` est un ensemble et perd la multiplicite,
         # dont la penalite de tracabilite a besoin (B14).
-        tally.ids_per_test.append(sid)
-        if sid in flagged_ids and not FLAG_IN_CODE.search(body):
+        tally.ids_per_test.append(tag)
+    for sid in sorted(set(tag)):
+        tally.seen_ids.add(sid)
+        if sid in flagged_ids and not FLAG_IN_CODE.search("\n".join([body] + labels[1:])):
             tally.findings.append({"kind": "flag-dropped", "file": rel, "line": start,
                              "detail": sid + " rests on an open question in the test book "
                                        "(@low-confidence / # open: Q) and the generated test "
@@ -746,7 +926,7 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids):
         # ecrite en toutes lettres plutot que deduite de la branche precedente.
         tally.convention_findings["traceability"].append(
             {"kind": "untraceable-test", "file": rel, "line": start,
-             "detail": "no requirement reference in the test title: " + title[:120],
+             "detail": "no requirement reference in the test title or tags: " + title[:120],
              "blocking": False})
 
 
@@ -761,6 +941,12 @@ def scan_spec(tally, path, tests_dir, flagged_ids, check_pom):
     lines, bare_lines = code.split("\n"), bare.split("\n")
     rel = os.path.relpath(path, tests_dir)
     blocks = split_tests(code)
+    shape = suite_shape(code, bare)
+    for ln, name in shape["focused"]:
+        tally.findings.append({"kind": "focused-test", "file": rel, "line": ln,
+                         "detail": name + ": every test that is not focused is left out of the run, "
+                                          "and the report stays green",
+                         "blocking": True})
     wait_lines = []
     tally.findings.extend(dict(f, file=rel) for f in powerless)
 
@@ -784,13 +970,17 @@ def scan_spec(tally, path, tests_dir, flagged_ids, check_pom):
 
     # Discipline temporelle (#112) : une attente fixe hors de tout test -- dans un hook
     # `beforeEach` ou un helper du fichier -- touche chacun des tests du fichier.
-    wait_outside = any(not any(s <= w < e for _t, s, e in blocks) for w in wait_lines)
-    for title, start, end in blocks:
+    # Une attente d'un test ou d'un groupe saute ne coute rien ; celle d'un hook ecrit APRES un test
+    # saute coute a tous, alors que le decoupage l'attribue a ce test.
+    wait_lines = [w for w in wait_lines if not any(a <= w <= b for a, b in shape["dead"])]
+    active = [b for b in blocks if b[1] not in shape["skipped"]]
+    wait_outside = any(not any(s <= w < e for _t, s, e in active) for w in wait_lines)
+    for title, start, end in active:
         if wait_outside or any(start <= w < end for w in wait_lines):
             tally.tests_with_forbidden_wait += 1
 
     for block in blocks:
-        scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids)
+        scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids, shape)
 
     if check_pom:
         uses_fixtures = re.search(r"require\s*\(\s*['\"].*fixtures|from\s+['\"].*fixtures", text)
@@ -828,7 +1018,7 @@ def cross_check_book(tally, feature_ids):
     # sont pendants. Dix tests partageant un meme identifiant pendant n'etaient penalises
     # qu'une fois, parce que `seen_ids` est un ensemble et perd la multiplicite (B14).
     _dangling = set(dangling)
-    tests_with_dangling_id = sum(1 for sid in tally.ids_per_test if sid in _dangling)
+    tests_with_dangling_id = sum(1 for ids in tally.ids_per_test if _dangling & set(ids))
     for sid in dangling:
         tally.findings.append({"kind": "test-without-scenario", "file": "<suite>", "line": 0,
                          "detail": sid + " — aucun scenario de ce nom dans le cahier de test",
@@ -921,8 +1111,11 @@ def suite_budget(tally, profile, has_pages_dir, fixtures_path, pom_has_locators,
         excluded["traceability"] = ("no test carries a requirement reference: this suite has no "
                                     "traceability convention to measure, NOT ASSESSED")
 
+    # Un test saute n'est ni credite ni reproche : ses assertions ne s'executent pas (#156). La
+    # tracabilite, elle, est une propriete du code ecrit et garde tous les tests.
+    active = tally.tests_total - len(tally.skipped)
     raw_values = {
-        "substantive_assertions": pct(tally.tests_with_real_assertion, tally.tests_total),
+        "substantive_assertions": pct(tally.tests_with_real_assertion, active),
         # `robust_selectors` est deja une note sur 25 : on la ramene en fraction.
         "robust_selectors": (robust_selectors / 25.0) if selectors_applicable else 0.0,
         # Credite sur le CONTENU, pas sur l'existence de deux chemins : un `pages/` vide et un
@@ -937,7 +1130,7 @@ def suite_budget(tally, profile, has_pages_dir, fixtures_path, pom_has_locators,
         # On penalise les tests concernes (B14).
         "traceability": pct(max(0, tally.tagged_tests - tests_with_dangling_id), tally.tests_total),
         # Part des tests qu'aucune attente fixe ne touche, ni dans leur corps ni dans un hook.
-        "timing_discipline": 1.0 - pct(tally.tests_with_forbidden_wait, tally.tests_total),
+        "timing_discipline": 1.0 - pct(tally.tests_with_forbidden_wait, active),
     }
 
     total_weight = sum(WEIGHTS[k] for k in applicable) or 1.0
@@ -1035,6 +1228,21 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
                            "comparableWith": None},
         }
 
+    # Meme refus quand tout est saute : rien ne tourne, donc rien n'est note.
+    if tally.tests_total == len(tally.skipped):
+        return {
+            "score": None, "gate": "UNSCORED", "budget": {},
+            "counts": {"spec_files": len(spec_files), "tests": tally.tests_total,
+                       "tests_active": 0, "tests_skipped": tally.tests_total},
+            "findings": tally.findings,
+            "notes": [{"kind": "suite-skipped", "file": ".", "line": 0,
+                       "detail": "every test of this suite is skipped: nothing runs, so no score "
+                                 "is emitted"}],
+            "profile": profile,
+            "scoreScope": {"assessed": [], "excluded": [], "narrow": True,
+                           "comparableWith": None},
+        }
+
     applicable, excluded, budget = suite_budget(
         tally, profile, has_pages_dir, fixtures_path, pom_has_locators, tests_with_dangling_id)
 
@@ -1065,6 +1273,16 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
                                 "they are a known fragility -- a judgement only the suite's "
                                 "owner can make." % tally.selector_raw})
 
+    for kind, where, what in (
+            ("skipped-tests", tally.skipped, "never run (skipped by their declaration, their group "
+             "or their body) and are left out of the assertion and timing ratios"),
+            ("conditionally-skipped-tests", tally.conditional, "can be skipped by a condition this "
+             "tool cannot evaluate, and are counted as active")):
+        if where:
+            notes.append({"kind": kind, "file": ".", "line": 0,
+                          "detail": "%d of %d test(s) %s: %s" % (len(where), tally.tests_total,
+                                                                 what, ", ".join(where))})
+
     score = round(sum(budget.values()), 1)
 
     return {
@@ -1073,6 +1291,9 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
         "counts": {
             "spec_files": len(spec_files),
             "tests": tally.tests_total,
+            "tests_active": tally.tests_total - len(tally.skipped),
+            "tests_skipped": len(tally.skipped),
+            "tests_conditionally_skipped": len(tally.conditional),
             "tests_with_real_assertion": tally.tests_with_real_assertion,
             "tests_with_forbidden_wait": tally.tests_with_forbidden_wait,
             "role_selectors": tally.selector_role,
@@ -1238,20 +1459,52 @@ def grep_pattern(title):
     return re.sub(r"([.^$*+?()\[\]{}|\\/])", r"\\\1", title)
 
 
-# Fichiers actuellement mutes, avec leur texte d'origine. Le mutant est construit pour que
+# Fichiers actuellement mutes, avec leurs OCTETS d'origine : un texte decode puis reecrit perdait les
+# fins de ligne CRLF et tout octet hors UTF-8 (#153). Le mutant est construit pour que
 # les assertions PASSENT : le laisser sur disque est pire que de ne rien faire. Un `finally`
 # ne couvre ni Ctrl-C ni SIGTERM -- d'ou le filet ci-dessous. Seul SIGKILL reste hors de
 # portee, et c'est dit dans le README de l'outil plutot que tu.
 _PENDING = {}
+# Ce que la passe a ecrit : (mutant, ligne inversee, ligne d'origine), en octets.
+_MUTANT = {}
+_EDITED = set()    # modifies par l'utilisateur, ligne inversee non retrouvee : plus touches
+
+
+def _undo_in_edited(current, path):
+    """Le fichier modifie par l'utilisateur pendant sa mutation, sans la ligne inversee.
+
+    None si on ne sait pas la retirer sans risque : leur version est alors laissee telle quelle.
+    """
+    mutant, inverted, line = _MUTANT[path]
+    lines = current.split(b"\n")
+    if inverted not in lines:
+        return current if line in lines else None    # leur editeur portait encore l'original
+    if mutant.split(b"\n").count(inverted) > 1 or lines.count(inverted) > 1:
+        return None
+    lines[lines.index(inverted)] = line
+    return b"\n".join(lines)
 
 
 def _restore_one(path):
-    text = _PENDING.pop(path, None)
-    if text is None:
+    raw = _PENDING.get(path)
+    if raw is None:
         return
     try:
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text)
+        with open(path, "rb") as fh:
+            current = fh.read()
+        # Un debut de mutant est une ecriture interrompue ; tout autre contenu est de l'utilisateur.
+        if current != raw and not _MUTANT[path][0].startswith(current):
+            raw = _undo_in_edited(current, path)
+            if raw is None:
+                _EDITED.add(path)
+                sys.stderr.write("ATTENTION : %s a ete modifie pendant sa mutation et peut garder une "
+                                 "assertion INVERSEE ; votre version est laissee telle quelle\n" % path)
+                return
+        if current != raw:                  # sinon le mutant n'a jamais pu etre ecrit
+            with open(path, "wb") as fh:
+                fh.write(raw)
+        # Retire APRES l'ecriture : interrompue, elle est reprise par le `atexit`.
+        _PENDING.pop(path, None)
     except Exception as exc:
         sys.stderr.write("ATTENTION : %s est reste MUTE (restauration impossible : %s)\n"
                          % (path, exc))
@@ -1262,12 +1515,24 @@ def _restore_all(*_a):
         _restore_one(path)
 
 
+def _leave(*_a):
+    # Un second Ctrl-C couperait la restauration elle-meme.
+    for name in _SIGNALS:
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), signal.SIG_IGN)
+    sys.exit(130)
+
+
+# SIGHUP : le terminal ferme, ou la liaison ssh coupee. `nohup` l'ignore, et cela reste vrai.
+_SIGNALS = ("SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP")
 atexit.register(_restore_all)
-for _sig in ("SIGINT", "SIGTERM", "SIGBREAK"):
-    if hasattr(signal, _sig):
+for _sig in _SIGNALS:
+    if hasattr(signal, _sig) and not (
+            _sig == "SIGHUP" and signal.getsignal(signal.SIGHUP) == signal.SIG_IGN):
         try:
-            signal.signal(getattr(signal, _sig),
-                          lambda *_a: (_restore_all(), sys.exit(130)))
+            # Sortir suffit : le `finally` puis le `atexit` restaurent. Restaurer ICI, au milieu de
+            # l'ecriture du mutant, laissait la fermeture du fichier reecrire le mutant par-dessus.
+            signal.signal(getattr(signal, _sig), _leave)
         except (ValueError, OSError):
             pass  # pas le thread principal : le atexit suffit
 
@@ -1279,6 +1544,30 @@ def outside(path, tests_dir):
         return os.path.commonpath([root, os.path.realpath(path)]) != root
     except ValueError:          # deux lecteurs Windows differents
         return True
+
+
+def spread(count, wanted):
+    """`wanted` rangs parmi `count`, a intervalles egaux. Sans hasard : deux passes se comparent."""
+    return [k * count // wanted for k in range(wanted)]
+
+
+def sample(candidates, cap):
+    """`cap` mutations reparties entre les fichiers, puis dans chaque fichier. Les 25 premieres
+    rencontrees n'eprouvaient que les premiers fichiers d'une grande suite (#160)."""
+    by_file = {}
+    for cand in candidates:
+        by_file.setdefault(cand["file"], []).append(cand)
+    groups = list(by_file.values())
+    if len(groups) > cap:
+        groups = [groups[k] for k in spread(len(groups), cap)]
+    quota = [0] * len(groups)
+    left = cap
+    while left:
+        for k, group in enumerate(groups):
+            if left and quota[k] < len(group):
+                quota[k] += 1
+                left -= 1
+    return [group[k] for group, n in zip(groups, quota) for k in spread(len(group), n)]
 
 
 def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, timeout):
@@ -1295,16 +1584,24 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
 
     candidates = []
     out_of_suite = []
+    not_utf8 = []
+    in_skipped = 0
     for path in spec_files:
         # Muter, c'est ecrire. Un `*.spec.ts` qui est un lien vers un fichier exterieur ferait
         # reecrire ce fichier-la, que personne n'a designe.
         if outside(path, tests_dir):
             out_of_suite.append(os.path.relpath(path, tests_dir))
             continue
-        text = read(path)
+        try:
+            with open(path, "rb") as fh:
+                text = fh.read().decode("utf-8")
+        except UnicodeDecodeError:
+            not_utf8.append(os.path.relpath(path, tests_dir))
+            continue
         lines = text.split("\n")
         code, bare = mask_js(text)
         blocks = split_tests(code)
+        never_run = suite_shape(code, bare)["skipped"]
         bare_lines = bare.split("\n")
         for i, line in enumerate(lines, start=1):
             if not EXPECT_CALL.search(bare_lines[i - 1]):
@@ -1314,34 +1611,66 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
             mutated, desc = mutate_line(line)
             if mutated is None or mutated == line:
                 continue
-            owner = None
+            owner = first = None
             for title, start, end in blocks:
                 if start <= i < end:
-                    owner = title
+                    owner, first = title, start
                     break
+            if first in never_run:
+                in_skipped += 1     # Playwright sort 0 sans la lancer : une fausse survivante
+                continue
             candidates.append({"file": path, "line": i, "test": owner,
                                "original": line.strip()[:200], "mutation": desc,
                                "mutated_line": mutated})
 
     skipped = 0
+    notes = []
+    if in_skipped:
+        notes.append({"kind": "mutation-skipped-tests",
+                      "detail": "%d assertion(s) sit in tests that never run and were not mutated"
+                                % in_skipped})
     if max_mutations and len(candidates) > max_mutations:
-        skipped = len(candidates) - max_mutations
-        candidates = candidates[:max_mutations]
+        found, files = len(candidates), {c["file"] for c in candidates}
+        skipped = found - max_mutations
+        candidates = sample(candidates, max_mutations)
+        untouched = sorted(os.path.relpath(p, tests_dir)
+                           for p in files - {c["file"] for c in candidates})
+        notes.append({"kind": "mutation-sampled",
+                      "detail": "%d of %d mutable assertion(s) were NOT tested, and %d of %d file(s) "
+                                "were not touched at all%s. The kill rate is that of a sample; "
+                                "--max-mutations 0 removes the cap."
+                                % (skipped, found, len(untouched), len(files),
+                                   ": " + ", ".join(untouched) if untouched else "")})
 
     survived, killed, errored, not_run = [], 0, [], []
+    as_found = {}
     for cand in candidates:
         path = cand["file"]
-        original_text = read(path)
-        lines = original_text.split("\n")
+        # Une restauration manquee (fichier verrouille) a laisse un mutant sur disque : le relire
+        # en ferait l'original.
+        original = _PENDING.get(path)
+        if original is None:
+            with open(path, "rb") as fh:
+                original = fh.read()
+        if original != as_found.setdefault(path, original) or path in _EDITED:
+            errored.append({"file": os.path.relpath(path, tests_dir), "line": cand["line"],
+                            "reason": "the file was edited during the run"})
+            continue
+        lines = original.decode("utf-8").split("\n")
+        line = lines[cand["line"] - 1]
         lines[cand["line"] - 1] = cand["mutated_line"]
-        _PENDING[path] = original_text
+        mutant = "\n".join(lines).encode("utf-8")
+        _MUTANT[path] = (mutant, cand["mutated_line"].encode("utf-8"), line.encode("utf-8"))
+        _PENDING[path] = original
         try:
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write("\n".join(lines))
+            with open(path, "wb") as fh:
+                fh.write(mutant)
             cmd = list(base_cmd)
             if cand["test"]:
                 cmd = list(base_cmd) + ["--grep", grep_pattern(cand["test"])]
             rc, rout = run_cmd(cmd, run_cwd, timeout)
+        except OSError as exc:              # lecture seule, verrou, disque plein
+            rc, rout = None, "OSError: %s" % exc
         finally:
             _restore_one(path)
 
@@ -1372,6 +1701,9 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
         "not_run": not_run,
         "skipped_over_cap": skipped,
         "outside_suite": out_of_suite,
+        "not_utf8": not_utf8,
+        "not_restored": [os.path.relpath(p, tests_dir) for p in _PENDING],
+        "notes": notes,
         # `killed` is now over `total - len(not_run)`. A report that divides by `total` while
         # not_run is non-empty overstates the coverage, which is exactly the bug this field exists
         # to make visible.
@@ -1411,7 +1743,10 @@ def collect_feature_ids(testbook):
             m = FEATURE_TAG.search(line)
             if m:
                 block_ids.append(m.group(1))
-            if line.strip().startswith("Scenario"):
+            # Le scoreur structurel decide de ce qui ouvre un scenario, en anglais comme en
+            # francais : `startswith("Scenario")` ne fermait aucun en-tete de `Scénario:`, et un
+            # seul drapeau valait alors pour tout le fichier (#154).
+            if ":" in line and structural_score.parse_scenarios(line):
                 # Fin de l'en-tete : le drapeau vaut pour tous les identifiants qu'il contient,
                 # quel que soit leur ordre. La version precedente attribuait le drapeau au
                 # PROCHAIN identifiant vu, si bien qu'un `@QAIA-X-001` place AVANT le
@@ -1426,12 +1761,20 @@ def collect_feature_ids(testbook):
     return ids, flagged
 
 
+class Parser(argparse.ArgumentParser):
+    """Une faute d'appel tient en une ligne `BROKEN:` et rend 2, comme chez les autres scoreurs."""
+
+    def error(self, message):
+        print("BROKEN: %s (see --help)" % message, file=sys.stderr)
+        sys.exit(2)
+
+
 def main():
     # Une sortie redirigee prend l'encodage de la console Windows (cp1252), et le JSON est lu en UTF-8.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tests-dir", required=True, help="directory holding the generated .spec files")
     ap.add_argument("--testbook", help="test book dir or .feature file, for traceability cross-check")
     ap.add_argument("--run-cwd", help="cwd for the Playwright run (defaults to --tests-dir)")
@@ -1452,20 +1795,29 @@ def main():
                          "2026-08-24. Sans effet, conserve pour ne pas casser les appelants.")
     ap.add_argument("--out", help="write JSON here instead of stdout")
     args = ap.parse_args()
+    if args.testbook and not os.path.exists(args.testbook):
+        ap.error("--testbook does not exist: %s" % args.testbook)
+    if args.out and not os.path.isdir(os.path.dirname(os.path.abspath(args.out))):
+        ap.error("--out: no such directory: %s" % os.path.dirname(os.path.abspath(args.out)))
+    if args.max_mutations < 0:
+        ap.error("--max-mutations must be 0 (no cap) or more")
+    try:
+        # shlex des l'entree : `run_cmd` n'accepte plus qu'une liste argv (B8).
+        run_argv = shlex.split(args.run_cmd or "", posix=(os.name != "nt"))
+    except ValueError as exc:
+        ap.error("--run-cmd: %s" % exc)
 
     tests_dir = os.path.abspath(args.tests_dir)
     if not os.path.isdir(tests_dir):
-        print("error: --tests-dir does not exist: %s" % tests_dir, file=sys.stderr)
-        return 2
+        ap.error("--tests-dir does not exist: %s" % tests_dir)
     spec_files, foreign_runner_files = find_spec_files(tests_dir)
     if foreign_runner_files:
-        print("note: %d .spec file(s) skipped — they import Vitest/Jest/Mocha, and every rule here "
-              "is Playwright-specific:" % len(foreign_runner_files), file=sys.stderr)
+        print("note: %d test file(s) not scored — nothing shows they are Playwright's, and every "
+              "rule here is Playwright-specific:" % len(foreign_runner_files), file=sys.stderr)
         for p in foreign_runner_files[:10]:
             print("        " + os.path.relpath(p, tests_dir), file=sys.stderr)
     if not spec_files:
-        print("error: no Playwright .spec.* files under %s" % tests_dir, file=sys.stderr)
-        return 2
+        ap.error("no Playwright .spec.* or .test.* file under %s" % tests_dir)
 
     support_files = find_support_files(tests_dir, spec_files)
     # If pages/ lives one level up (the automation/{tests,pages} layout), its files are
@@ -1485,19 +1837,24 @@ def main():
               file=sys.stderr)
     static = static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids,
                           profile=profile)
+    if foreign_runner_files:
+        names = [os.path.relpath(p, tests_dir) for p in foreign_runner_files]
+        static["notes"].append({
+            "kind": "test-files-not-scored", "file": ".", "line": 0, "files": names,
+            "detail": "%d test file(s) NOT scored, because they belong to another runner or show no "
+                      "sign of Playwright: %s" % (len(names), ", ".join(names))})
 
     if args.skip_mutation:
         mutation = {"status": "skipped", "blocker": "--skip-mutation requested",
                     "total": 0, "killed": 0, "survived": []}
-    elif not args.run_cmd:
+    elif not run_argv:
         mutation = {"status": "skipped",
                     "blocker": "no --run-cmd given: the judged suite was NOT executed, so its "
                                "assertions have not been shown to be load-bearing",
                     "total": 0, "killed": 0, "survived": []}
     else:
-        # shlex des l'entree : `run_cmd` n'accepte plus qu'une liste argv (B8).
         mutation = mutation_track(spec_files, tests_dir, os.path.abspath(args.run_cwd or tests_dir),
-                                  shlex.split(args.run_cmd, posix=(os.name != "nt")),
+                                  run_argv,
                                   args.max_mutations, args.timeout)
 
     blocking = []
@@ -1521,6 +1878,16 @@ def main():
         blocking.append("mutation-outside-suite: %d spec file(s) are symbolic links leading out of the suite and were NOT "
                         "mutated: %s. Point --tests-dir at the real files."
                         % (len(linked), ", ".join(linked[:5])))
+    undecodable = mutation.get("not_utf8") or []
+    if undecodable:
+        blocking.append("mutation-not-utf8: %d spec file(s) are not valid UTF-8 and were NOT mutated: "
+                        "%s. Save them as UTF-8 to have their assertions tested."
+                        % (len(undecodable), ", ".join(undecodable[:5])))
+    mutant = mutation.get("not_restored") or []
+    if mutant:
+        blocking.append("mutation-not-restored: %d spec file(s) could not be restored and may still hold an "
+                        "inverted assertion: %s. Check them against version control."
+                        % (len(mutant), ", ".join(mutant)))
     nr = mutation.get("not_run") or []
     if nr:
         # Blocking, not informational: a run that reports "n/n killed" while n assertions were never
@@ -1550,7 +1917,8 @@ def main():
         print("written: %s" % args.out)
     else:
         print(text)
-    return 1 if blocking else 0
+    # Sans note, il n'y a pas de vert a rendre : meme regle que `structural_score.py`.
+    return 1 if blocking or static["score"] is None else 0
 
 
 if __name__ == "__main__":

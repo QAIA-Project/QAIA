@@ -31,7 +31,7 @@ averaging them hides whichever is worse.
 
 ## Prerequisites
 
-- The generated test directory (`*.spec.js`, `pages/`, `fixtures.js`, `playwright.config.js`).
+- The generated test directory (`*.spec.*` or `*.test.*`, `pages/`, `fixtures.js`, `playwright.config.js`).
 - The source test book — `.feature`, `coverage-matrix.md`, `synthesis.md`. Without it, tracks 1
   and 2 still run; the rubric's fidelity dimensions cannot be scored, and you say so rather than
   scoring them anyway.
@@ -59,7 +59,13 @@ python "${CLAUDE_PLUGIN_ROOT}/scripts/automation_score.py" \
 This reads the suite and never runs it. The mutation track needs `--run-cmd "npx playwright test"`,
 which **executes the judged code with the user's rights**: ask first, and add it only on a yes.
 
-It prints JSON on stdout and exits 1 as soon as a finding is blocking. Standard library only.
+It prints JSON on stdout and exits 1 as soon as a finding is blocking, or when no score can be given.
+A wrong call prints one `BROKEN:` line and exits 2. Standard library only.
+
+**Which files are read.** `*.spec.*` and `*.test.*`, Playwright's own default. A file that imports
+another runner is set aside, and so is a `*.test.*` or `*.spec.tsx` file that shows no sign of
+Playwright: Jest, Vitest and component tests use the same names. Every file set aside is named in the `test-files-not-scored` note. **Read
+that list out**: a score that leaves test files out is not the score of the whole suite.
 
 > Si `${CLAUDE_PLUGIN_ROOT}` n'est pas defini dans votre environnement, le fichier se
 > trouve a cote de cette skill : `../../scripts/` depuis le dossier du SKILL.md.
@@ -87,7 +93,7 @@ estimate, not the scorer's verdict**.
 | Timing discipline | 15 | always | share of tests no fixed wait (`waitForTimeout`, `networkidle`) touches, in their body or in a hook of their file |
 | Robust selectors | 25 | the suite uses a role locator somewhere | `getByRole`/`getByTestId` versus raw CSS/XPath selectors |
 | POM-as-fixtures | 20 | the suite shows a page-object structure | specs import the fixtures rather than driving `page` directly |
-| Traceability | 25 | at least one test carries a requirement reference | tests carrying a resolvable reference, and test book scenarios having a test |
+| Traceability | 25 | at least one test carries a requirement reference | tests carrying a resolvable reference in their title or in Playwright's `tag` option (their own or their group's), and test book scenarios having a test |
 
 The weights are **rescaled to 100 over the dimensions assessed**. A dimension not assessed is
 named in `scoreScope.excluded` and in `notes`, never scored zero; `--profile qaia` assesses all
@@ -98,11 +104,19 @@ measured against it on seven foreign suites and refused: 8 of their 22 waits pro
 XSS fired, no layout shift), where a delay is the test itself. **Read the findings, not only the
 total**: a large suite dilutes its waits.
 
+**Tests that never run are counted apart.** `tests_skipped` holds those skipped by their declaration,
+their group, or an unconditional `test.skip()` in their body or a `beforeEach`; they are neither
+credited nor charged in the two always-assessed dimensions, and a suite where everything is skipped
+gets no score. `tests_conditionally_skipped` holds those a condition may skip
+(`test.skip(isMobile, 'reason')`): they stay in `tests_active`. Report both next to the score.
+
 **Findings that are blocking regardless of score:**
 
 - a test whose scenario has a `Then` but whose body contains **zero** assertions;
 - a tautological or contentless assertion (`expect(true).toBe(true)`, a literal or a variable
   compared to itself);
+- `test.only`, `test.fail.only` or `test.describe.only`: every other test is left out of the run and the report stays
+  green;
 - a web-first matcher without `await` (`expect(locator).toBeVisible();`): the test ends before the
   verdict;
 - `.toBeDefined()` / `.not.toBeNull()` on a locator handle — always truthy, since locators are
@@ -146,6 +160,14 @@ nothing.
 - **Survivors are blocking.** Report each with `file:line` and the inversion applied.
 - A spec file that is a symbolic link leading out of the suite is never mutated: it is listed in
   `mutation.outside_suite` and blocks, because its assertions were not tested.
+- Files are restored byte for byte, also after an interruption (a `kill -9` excepted). An edit the
+  user makes meanwhile is kept, minus the inverted line, and the file's remaining mutations go to
+  `mutation.errored`. When that line cannot be told apart, or the file cannot be written, it is listed in
+  `mutation.not_restored` and blocks. **Tell the user not to edit the suite during the run.** A file that is not valid UTF-8 is never
+  mutated: it is listed in `mutation.not_utf8` and blocks, for the same reason.
+- Only `--max-mutations` assertions are tested (25 by default, 0 for all), spread over the files. When
+  some are left out, `mutation.notes` says how many assertions and files: **quote it with the kill
+  rate**, which is then that of a sample.
 - If the suite cannot run, report `mutation.status = blocked` and say plainly that **the
   assertions have not been shown to be load-bearing.** Do not let a good static score stand in
   for it, and do not present the run as scored. The same sentence is owed for **any** state that
