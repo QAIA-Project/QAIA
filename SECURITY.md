@@ -24,11 +24,12 @@ Reports are especially welcome on:
 
 ## Hardening commitments
 
-State as of 2026-11-23, checked against the repository rather than copied from a plan (the original M0 checklist is archived in `docs/archive/M0-CHECKLIST.md`):
+State as of 2026-11-23 (Dependabot row: 2026-12-30), checked against the repository rather than copied from a plan (the original M0 checklist is archived in `docs/archive/M0-CHECKLIST.md`):
 
 | Commitment | State |
 |---|---|
 | GitHub Actions pinned by commit SHA | **active** — every `uses:` in `.github/workflows/` |
+| Dependencies updated by Dependabot, one grouped pull request a month | **active** for version updates (`.github/dependabot.yml`, 2026-12-30); security alerts are **not active**, they are a repository setting |
 | Scorers shipped as readable, pinned Python, identical to their tested source | **active** — checked in CI |
 | Branch protection on `main` | **not active** (the API answers "Branch not protected") |
 | Signed releases | **not active** — the tags (`v0.1.0-prealpha`, `v0.2.0-prealpha`) are annotated but not signed |

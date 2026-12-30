@@ -13,7 +13,7 @@ itself already lives as prose in docs/OUTPUT-CONTRACT.md; this is a second, exec
 the same rules, not a new source of truth.
 
 Usage: python3 validate_manifest.py <manifest.json> [<manifest2.json> ...]
-       python3 validate_manifest.py --batch <dir>   # recursively finds manifest.json files
+       python3 validate_manifest.py --batch <dir>   # recursively finds manifest*.json files
 """
 import sys, os, json, glob, re
 
@@ -396,11 +396,11 @@ def main(argv):
         print("no manifest given")
         return 2
     if argv[0] == "--batch":
-        targets = sorted(glob.glob(os.path.join(argv[1], "**", "manifest.json"), recursive=True))
+        targets = sorted(glob.glob(os.path.join(argv[1], "**", "manifest*.json"), recursive=True))
     else:
         targets = argv
     if not targets:
-        print("no manifest.json found")
+        print("no manifest*.json found")
         return 2
     exit_code = 0
     for target in targets:

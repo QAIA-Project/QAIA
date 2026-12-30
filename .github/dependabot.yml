@@ -1,0 +1,25 @@
+# Mises a jour de version, une PR groupee par mois et par ecosysteme.
+# Les dossiers de campagne sous `eval/` sont geles : ce sont des preuves datees, pas du code vivant.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /mcp-bridge
+      - /site-qa/tests
+      - /examples/booking-api-demo/tests
+      - /examples/expense-demo/tests
+      - /examples/medibook/tests
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns: ["*"]

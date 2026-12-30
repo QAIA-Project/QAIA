@@ -9,6 +9,8 @@ help: ## Affiche cette aide
 setup: ## Installe les dependances de la demo et de ses tests
 	cd examples/expense-demo/tests && npm install
 
+# LA liste des controles : la CI lance cette cible et rien d'autre. Le pourquoi de chacun est en
+# tete de son script. `check_repo_structure.py` refuse un controle absent d'ici ou recopie en CI.
 check: ## Lance tous les controles que la CI lance (skills, provenance, outillage)
 	python eval/tools/lint_skills.py
 	python eval/tools/check_skill_counts.py
@@ -33,26 +35,16 @@ check: ## Lance tous les controles que la CI lance (skills, provenance, outillag
 	python eval/tools/check_level_discharge.py
 	python eval/tools/selfcheck_level_discharge.py
 	python eval/tools/selfcheck_manifest_bylevel.py
-	# La CI balaie `find plugins eval -name 'manifest*.json'` ; il n'existe aucun
-	# manifest*.json sous `plugins/`, donc les deux perimetres sont equivalents en pratique.
-	# J'y avais ajoute `--batch plugins` « pour qu'ils le restent » : l'outil sort 2 sur un
-	# ensemble vide et la CI est passee au rouge. Je l'avais cru inoffensif parce que j'avais
-	# lu `$?` APRES un pipe -- donc le code de `tail`, pas celui de l'outil.
-	# Le balayage disait `eval` seul. Les DEUX manifestes en contrat 1.1 -- ceux qui prouvent
-	# le chantier `design.byLevel` -- vivent sous `examples/` et `site-qa/`, donc hors du
-	# validateur ecrit pour eux (releve le 2026-08-11 par une relecture hostile, troisieme
-	# faute de perimetre du meme jour). Le balayage part desormais de la racine.
+	# Depuis la racine : les manifestes de `examples/` et `site-qa/` comptent aussi.
 	python eval/tools/validate_manifest.py --batch .
-	# Ce qui suit manquait vraiment : la cible se disait « tous les controles que la CI lance »
-	# et en omettait la moitie. Un nouveau venu la voyait verte, poussait, et decouvrait la CI
-	# rouge -- ce qui est pire que pas de cible du tout.
-	# Les trois portes de structure -- sources du marketplace relatives, rien d'executable sous
-	# plugins/, contrat de sortie identique partout -- etaient ecrites en shell dans ci.yml
-	# seulement. Les recopier ici en aurait fait une deuxieme copie a maintenir, la faute meme
-	# qu'on venait de corriger sur le perimetre Gherkin. Un script, appele des deux endroits.
 	python eval/tools/check_universal_default.py
 	python eval/tools/check_skill_cli_claims.py
 	python eval/tools/check_repo_structure.py
+	# Le produit passe son propre outil : la suite et les cahiers de la demo ExpenseFlow.
+	# Sans la piste mutation, qui exige l'application demarree.
+	python eval/tools/automation_score.py --tests-dir examples/expense-demo/tests \
+	  --testbook examples/expense-demo/qaia-journey/testbooks/US-004 --skip-mutation
+	python eval/tools/structural_score.py --batch examples/expense-demo/qaia-journey/testbooks/US-004
 	@echo "--- tests du pont MCP ---"
 	@cd mcp-bridge && npm ci --no-audit --no-fund --silent && npm test
 	$(MAKE) lint
@@ -65,7 +57,7 @@ demo: ## Demarre l'application de demonstration sur http://localhost:4500
 	@echo "ExpenseFlow sur http://localhost:4500 (horloge figee au $(DEMO_NOW)) -- Ctrl+C pour arreter"
 	DEMO_NOW=$(DEMO_NOW) node examples/expense-demo/app/server.js
 
-test: ## Joue la suite generee contre la demo (la demo doit tourner)
+test: ## Joue la suite generee contre la demo (demarree au besoin)
 	cd examples/expense-demo/tests && npx playwright test
 
 # Le linter vient de `package-lock.json`, pas de `npx --yes` : la decision T15 epingle chaque
