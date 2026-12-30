@@ -21,6 +21,12 @@ module.exports = defineConfig({
   fullyParallel: false,
   reporter: [['list'], ['json', { outputFile: 'results.json' }]],
   use: { baseURL: process.env.BASE_URL || 'http://localhost:4400', trace: 'off', screenshot: 'off', ...launchOptions },
+  // Demarre la demo si elle ne tourne pas deja ; avec BASE_URL, c'est a l'appelant de la fournir.
+  webServer: process.env.BASE_URL ? undefined : {
+    command: 'node ../app/server.js',
+    url: 'http://localhost:4400/',
+    reuseExistingServer: !process.env.CI,
+  },
   projects: [
     { name: 'e2e-desktop', testMatch: /e2e\..*\.spec\.js/, use: { ...devices['Desktop Chrome'], ...launchOptions } },
     { name: 'e2e-mobile', testMatch: /e2e\.booking\.spec\.js/, use: { ...devices['Pixel 7'], ...launchOptions } },

@@ -1,16 +1,16 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Six controles de structure que la CI faisait et que `make check` ne faisait pas.
+"""Controles de structure du depot, appeles par `make check`, que la CI lance tel quel.
 
 `make check` se decrivait comme « tous les controles que la CI lance » et en omettait sept.
 Un nouveau venu le lancait, le voyait vert, poussait, et decouvrait la CI rouge -- une cible
 qui ment sur sa couverture est pire qu'une cible absente. Releve par la revue « developpeur »
 du 2026-08-09.
 
-Les portes ci-dessous etaient ecrites en shell dans `ci.yml`. Les recopier en shell dans
+Ces portes etaient ecrites en shell dans `ci.yml`. Les recopier en shell dans
 une recette de Makefile aurait cree une deuxieme copie a maintenir -- exactement la faute qu'on
-venait de corriger sur le perimetre Gherkin. Elles sont donc ici, en Python, appelees des deux
-endroits, et eprouvables sur la machine ou elles sont ecrites (ce que `make` ne permet pas :
+venait de corriger sur le perimetre Gherkin. Elles sont donc ici, en Python,
+eprouvables sur la machine ou elles sont ecrites (ce que `make` ne permet pas :
 il n'existe pas dans l'environnement du fondateur, d'ou le controle par la CI).
 
 Sortie : 0 si tout tient, 1 sinon, avec le detail sur stdout.
@@ -20,6 +20,7 @@ from __future__ import print_function
 import io
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -177,8 +178,105 @@ def shipped_scorers_match_their_source():
         print("  ok : %d scoreur(s) livre(s), identiques a leur original" % n)
 
 
+def every_json_parses():
+    """Un perimetre vide n'est pas un succes : zero fichier trouve est une erreur."""
+    n = 0
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = [d for d in dirnames if d not in ("node_modules", ".git", "test-results")]
+        for f in filenames:
+            if not f.endswith(".json"):
+                continue
+            n += 1
+            path = os.path.join(dirpath, f)
+            text = io.open(path, encoding="utf-8").read().strip()
+            try:
+                # Un flux de plusieurs documents est admis, comme le faisait `jq empty`.
+                while True:
+                    _value, end = json.JSONDecoder().raw_decode(text)
+                    text = text[end:].lstrip()
+                    if not text:
+                        break
+            except ValueError as exc:
+                fail("%s n'est pas un JSON valide : %s" % (os.path.relpath(path, ROOT), exc))
+    if not n:
+        return fail("aucun JSON trouve -- le perimetre est casse")
+    print("  ok : %d fichier(s) JSON lus" % n)
+
+
+def every_skill_has_a_frontmatter():
+    n = 0
+    for dirpath, dirnames, filenames in os.walk(os.path.join(ROOT, "plugins")):
+        if "commands" in dirnames:
+            fail("%s/commands : les plugins utilisent skills/, pas l'ancien format commands/"
+                 % os.path.relpath(dirpath, ROOT))
+        if "SKILL.md" not in filenames:
+            continue
+        n += 1
+        path = os.path.join(dirpath, "SKILL.md")
+        m = re.match(r"---\n(.*?)\n---\n", io.open(path, encoding="utf-8").read(), re.S)
+        rel = os.path.relpath(path, ROOT)
+        if not m:
+            fail("%s ne commence pas par un frontmatter YAML" % rel)
+            continue
+        for key in ("name", "description"):
+            if not re.search(r"^%s:" % key, m.group(1), re.M):
+                fail("%s : le frontmatter ne porte pas `%s`" % (rel, key))
+    if not n:
+        return fail("aucun SKILL.md trouve -- le perimetre est casse")
+    print("  ok : %d SKILL.md, frontmatter complet" % n)
+
+
+def readmes_state_the_real_versions():
+    """Les deux README et les deux STATUS annoncent les versions ; elles ont derive trois fois."""
+    base = os.path.join(ROOT, "plugins")
+    docs = ("README.md", "README.fr.md", "docs/STATUS.md", "docs/STATUS-en.md")
+    texts = dict((d, io.open(os.path.join(ROOT, d), encoding="utf-8").read()) for d in docs)
+    for name in sorted(os.listdir(base)):
+        path = os.path.join(base, name, ".claude-plugin", "plugin.json")
+        if not os.path.isfile(path):
+            continue
+        data = json.loads(io.open(path, encoding="utf-8").read())
+        claim = "`%s` %s" % (data["name"], data["version"])
+        for doc in docs:
+            if claim not in texts[doc]:
+                fail("%s n'annonce pas %s" % (doc, claim))
+    print("  ok : versions des plugins comparees a %d documents" % len(docs))
+
+
+# Hors de `make check` : interroge un annuaire en ligne, se lance a la main.
+UNWIRED_ON_PURPOSE = ("check_directory_listing.py",)
+
+
+def every_check_is_wired_once():
+    """Le Makefile est la SEULE liste de controles ; la CI lance `make check`.
+
+    Jusqu'au 2026-12-30 la liste existait aussi dans `ci.yml` : presque tout tournait deux fois,
+    et deux controles n'etaient que d'un cote.
+    """
+    makefile = io.open(os.path.join(ROOT, "Makefile"), encoding="utf-8").read()
+    ci = io.open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
+    recipes = "\n".join(l for l in makefile.splitlines() if not l.lstrip().startswith("#"))
+    steps = "\n".join(l for l in ci.splitlines() if not l.lstrip().startswith("#"))
+    n = 0
+    for f in sorted(os.listdir(os.path.join(ROOT, "eval", "tools"))):
+        if not re.match(r"(self)?check_.*\.py$", f) or f in UNWIRED_ON_PURPOSE:
+            continue
+        n += 1
+        if "eval/tools/" + f not in recipes:
+            fail("eval/tools/%s n'est lance par aucune recette du Makefile" % f)
+    for f in sorted(set(re.findall(r"eval/tools/(\w+\.py)", steps))):
+        fail("ci.yml lance eval/tools/%s directement : l'ajouter au Makefile a la place" % f)
+    if not re.search(r"^\s*(run:\s*)?make check\s*$", steps, re.M):
+        fail("ci.yml ne lance pas `make check`")
+    print("  ok : %d controle(s), une seule liste" % n)
+
+
 def main():
     print("check_repo_structure :")
+    every_json_parses()
+    every_skill_has_a_frontmatter()
+    readmes_state_the_real_versions()
+    every_check_is_wired_once()
     marketplace_sources_are_relative()
     every_plugin_is_complete()
     plugins_carry_no_executable_tier()

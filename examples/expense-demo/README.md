@@ -27,10 +27,7 @@ independent check, see "Comparison to the judge reference" below).
 ## Run it
 
 ```bash
-# 1. start the SUT
-cd app && node server.js          # http://localhost:4500
-
-# 2. in another shell, run the automation
+# The suite starts the SUT itself (http://localhost:4500) unless one is already running.
 cd tests && npm install
 npx playwright test --project=api --project=e2e-desktop --project=a11y   # 50 tests
 

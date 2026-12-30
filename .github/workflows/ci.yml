@@ -15,374 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2 (pinned by SHA, decision T15)
 
-      - name: Validate JSON manifests
-        run: |
-          set -e
-          # `-not -path './node_modules/*'` n'excluait que le node_modules de la RACINE. Cette
-          # etape est la premiere du job, donc rien n'est encore installe -- mais le meme job
-          # lance ensuite `npm ci` dans `mcp-bridge/`, et toute reorganisation d'etapes ferait
-          # balayer des milliers de JSON vendus par des tiers (B36, revue « developpeur »).
-          # Un ensemble vide passe en silence : la boucle ne tourne pas, l'etape est verte, et
-          # rien n'a ete verifie. C'est le motif exact qui a rendu `make lint` vert sur zero
-          # fichier pendant un temps indetermine (2026-08-10). Le compte est donc annonce et
-          # zero est une erreur -- ce depot contient des JSON par construction.
-          n=$(find . -name '*.json' -not -path '*/node_modules/*' | wc -l)
-          echo "JSON a valider : $n fichier(s)."
-          [ "$n" -gt 0 ] || { echo "::error::aucun JSON trouve -- le perimetre est casse"; exit 1; }
-          find . -name '*.json' -not -path '*/node_modules/*' -print0 | while IFS= read -r -d '' f; do
-            jq empty "$f" || { echo "::error::Invalid JSON manifest detected"; exit 1; }
-          done
-
-      - name: Structure du depot (marketplace, garde-fou, contrat de sortie)
-        run: |
-          set -e
-          # Ces trois portes etaient ecrites en shell ici, et nulle part ailleurs : `make check`
-          # ne les lancait donc pas, alors qu'il se decrit comme « tous les controles que la CI
-          # lance ». Elles vivent maintenant dans un script appele des deux endroits, et qui
-          # peut etre eprouve sur une machine sans `make` -- celle ou ce depot est ecrit.
-          python eval/tools/check_repo_structure.py
-
-      - name: Le bareme universel est bien le defaut
-        run: |
-          set -e
-          # Porte d'ENTREE de la refonte du 2026-08-24 : elle MESURE, sur des cahiers reels,
-          # que le chemin par defaut ne penalise pas un cahier pour n'etre pas QAIA -- le
-          # defaut qui rendait 0 PASS sur 244 cahiers ecrits ailleurs, et qu'aucun des 25
-          # controles existants ne pouvait voir parce que tous relisent le depot, jamais son
-          # comportement sur du materiau etranger.
-          python eval/tools/check_universal_default.py
-          # La couche prompt pilote le noyau et rien ne les reliait : quand l'inversion du
-          # 2026-08-24 a deprecie `--third-party`, quatre skills livrees ont continue de
-          # l'ordonner, et une page ordonnait encore de RE-IMPLEMENTER un scoreur livre
-          # depuis quinze jours. Le depot gardait ses outils, ses copies et ses comptes --
-          # jamais l'accord entre ce qu'une skill promet et ce que l'outil accepte.
-          python eval/tools/check_skill_cli_claims.py
-
-      - name: Check skill frontmatter
-        run: |
-          set -e
-          # Meme garde que pour les JSON : zero SKILL.md trouve n'est pas un succes, c'est un
-          # perimetre casse. Le depot en contient 37.
-          n=$(find plugins -path '*/skills/*/SKILL.md' | wc -l)
-          echo "SKILL.md a verifier : $n fichier(s)."
-          [ "$n" -gt 0 ] || { echo "::error::aucun SKILL.md trouve -- le perimetre est casse"; exit 1; }
-          find plugins -path '*/skills/*/SKILL.md' -print0 | while IFS= read -r -d '' f; do
-            head -1 "$f" | grep -qx -- '---' || { echo "::error::A SKILL.md does not start with YAML frontmatter"; exit 1; }
-            sed -n '2,/^---$/p' "$f" | grep -q '^name:' || { echo "::error::A SKILL.md frontmatter lacks a name"; exit 1; }
-            sed -n '2,/^---$/p' "$f" | grep -q '^description:' || { echo "::error::A SKILL.md frontmatter lacks a description"; exit 1; }
-          done
-          if find plugins -type d -name commands | grep -q .; then
-            echo "::error::plugins must use skills/, not the legacy commands/ format"; exit 1
-          fi
-
-      - name: Lint SKILL.md against the authoring norm
-        run: |
-          set -e
-          # Added 2026-07-31 after the four-persona cold read. Sense scored 2.87/3 and clarity
-          # 2.09 — the catalogue explains itself well and executes badly, and several causes are
-          # mechanical: a description with no "use when…" (nothing triggers the skill), a journey
-          # step marked `= done` unconditionally (the gate bypass rule 3 forbids), a `name` that
-          # drifted from its directory. Those come back the moment nobody reviews, so they are
-          # checked here rather than trusted to the next review.
-          # Warnings (density, internal codes, campaign dates) print without failing: they are
-          # readability debt, tracked deliberately, not correctness defects.
-          python eval/tools/lint_skills.py
-
-
-      - name: A commit that declares open work must cite an issue
-        run: |
-          set -e
-          # Same family as the check above, measured on 2026-08-11 after the founder said he felt
-          # issues had been missed since the start of the project. He was right: 82 open-work
-          # statements in docs/ with only 40% citing an issue, and 24 of the last 300 commits
-          # carrying an open-work declaration in their body — 12 with no `#N` at all, seven of
-          # them under a heading literally reading "RESTE OUVERT".
-          # A "still open" paragraph in a commit body is read by nobody after the day it is
-          # written. The issue register is what gets re-read.
-          # The selfcheck runs alongside: a control never seen red proves nothing.
-          python eval/tools/check_open_work_issue.py
-          python eval/tools/selfcheck_open_work_issue.py
-
-      - name: MCP bridge tests (the answer to "Claude Code only", never run until now)
-        run: |
-          set -e
-          # `mcp-bridge/` est un serveur MCP opt-in ecrit pour Cursor et GitHub Copilot. Il a du
-          # code, des tests, un README -- et AUCUN job ne les executait. Une revue du 2026-08-08 a
-          # trouve le dossier ; trois relectures externes l'avaient manque, dont deux qui nommaient
-          # l'exclusivite a Claude Code comme bloqueur numero un.
-          # A l'execution : `npm test` etait casse (Node 24 refuse `node --test test/`), et le test
-          # de recensement assertait `length >= 29` sous un titre disant « all 29 » alors que le
-          # depot en compte 35 -- il serait passe avec six skills perdues. Les deux corriges.
-          cd mcp-bridge && npm ci --no-audit --no-fund && npm test
-
-      - name: JSON Schema of the output contract matches the validator
-        run: |
-          set -e
-          # Le contrat existe en trois formes : la prose, ce schema, et validate_manifest.py --
-          # le seul que la CI executait. Une revue du 2026-08-08 a trouve trois divergences :
-          # 6 valeurs d'enum au lieu de 10, le bloc `structural` totalement absent, et un gate
-          # partiel interdit alors que le validateur l'autorise. Aucun job ne comparait les deux.
-          # Et en les realignant, un enum voisin a ete casse. D'ou ce controle.
-          python eval/tools/check_schema_matches_validator.py
-
-      - name: Skill counts claimed in the docs match the repository
-        run: |
-          set -e
-          # A blank-context review panel found four different skill counts in four documents dated
-          # the same day -- 30, 32, 33, 35 -- while the repository held 35. Each had been correct
-          # when written. The count had already been hand-corrected four times; the fifth was the
-          # point at which correcting it again stopped being the right answer.
-          # docs/STATUS.md is deliberately excluded: it is a dated log, and its old numbers are
-          # correct records of what was true then.
-          python eval/tools/check_skill_counts.py
-
-      - name: make check (the Makefile is verified here, not on the maintainer's machine)
-        run: |
-          set -e
-          # `make` does not exist in the maintainer's Git Bash environment on Windows, so the
-          # Makefile added on 2026-08-08 cannot be run where it was written. Shipping it unverified
-          # would be exactly the habit this project spent the day removing. So the CI runs it: if a
-          # target is misspelled or a recipe rots, this fails rather than the next newcomer.
-          make check
-
-      - name: Le produit passe son propre outil (suite vitrine ExpenseFlow)
-        run: |
-          set -e
-          # Vingt etapes de CI, et aucune ne notait un artefact reel : seuls tournaient les
-          # selfchecks, c'est-a-dire les outils se prouvant justes sur des fixtures de
-          # laboratoire. Sept tests de cette suite ont ainsi porte pendant des semaines un
-          # identifiant qui ne renvoyait a aucun scenario du cahier -- la promesse centrale du
-          # produit, cassee sur `main`, et invisible. Un outil qu'on ne pointe jamais sur le
-          # produit ne garde rien. Releve par la revue « developpeur » du 2026-08-09.
-          #
-          # `--skip-mutation` : la piste mutation exige la suite verte, donc l'application
-          # demarree, ce qui est hors de portee de ce job (voir generated-suite.yml). La piste
-          # statique suffit a garder la classe de defaut ci-dessus.
-          #
-          # L'outil sort 1 des qu'un constat est bloquant : `set -e` fait le reste.
-          python eval/tools/automation_score.py \
-            --tests-dir examples/expense-demo/tests \
-            --testbook examples/expense-demo/qaia-journey/testbooks/US-004 \
-            --skip-mutation
-
-      - name: Les cahiers de la vitrine passent le score structurel
-        run: |
-          set -e
-          # Meme raison : `structural_score.py` note la qualite d'un cahier de test et n'avait
-          # jamais ete lance sur les cahiers que le depot montre en exemple.
-          python eval/tools/structural_score.py \
-            --batch examples/expense-demo/qaia-journey/testbooks/US-004
-
-      - name: Requirement sources unchanged since their test book was written
-        run: |
-          set -e
-          # Found by measurement, not by design review: the json-server campaign (2026-08-08) ran
-          # its book against the current version and got four reds, three of which were OUR fault
-          # -- `_limit`, `_start`/`_end` and `arr[0]` had been removed from the documentation in
-          # the meantime. The suite kept demanding retired promises with the confidence of tests
-          # that had once been green. Nothing in a generated suite says when its requirement moved.
-          python eval/tools/check_requirement_drift.py
-
-      - name: automation_score self-check (mutation track)
-        run: |
-          set -e
-          # The static track is validated by a fixture suite; the mutation track cannot be, because
-          # it needs a browser and a running system under test. Both defects found on 2026-08-08
-          # were in that unvalidated half and both silently inflated the kill count — a run reported
-          # "n/n killed" while some assertions were never executed at all. These are the cheap
-          # invariants that would have caught them.
-          python eval/tools/selfcheck_automation_score.py
-          python eval/tools/selfcheck_false_verdicts.py
-
-      - name: spec_suite_drift self-check (the specification against the suite)
-        run: |
-          set -e
-          # Loop B of eval/sdlc-realworld-2026-08-09: contract-probe compares a running app to its
-          # documentation; this compares the SUITE to that same documentation. Both halves are
-          # usually self-consistent read alone, which is why nobody notices they disagree — the
-          # founding case had a spec promising 409 while the suite mocked that exact case as 400.
-          # Pure text, so unlike every other check here it costs nothing to run on every commit.
-          # Two fixtures: one drifting where each rule must fire exactly once, one agreeing where
-          # nothing may fire.
-          python eval/tools/selfcheck_spec_suite_drift.py
-
-      - name: feedback loops still name both of their ends
-        run: |
-          set -e
-          # `feedback` and `rag-build` were both written, complete and tested long before the loop
-          # between them ran: neither named the other, so nothing triggered it. Same shape as
-          # mcp-bridge/ — it existed, its tests passed, and nothing executed them for weeks.
-          # A loop's wiring lives in prose, in two files nobody reads together. This does not prove
-          # a loop works; it proves it is still declared at both ends, which is the necessary
-          # condition and the one that drifts silently during a rewrite.
-          python eval/tools/check_loop_wiring.py
-
-      - name: the oracle library against external authorities
-        run: |
-          set -e
-          # oracle-generate exists so that expected values are DERIVED from a standard rather than
-          # invented. A wrong entry in its library borrows the authority of a norm: nobody
-          # re-litigates it in the generated test book. Luhn, IBAN mod-97 and the calendar are
-          # computed; ISO 3166/4217 and RFC 5322 are checked against frozen external registries
-          # (eval/oracles-2026-08-09/, with provenance and sha256). Six injected faults, six
-          # refusals. What cannot be settled is printed as not covered rather than passed over.
-          python eval/tools/check_oracle_library.py
-
-      - name: regle 3 -- aucun producteur ne note sa propre sortie
-        run: |
-          set -e
-          # L'argument que le README met en tete n'avait aucune application mecanique :
-          # `validate_manifest.py` verifiait que `gate.scoredBy` est une chaine, sans jamais la
-          # comparer a `producers[]`. Un manifeste ou le generateur se notait passait sans un mot.
-          python eval/tools/selfcheck_rule3.py
-
-
-      # Trouve le 2026-08-10 par le premier dogfood reel : `/qaia-core:hello`, execute depuis le
-      # plugin installe, a affiche a l'utilisateur que QAIA etait prouve sur un domaine
-      # « medical » -- un cadrage retire par D114. La retraction vivait dans les documents de
-      # gouvernance, pas dans le fichier que recoit un utilisateur.
-      - name: Aucun cadrage retire dans ce qui est livre
-        run: python eval/tools/check_retired_framing.py
-
-      # Le hook anti-Markdown-par-le-shell avait ete eprouve a la main le jour de son ecriture,
-      # et cette preuve vivait dans une transcription de session. Son premier jet laissait passer
-      # la faute exacte qu'il devait attraper -- une retouche de motif le recasserait en silence.
-      # Trouve par `impact-select` sur sa seconde question : ce que le diff laisse non couvert.
-      - name: Le hook anti-Markdown-par-le-shell refuse et laisse passer ce qu'il doit
-        run: python eval/tools/selfcheck_markdown_shell_hook.py
-
-      # Deux defauts de lecture du Gherkin trouves le 2026-08-10 en notant un corpus etranger :
-      # le mot-cle `*` (Gherkin standard) n'etait pas reconnu et valait un FAIL force, et les
-      # lignes d'`Examples` n'etaient pas comptees comme des cas. Corriges, et gardes ici.
-      - name: Lecture du Gherkin -- dialecte `*` et comptage des Examples
-        run: python eval/tools/selfcheck_gherkin_dialect.py
-
-      # ADR 0008 : le niveau de test (@e2e | @api) est decide par `istqb-design` et porte par le
-      # scenario. `gherkin-lint` ne sait pas exiger une etiquette -- ses regles de tags disent ce
-      # qui est permis, jamais ce qui est obligatoire -- donc la regle serait restee une intention.
-      # Le controle est livre avec sa fixture rouge et l'auto-verification qui la voit rouge : ce
-      # depot a deja eu deux portes vertes a vide (2026-07-30, 2026-08-10), les deux fois parce
-      # que rien n'exercait la panne que la cible pretendait attraper.
-      - name: Niveau de test declare sur chaque scenario (ADR 0008)
-        run: |
-          set -e
-          python eval/tools/check_test_levels.py
-          python eval/tools/selfcheck_test_levels.py
-
-      # Le rendu en langage naturel (S40) est le document que des humains LISENT -- donc celui
-      # que personne ne reconfronte jamais a sa source. `testbook-export` portait deja la regle
-      # « an export is a projection, never a second source » ; rien ne l'appliquait. Huit
-      # divergences injectees, dont une valeur d'`Examples` modifiee d'un caractere : la derive
-      # qu'un relecteur humain ne verra jamais dans un document de vingt pages.
-      - name: Le rendu en langage naturel ne ment pas sur son Gherkin
-        run: |
-          set -e
-          python eval/tools/check_nl_projection.py
-          python eval/tools/selfcheck_nl_projection.py
-
-      # Les regles de `design.byLevel` (contrat 1.1) avaient ete verifiees le jour de leur
-      # ecriture -- dans une sonde de session, jamais retenue. La campagne mutation du
-      # 2026-08-11 a du la refabriquer pour pouvoir muter le validateur, et c'est ce qui a
-      # rendu le trou visible : la regle etait appliquee par le code et prouvee par rien de
-      # durable. Regle 4bis du contrat partage : une mesure citee pointe une sortie conservee.
-      - name: Le validateur applique vraiment les regles de design.byLevel
-        run: python eval/tools/selfcheck_manifest_bylevel.py
-
-      - name: README version claims match the plugin manifests
-        run: |
-          set -e
-          # The README states each plugin's version twice (English and French sections). Those
-          # numbers drifted behind the manifests three times in one week — always the same way:
-          # a plugin is bumped as part of a fix and the prose that advertises it is not. A stale
-          # version is a small lie about a project whose entire pitch is that its numbers are
-          # checkable, so it is checked rather than remembered.
-          python - <<'PY'
-          import json, glob, io, sys
-          readme = io.open('README.md', encoding='utf-8').read()
-          bad = []
-          for f in glob.glob('plugins/*/.claude-plugin/plugin.json'):
-              d = json.load(io.open(f, encoding='utf-8'))
-              claim = '`%s` %s' % (d['name'], d['version'])
-              if claim not in readme:
-                  bad.append('%s is at %s; README never states that version' % (d['name'], d['version']))
-          for b in bad:
-              print('::error::' + b)
-          sys.exit(1 if bad else 0)
-          PY
-          echo "OK: every plugin version is stated in the README"
-
-      - name: Skills published to external directories still match their source
-        run: |
-          set -e
-          # Directories like qaskills.sh take a single self-contained SKILL.md, which QAIA's
-          # skills deliberately are not -- their long reasoning lives in references/. Publishing
-          # therefore ships a *derived* artifact, and a derived artifact with nothing watching it
-          # is a copy that silently stops matching its original. Same dette as the shared output
-          # contract, same answer: a job that fails when the source moves and the copy was not
-          # re-read. Refresh with `python eval/tools/check_published_copies.py --update`, which
-          # is the decision point rather than a formality.
-          python eval/tools/check_published_copies.py
-
-      - name: Shared output contract is identical in every plugin
-        run: |
-          set -e
-          # Each plugin ships its own copy of docs/OUTPUT-CONTRACT.md, because a user who runs
-          # `/plugin install qaia-score@qaia` receives the plugin directory and never the repo —
-          # a pointer to docs/ resolved to nothing on their machine (issue #66). Four copies only
-          # work if something keeps them honest, and drift between them would be silent: each
-          # plugin would be validating against a different contract while claiming to share one.
-          # Ce controle existait ICI en shell ET dans `check_repo_structure.py` en Python, avec
-          # DEUX REFERENCES DIFFERENTES : le shell comparait a `docs/OUTPUT-CONTRACT.md`, le
-          # Python a la copie de `qaia-core`. Le 2026-08-24, une correction ecrite dans `docs/`
-          # a fait rougir la CI pendant que `make check` restait vert -- chacun avait raison
-          # dans son perimetre, et les deux perimetres n'etaient pas le meme.
-          #
-          # C'est exactement la faute que la consolidation de `check_repo_structure.py` avait
-          # ete ecrite pour fermer, laissee ouverte sur la porte suivante. Un script, appele
-          # des deux endroits : le doublon disparait avec la possibilite qu'il diverge.
-          python eval/tools/check_repo_structure.py
-
-      - name: Validate skill fixtures against the shared contract
-        run: |
-          set -e
-          # Added 2026-07-31 after the skill-eval wave found pattern P1: the example a skill
-          # ships can violate the skill's own contract, so a user who follows the skill
-          # *including its example* produces a non-conforming artifact. Two cases were live in
-          # main: flaky-detect's manifest-after.json -- advertised in SKILL.md as "Real output
-          # from fixture/, not a hypothetical" -- failed the repository's own validator with 20
-          # errors, and traffic-replay's fixture had the same defect (that one the wave itself
-          # had missed; this job found it).
-          #
-          # --batch only globs files named exactly manifest.json, which is why fixture
-          # manifests (manifest-before/after.json) escaped every previous check.
-          #
-          # Extended to eval/ on 2026-08-01 (issue #68). The job above was written for the
-          # trou it had just found -- fixture manifests under plugins/ -- and so covered the
-          # instance rather than the class. Campaign manifests (eval/**/manifest*.json) were
-          # covered by nothing, and four of them were failing: two validator defects (a gate
-          # legitimately filled by testbook-score before aptitude-gate has run; an undeclared
-          # 'dataset' artifact kind) and one data defect (a ratio written as a percentage in a
-          # [0,1] field, which the scoring reads). Same lesson as D129, one level up: fixing
-          # the artifacts settles the past, only a mechanism settles the future -- and the
-          # mechanism has to cover the right perimeter.
-          found=0
-          while IFS= read -r m; do
-            found=1
-            python eval/tools/validate_manifest.py "$m"
-          done < <(find . -name 'manifest*.json' -not -path '*/node_modules/*')
-          if [ "$found" -eq 0 ]; then
-            echo "::error::aucun manifest*.json trouve -- ce depot en contient, le perimetre est casse"; exit 1
-          fi
-
-      - name: Lint Gherkin features (if any)
-        run: |
-          set -e
-          # Le perimetre n'est plus decrit ici. Il l'etait, en double avec le Makefile, et les
-          # deux copies ont diverge : `make lint` etait rouge sur tout clone propre pendant que
-          # la CI etait verte. Meme classe que la panne du 2026-07-30 (job casse en silence
-          # parce qu'un dossier de fixtures avait ete ajoute sans mettre a jour le scope).
-          # Une seule definition, dans le Makefile, appelee des deux endroits.
-          make lint
+      # La liste des controles vit dans le Makefile, et nulle part ailleurs : ce job la rejouait
+      # etape par etape PUIS lancait `make check`, donc presque tout tournait deux fois, et les
+      # deux listes divergeaient (2026-12-30). Le pourquoi de chaque controle est en tete de son
+      # script.
+      - name: make check
+        run: make check
 
   shipped-suites:
     # Les deux suites livrees le 2026-08-11 ne tournaient dans aucune CI : un `junit.xml` commite
@@ -432,6 +70,37 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npx playwright test --project=e2e-desktop
+
+  demo-suites:
+    # Les suites des deux demos (80 tests) ne tournaient dans aucune CI. Chacune demarre sa demo.
+    # Le projet `visual` est exclu : ses captures dependent des polices de la machine qui les a
+    # produites, un ecart ici ne dirait rien du produit.
+    name: Demo suites (${{ matrix.demo }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - demo: expense-demo
+            projects: --project=e2e-desktop --project=api --project=a11y
+          - demo: medibook
+            projects: --project=e2e-desktop --project=e2e-mobile --project=api --project=security --project=perf --project=a11y
+    defaults:
+      run:
+        working-directory: examples/${{ matrix.demo }}/tests
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2 (pinned by SHA, decision T15)
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 (pinned by SHA, decision T15)
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: examples/${{ matrix.demo }}/tests/package-lock.json
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test ${{ matrix.projects }}
 
   dco:
     name: DCO sign-off

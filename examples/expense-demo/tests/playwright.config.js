@@ -17,6 +17,12 @@ module.exports = defineConfig({
   // BASE_URL wiring (external audit finding, 2026-07-26): the CI template already exports a
   // BASE_URL variable but nothing here ever consumed it -- fixed the same way as medibook's.
   use: { baseURL: process.env.BASE_URL || 'http://localhost:4500', trace: 'off', screenshot: 'off' },
+  // Demarre la demo si elle ne tourne pas deja ; avec BASE_URL, c'est a l'appelant de la fournir.
+  webServer: process.env.BASE_URL ? undefined : {
+    command: 'node ../app/server.js',
+    url: 'http://localhost:4500/',
+    reuseExistingServer: !process.env.CI,
+  },
   projects: [
     { name: 'e2e-desktop', testMatch: /e2e\..*\.spec\.js/, use: { ...devices['Desktop Chrome'] } },
     { name: 'api', testMatch: /api\..*\.spec\.js/ },
