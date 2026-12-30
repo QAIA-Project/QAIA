@@ -10,7 +10,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
-## Unreleased — `qaia-score` 0.4.0
+## Unreleased — `qaia-core` 0.7.0 · `qaia-score` 0.4.0
+
+### `qaia-core` 0.7.0: a lighter `generate`
+
+Measured on 2026-12-30: `generate` did not beat a direct prompt and cost twice the tokens. A journey
+now loads about 5,800 words of instructions instead of 18,400 and takes 104k to 119k tokens instead
+of 147k to 167k, with the same blind usability rating (`eval/generate-vs-direct-2026-12-30/`,
+"Mesure 3").
+
+- **Every criterion the source states gets a scenario, whatever its priority.** P3 conditions used to
+  be deferred even when the criterion had no other scenario. Only conditions the skill added may wait.
+- **Exports run only on request**, and standards are consulted only if the story touches one.
+  **Breaking** for anyone who relied on the XLSX and Markdown files being written every time.
+- Each fact is written once: questions, conditions and reasons are cited by ID elsewhere.
+- Removed from `ambiguity-passes.md`: two examples that handed over answers of the gold set
+  (US-001 and US-003).
+
+### `qaia-score` 0.4.0
 
 False verdicts found by the audit of 2026-12-30, each guarded in both directions by
 `eval/tools/selfcheck_false_verdicts.py`. Seven foreign Playwright suites return the same
@@ -26,6 +43,8 @@ Campaign: `eval/generate-vs-direct-2026-12-30/`.
 - **`judge` pre-approves only the two read-only scorers**, no longer any Python command nor `Write`.
 
 ### Fixed
+- Two scenarios sharing a title but not their text are no longer billed as an exact copy (one file of
+  the foreign corpus, 58/FAIL to 67/CONCERNS).
 - An assertion in a block comment or a string, swallowed by an empty `catch`, comparing a variable
   to itself, or missing its `await` no longer scores 100.
 - A Playwright test written on one line is no longer reported as empty.

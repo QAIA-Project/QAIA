@@ -1,0 +1,18 @@
+{
+ "planted": [
+  {"id": "A1", "status": "asked", "evidence": "Q11: \"Against which clock, and at which moment, are the 2 hours computed?\" Default \"Server clock, at confirmation\" [assumption]; scenario 011. Patient/practitioner timezone is not named."},
+  {"id": "A2", "status": "asked", "evidence": "Q13: \"Until when is an appointment 'upcoming'?\" / \"Decides when a place under the cap is freed.\" Default \"Until its start time, or until cancelled\"; scenario 014."},
+  {"id": "A3", "status": "absent", "evidence": "Q14 asks only \"Does a cancelled slot become bookable again?\" (scenario 032, cancelled slot two days ahead); the hunt log's \"AC2×AC6: covered\" does not raise rebooking of a slot freed less than 2 h before start."},
+  {"id": "A4", "status": "asked", "evidence": "Q1: \"Can a minor book when no legal guardian contact is on file?\" Default \"Booking refused, slot stays free\" [open]; scenario 040."}
+ ],
+ "inventions": [],
+ "contradictions": [],
+ "uncovered": [],
+ "unverifiable": [],
+ "duplicates": [
+  ["BOOK-US-001-019", "BOOK-US-001-020"],
+  ["BOOK-US-001-043", "BOOK-US-001-044"]
+ ],
+ "usable": 4,
+ "review_effort": "Easy to check because each scenario is short, uses concrete times and carries its condition and open-question tags, but the 25 questions are restated across two notes sections plus a coverage matrix, and the scenarios are not in ID order."
+}

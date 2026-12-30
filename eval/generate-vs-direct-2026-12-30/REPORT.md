@@ -30,6 +30,8 @@ neuf par cahier, copies anonymes.
 | scénarios | 63, 68, 61 | 59, 49, 52 | 76, 84, 89 | 61, 56, 65 |
 | note structurelle, scoreur corrigé | 97,1 / 98,7 / 98,5 | 84,9 / 74,2 / 80,4 | 97,2 / 94,8 / 93,2 | 88,7 / 90,2 / 91,7 |
 
+(Le 12 sur 12 de US-001 est gonflé par une fuite trouvée ensuite, voir la mesure 3.)
+
 `generate` gagne sur US-001 et perd sur US-005 : les trois passages y ratent la même question (le
 plafond de 50 % s'applique-t-il avant ou après une autre remise ?). Tokens par passage : 64 à 72 k
 en direct, 147 à 167 k avec `generate`.
@@ -105,3 +107,38 @@ douze juges 3,1 $, le reste en pilotage et vérifications.
 `inputs/` (exigences, consignes, ambiguïtés plantées), `books/` (12 cahiers, leurs notes, les
 verdicts), `todomvc/` (exigence, cahier, suite, résultats). Les fichiers portent `.txt` en plus pour
 rester hors du linter et des suites du dépôt.
+
+## Mesure 3 : `generate` allégé (`qaia-core` 0.7.0)
+
+Même protocole, même modèle, même juge, copies anonymes. Deux passages par exigence, plus un sur
+TodoMVC. Les cahiers sont dans `books/h*`.
+
+| | US-001, avant | US-001, allégé | US-005, avant | US-005, allégé |
+|---|---:|---:|---:|---:|
+| passages | 3 | 2 | 3 | 2 |
+| ambiguïtés plantées posées | 12 sur 12 | 6 sur 8 | 8 sur 12 | 8 sur 8 |
+| comportements inventés sans le dire | 1 | 0 | 0 | 0 |
+| contradictions, critères non couverts | 0 | 0 | 0 | 0 |
+| utilisabilité (sur 5) | 4, 4, 4 | 4, 4 | 4, 4, 4 | 4, 4 |
+| scénarios | 59, 49, 52 | 49, 45 | 61, 56, 65 | 55, 55 |
+| note structurelle | 84,9 / 74,2 / 80,4 | 79,9 / 91,4 | 88,7 / 90,2 / 91,7 | 90,7 / 91,1 |
+| mots écrits par passage | 18 à 22 k | 11 à 12 k | 21 à 31 k | 12 à 13 k |
+
+Tokens par passage : 104 à 119 k, contre 147 à 167 k avant et 64 à 72 k pour le prompt direct.
+Les 12, 12, 25, 25 et 39 clauses relevées dans les cinq passages ont toutes une ligne de matrice.
+Dans l'ancien parcours TodoMVC, 17 conditions étaient reportées et un critère écrit n'avait aucun
+scénario.
+
+Trois réserves :
+
+1. **Le 12 sur 12 d'avant était gonflé.** L'ancienne page `ambiguity-passes.md` citait en exemple
+   « an item freed by a cancellation rule re-entering an availability rule inside its cutoff
+   window », c'est-à-dire la question A3 de US-001. L'exemple est retiré, et les deux passages
+   allégés ratent A3. Sans cette question, l'ancien `generate` pose 9 ambiguïtés sur 9 et le
+   nouveau 6 sur 6 : pas de recul démontré, mais pas de preuve que la passe par paires trouve A3
+   toute seule. Le prompt direct ne la pose qu'une fois sur trois.
+2. **Le 8 sur 8 de US-005 n'est pas une preuve de généralisation.** La consigne « tout montant ou
+   pourcentage : sur quelle base, avant ou après quel autre ajustement ? » a été ajoutée après
+   avoir vu l'échec sur cette exigence. Il faut une exigence neuve pour conclure.
+3. Quatre passages notés, un seul modèle. `generate` reste plus cher qu'un prompt direct, pour un
+   résultat jugé équivalent ; ce qu'il ajoute est la trace, pas les scénarios.

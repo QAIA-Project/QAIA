@@ -1,0 +1,555 @@
+Feature: Earning loyalty points on orders
+
+  # condition: AC1-C1
+  @BOOK-US-005-001 @AC1 @P1 @e2e @ep
+  Scenario: A standard member earns one point per euro
+    Given a standard member with a balance of 0 points
+    And an order in transit with an eligible amount of €120.00
+    When the order becomes delivered
+    Then the balance is 120 points
+
+  # condition: AC1-C2
+  @BOOK-US-005-002 @AC1 @P1 @e2e @boundary
+  Scenario Outline: Earned points are rounded down to the whole point
+    Given a standard member with a balance of 0 points
+    And an order in transit with an eligible amount of <eligible>
+    When the order becomes delivered
+    Then the balance is <points> points
+    Examples:
+      | eligible | points |
+      | €0.99    | 0      |
+      | €49.99   | 49     |
+      | €50.00   | 50     |
+      | €50.01   | 50     |
+
+  # condition: AC1-C3
+  @BOOK-US-005-003 @AC1 @P1 @e2e @ep
+  Scenario: Shipping and taxes earn no points
+    Given a standard member with a balance of 0 points
+    And an order in transit with items at €80.00, shipping at €5.90 and taxes at €16.00
+    When the order becomes delivered
+    Then the balance is 80 points
+
+  # condition: AC1-C4
+  # open: Q1 - On which amount are points earned when a discount code or redeemed points reduce the bill?
+  @BOOK-US-005-004 @AC1 @P1 @e2e @ep @low-confidence
+  Scenario: A discount code reduces the amount that earns points
+    Given a standard member with a balance of 0 points
+    And an order in transit with items at €100.00 and a €10.00 discount code
+    When the order becomes delivered
+    Then the balance is 90 points
+
+  # condition: AC1-C5
+  # open: Q1 - On which amount are points earned when a discount code or redeemed points reduce the bill?
+  @BOOK-US-005-005 @AC1 @P1 @e2e @ep @low-confidence
+  Scenario: The part paid with points still earns points
+    Given a standard member with a balance of 0 points
+    And an order in transit with an eligible amount of €100.00, of which €20.00 was paid with 2000 points
+    When the order becomes delivered
+    Then the balance is 100 points
+
+  # condition: AC1-C6
+  # open: Q14 - What may a guest or another member do: earn, redeem, read a points history?
+  @BOOK-US-005-006 @AC1 @P2 @e2e @error-guessing @low-confidence
+  Scenario: A guest order earns no points
+    Given a guest order in transit with an eligible amount of €100.00
+    When the order becomes delivered
+    Then the order shows no loyalty points earned
+
+  # condition: AC6-C1
+  @BOOK-US-005-007 @AC6 @P1 @e2e @state-transition
+  Scenario: An order that is not delivered yet leaves the balance unchanged
+    Given a standard member with a balance of 250 points
+    When the member places an order with an eligible amount of €100.00 without redeeming points
+    Then the balance is still 250 points
+
+  # condition: AC6-C2
+  @BOOK-US-005-008 @AC6 @P1 @e2e @state-transition
+  Scenario: Delivery adds the points to the existing balance
+    Given a standard member with a balance of 250 points
+    And an order in transit with an eligible amount of €100.00
+    When the order becomes delivered
+    Then the balance is 350 points
+
+  # condition: AC6-C3
+  @BOOK-US-005-009 @AC6 @P1 @e2e @state-transition
+  Scenario: Cancelling an undelivered order removes its provisional points
+    Given a standard member with a balance of 250 points
+    And an undelivered order showing 100 provisional points
+    When the order is cancelled
+    Then the order shows 0 points
+    And the balance is still 250 points
+
+  # condition: AC6-C4
+  @BOOK-US-005-010 @AC6 @P1 @e2e @state-transition
+  Scenario: Returning a delivered order takes its points back
+    Given a standard member with a balance of 250 points, of which 100 come from a delivered order
+    When that order is returned in full
+    Then the balance is 150 points
+
+  # condition: AC6-C5
+  # open: Q16 - How are "provisionally shown" points presented, and are they usable?
+  @BOOK-US-005-011 @AC6 @P2 @e2e @ep @low-confidence
+  Scenario: Provisional points are shown apart from the balance
+    Given a standard member with a balance of 250 points
+    And an undelivered order with an eligible amount of €100.00
+    When the member views the order
+    Then the order shows 100 points as pending
+    And the balance shown is 250 points
+
+  # condition: AC6-C6
+  # open: Q16 - How are "provisionally shown" points presented, and are they usable?
+  @BOOK-US-005-012 @AC6 @P1 @e2e @state-transition @negative @low-confidence
+  Scenario: Provisional points cannot be redeemed
+    Given a standard member with a balance of 0 points
+    And an undelivered order showing 500 provisional points
+    When the member tries to redeem 500 points on a new order with an eligible amount of €100.00
+    Then the redemption is refused
+    And the new order carries no points discount
+
+  # condition: AC6-C7
+  # open: Q3 - What happens when an order is returned after its points were spent?
+  @BOOK-US-005-013 @AC6 @P1 @e2e @domain-analysis @low-confidence
+  Scenario: Returning an order whose points were spent makes the balance negative
+    Given a standard member who earned 100 points on a delivered order and has spent them all
+    And a balance of 0 points
+    When that order is returned in full
+    Then the balance is -100 points
+
+  # condition: AC6-C8
+  # open: Q12 - When only part of an order is returned, how many points are reversed?
+  @BOOK-US-005-014 @AC6 @P1 @e2e @domain-analysis @low-confidence
+  Scenario: A partial return keeps the points of the amount kept
+    Given a standard member with a balance of 100 points, all from a delivered order of two items at €60.50 and €39.60
+    When the item at €39.60 is returned
+    Then the balance is 60 points
+
+  # condition: AC6-C9
+  @BOOK-US-005-015 @AC6 @P1 @e2e @error-guessing
+  Scenario: A delivery confirmed twice credits the points once
+    Given a standard member with a balance of 100 points, all from a delivered order with an eligible amount of €100.00
+    When the delivery of that order is confirmed a second time
+    Then the balance is still 100 points
+
+  # condition: AC6-C10
+  @BOOK-US-005-016 @AC6 @P1 @e2e @domain-analysis
+  Scenario: A return after a downgrade takes back the points originally credited
+    Given a member who earned 200 points as gold on a delivered order with an eligible amount of €100.00
+    And the member is now standard with a balance of 200 points
+    When that order is returned in full
+    Then the balance is 0 points
+
+
+Feature: Expiry of loyalty points
+
+  # condition: AC3-C1
+  @BOOK-US-005-027 @AC3 @P1 @e2e @boundary
+  Scenario Outline: Points expire 12 months after they are earned
+    Given a member whose only points are 300 points earned on 2026-03-10
+    When the member views their balance on <date>
+    Then the balance is <balance> points
+    Examples:
+      | date       | balance |
+      | 2027-03-09 | 300     |
+      | 2027-03-11 | 0       |
+
+  # condition: AC3-C2
+  # open: Q7 - At what exact moment do points expire, and in which time zone?
+  @BOOK-US-005-028 @AC3 @P1 @e2e @boundary @low-confidence
+  Scenario: Points are no longer available on their 12-month date
+    Given a member whose only points are 300 points earned on 2026-03-10
+    When the member views their balance on 2027-03-10 at 00:00 shop time
+    Then the balance is 0 points
+
+  # condition: AC3-C3
+  @BOOK-US-005-029 @AC3 @P1 @e2e @ep
+  Scenario: Each earning expires on its own date
+    Given a member with 300 points earned on 2026-03-10 and 200 points earned on 2026-06-20
+    When the member views their balance on 2027-03-11
+    Then the balance is 200 points
+
+  # condition: AC3-C4
+  @BOOK-US-005-030 @AC3 @P1 @e2e @domain-analysis
+  Scenario: Only the unspent part of an earning expires
+    Given a member with 300 points earned on 2026-03-10 and 200 points earned on 2026-06-20
+    And the member redeemed 100 points on 2026-09-01
+    When the member views their balance on 2027-03-11
+    Then the balance is 200 points
+
+  # condition: AC3-C5
+  @BOOK-US-005-031 @AC3 @P1 @e2e @ep @negative
+  Scenario: Expired points cannot be redeemed
+    Given a member whose only points were 500 points earned on 2026-03-10
+    When the member tries to redeem 500 points on 2027-03-11 on an order with an eligible amount of €100.00
+    Then the redemption is refused
+    And the order carries no points discount
+
+  # condition: AC3-C6
+  # open: Q19 - When do points earned on 29 February expire?
+  @BOOK-US-005-032 @AC3 @P2 @e2e @boundary @low-confidence
+  Scenario Outline: Points earned on 29 February expire on 28 February
+    Given a member whose only points are 300 points earned on 2028-02-29
+    When the member views their balance on <date>
+    Then the balance is <balance> points
+    Examples:
+      | date       | balance |
+      | 2029-02-27 | 300     |
+      | 2029-02-28 | 0       |
+
+
+Feature: Record of loyalty point movements
+
+  # condition: AC8-C1
+  @BOOK-US-005-051 @AC8 @P1 @e2e @ep
+  Scenario Outline: Every movement is recorded with its timestamp and resulting balance
+    Given a standard member with a balance of 500 points
+    When <event>
+    Then a new "<type>" entry of <points> points is recorded
+    And the entry carries the date and time of that event
+    And the entry shows a resulting balance of <balance> points
+    Examples:
+      | event                                                         | type       | points | balance |
+      | an order with an eligible amount of €100.00 becomes delivered | earning    | +100   | 600     |
+      | an order is placed redeeming 200 points                       | redemption | -200   | 300     |
+      | 150 of these points reach their expiry                        | expiry     | -150   | 350     |
+      | a delivered order that earned 100 of these points is returned | reversal   | -100   | 400     |
+
+  # condition: AC8-C2
+  # open: Q18 - Where is the record consulted, on which clock, and under which type is a return of redeemed points recorded?
+  @BOOK-US-005-052 @AC8 @P2 @e2e @ep @low-confidence
+  Scenario: The return of redeemed points is recorded as a reversal
+    Given a member with a balance of 200 points
+    And an undelivered order on which 500 points, still valid, were redeemed
+    When the order is cancelled
+    Then a new "reversal" entry of +500 points is recorded
+    And the entry shows a resulting balance of 700 points
+
+  # condition: AC8-C3
+  # open: Q18 - Where is the record consulted, on which clock, and under which type is a return of redeemed points recorded?
+  @BOOK-US-005-053 @AC8 @P2 @e2e @ep @low-confidence
+  Scenario: A member reads their own points history
+    Given a member who earned 300 points on 2026-03-10 at 10:00 and redeemed 200 points on 2026-04-02 at 15:30
+    When the member opens the points history of their account
+    Then it shows +300 points on 2026-03-10 at 10:00 with a balance of 300 points
+    And it shows -200 points on 2026-04-02 at 15:30 with a balance of 100 points
+
+  # condition: AC8-C4
+  # open: Q14 - What may a guest or another member do: earn, redeem, read a points history?
+  @BOOK-US-005-054 @AC8 @P1 @e2e @error-guessing @negative @low-confidence
+  Scenario: A member cannot read the points history of another member
+    Given a signed-in member "A" and another member "B" who has recorded movements
+    When member "A" tries to open the points history of member "B"
+    Then access is refused
+    And no movement of member "B" is shown
+
+  # condition: AC8-C5
+  @BOOK-US-005-055 @AC8 @P1 @e2e @metamorphic
+  Scenario: The balance equals the sum of the recorded movements
+    Given a member whose recorded movements are +300, -200, +150 and -50 points
+    When the member views their balance
+    Then the balance is 200 points
+
+
+Feature: Redeeming loyalty points at checkout
+
+  # condition: AC4-C1
+  @BOOK-US-005-033 @AC4 @P1 @e2e @ep
+  Scenario Outline: Points are converted at 100 points for one euro
+    Given a member with a balance of 1000 points at checkout
+    And an order with an eligible amount of €100.00
+    When the member places the order redeeming <points> points
+    Then the points discount on the order is <discount>
+    And the balance is <left> points
+    Examples:
+      | points | discount | left |
+      | 100    | €1.00    | 900  |
+      | 1000   | €10.00   | 0    |
+
+  # condition: AC4-C2
+  @BOOK-US-005-034 @AC4 @P1 @e2e @boundary
+  Scenario Outline: A redemption worth exactly half the eligible amount is accepted
+    Given a member with a balance of 8000 points at checkout
+    And an order with an eligible amount of <eligible> plus <extra> of shipping and taxes
+    When the member places the order redeeming <points> points
+    Then the points discount on the order is <discount>
+    Examples:
+      | eligible | extra  | points | discount |
+      | €100.00  | €0.00  | 5000   | €50.00   |
+      | €80.00   | €26.00 | 4000   | €40.00   |
+
+  # condition: AC4-C3
+  # open: Q10 - A member asks for more points than the cap or the balance allows: refused, or reduced to the maximum?
+  @BOOK-US-005-035 @AC4 @P1 @e2e @boundary @negative @low-confidence
+  Scenario Outline: A redemption worth more than half the eligible amount is refused
+    Given a member with a balance of 8000 points at checkout
+    And an order with an eligible amount of <eligible> plus <extra> of shipping and taxes
+    When the member tries to redeem <points> points
+    Then the redemption is refused
+    And the balance is still 8000 points
+    Examples:
+      | eligible | extra  | points |
+      | €100.00  | €0.00  | 5100   |
+      | €80.00   | €26.00 | 4100   |
+
+  # condition: AC4-C4
+  # open: Q9 - Is the 50 % cap computed before or after a discount code?
+  # open: Q10 - A member asks for more points than the cap or the balance allows: refused, or reduced to the maximum?
+  @BOOK-US-005-036 @AC4 @P1 @e2e @domain-analysis @negative @low-confidence
+  Scenario: The cap is computed after the discount code
+    Given a member with a balance of 8000 points at checkout
+    And an order with items at €100.00 and a €10.00 discount code
+    When the member tries to redeem 4600 points
+    Then the redemption is refused
+    And the balance is still 8000 points
+
+  # condition: AC4-C5
+  @BOOK-US-005-037 @AC4 @P1 @e2e @ep
+  Scenario: The oldest points are consumed first
+    Given a member with 300 points earned on 2026-03-10 and 400 points earned on 2026-06-20
+    And an order with an eligible amount of €100.00 at checkout on 2026-09-01
+    When the member places the order redeeming 500 points
+    Then the 200 points left all expire on 2027-06-20
+
+  # condition: AC4-C6
+  # open: Q10 - A member asks for more points than the cap or the balance allows: refused, or reduced to the maximum?
+  @BOOK-US-005-038 @AC4 @P1 @e2e @boundary @negative @low-confidence
+  Scenario: A redemption above the balance is refused
+    Given a member with a balance of 900 points at checkout
+    And an order with an eligible amount of €100.00
+    When the member tries to redeem 1000 points
+    Then the redemption is refused
+    And the balance is still 900 points
+
+  # condition: AC4-C7
+  # open: Q11 - Can any number of points be redeemed, or only multiples of 100? Is there a minimum?
+  @BOOK-US-005-039 @AC4 @P1 @e2e @boundary @negative @low-confidence
+  Scenario Outline: A number of points that is not a positive multiple of 100 is refused
+    Given a member with a balance of 8000 points at checkout
+    And an order with an eligible amount of €33.50
+    When the member tries to redeem <points> points
+    Then the redemption is refused
+    And the balance is still 8000 points
+    Examples:
+      | points |
+      | -100   |
+      | 99     |
+      | 150    |
+      | 1675   |
+
+  # condition: AC4-C8
+  # open: Q14 - What may a guest or another member do: earn, redeem, read a points history?
+  @BOOK-US-005-040 @AC4 @P1 @e2e @error-guessing @negative @low-confidence
+  Scenario: A guest cannot redeem points
+    Given a guest at checkout with an order with an eligible amount of €100.00
+    When the guest tries to redeem 100 points
+    Then the redemption is refused
+    And the order carries no points discount
+
+  # condition: AC4-C9
+  # open: Q15 - When are redeemed points taken from the balance, and what if two checkouts use the same points?
+  @BOOK-US-005-041 @AC4 @P1 @e2e @error-guessing @negative @low-confidence
+  Scenario: Points already used by another order cannot be redeemed again
+    Given a member who had 1000 points and opened two checkouts of €100.00, each redeeming 1000 points
+    And the order of the first checkout has been placed
+    When the member confirms the second checkout
+    Then the redemption is refused on the second order
+    And the balance is 0 points
+
+  # condition: AC4-C10
+  # open: Q15 - When are redeemed points taken from the balance, and what if two checkouts use the same points?
+  @BOOK-US-005-042 @AC4 @P1 @e2e @error-guessing @low-confidence
+  Scenario: Confirming the same order twice consumes the points once
+    Given a member with a balance of 1000 points at checkout
+    And an order with an eligible amount of €100.00 redeeming 400 points
+    When the member confirms the order twice in a row
+    Then the balance is 600 points
+
+  # condition: AC4-C11
+  # open: Q15 - When are redeemed points taken from the balance, and what if two checkouts use the same points?
+  @BOOK-US-005-043 @AC4 @P2 @e2e @error-guessing @low-confidence
+  Scenario: Abandoning the checkout consumes no points
+    Given a member with a balance of 1000 points at checkout
+    And 400 points entered for redemption on an order not yet placed
+    When the member leaves the checkout without placing the order
+    Then the balance is still 1000 points
+
+  # condition: J-C1
+  @BOOK-US-005-044 @AC1 @AC4 @AC6 @e2e @smoke
+  Scenario: A member spends the points earned on a previous order
+    Given a standard member whose first order, with an eligible amount of €100.00, has been delivered
+    And a new order with an eligible amount of €40.00 at checkout
+    When the member places the new order redeeming 100 points
+    Then the points discount on the new order is €1.00
+
+
+Feature: Returning redeemed points
+
+  # condition: AC5-C1
+  @BOOK-US-005-045 @AC5 @P1 @e2e @state-transition
+  Scenario: Cancelling an order returns the points redeemed on it
+    Given a member with a balance of 200 points
+    And an undelivered order on which 500 points, still valid, were redeemed
+    When the order is cancelled
+    Then the balance is 700 points
+
+  # condition: AC5-C2
+  @BOOK-US-005-046 @AC5 @P1 @e2e @state-transition
+  Scenario: Returned points keep their original expiry date
+    Given a member who redeemed their only 500 points, earned on 2026-03-10, on an undelivered order
+    When the order is cancelled on 2026-09-05
+    Then the 500 returned points expire on 2027-03-10
+
+  # condition: AC5-C3
+  @BOOK-US-005-047 @AC5 @P1 @e2e @domain-analysis
+  Scenario: Points returned from two earnings each recover their own expiry date
+    Given a member with 300 points earned on 2026-03-10 and 200 points earned on 2026-06-20
+    And the 500 points were redeemed on an undelivered order
+    When the order is cancelled on 2026-09-05
+    Then 300 returned points expire on 2027-03-10
+    And 200 returned points expire on 2027-06-20
+
+  # condition: AC5-C4
+  # open: Q8 - An order is cancelled after the original expiry date of the points it used: what does the member get back?
+  @BOOK-US-005-048 @AC5 @P1 @e2e @boundary @low-confidence
+  Scenario: Points returned after their original expiry date are not usable
+    Given a member with a balance of 0 points
+    And an undelivered order placed on 2027-03-01 redeeming 500 points earned on 2026-03-10
+    When the order is cancelled on 2027-03-15
+    Then the balance is 0 points
+
+  # condition: AC5-C5
+  # open: Q13 - Are redeemed points given back when the order is returned rather than cancelled?
+  @BOOK-US-005-049 @AC5 @P1 @e2e @decision-table @low-confidence
+  Scenario: Returning a delivered order gives back the points redeemed on it
+    Given a standard member with a balance of 100 points, all earned on a delivered order with an eligible amount of €100.00
+    And 500 points, still valid, were redeemed on that same order
+    When the order is returned in full
+    Then the balance is 500 points
+
+  # condition: AC5-C6
+  # open: Q17 - After a cancellation, do returned points become the "oldest" again?
+  @BOOK-US-005-050 @AC5 @P2 @e2e @state-transition @low-confidence
+  Scenario: Returned points are consumed first again
+    Given a member with 300 points earned on 2026-03-10, returned by a cancelled order, and 400 points earned on 2026-06-20
+    And an order with an eligible amount of €100.00 at checkout on 2026-09-10
+    When the member places the order redeeming 300 points
+    Then the 400 points left all expire on 2027-06-20
+
+
+Feature: Loyalty tiers and multipliers
+
+  # condition: AC2-C1
+  @BOOK-US-005-017 @AC2 @P1 @e2e @boundary
+  Scenario Outline: The tier follows the amount spent in 12 months
+    Given a member who has spent <spent> in the last 12 months
+    When the member views their loyalty account
+    Then the tier shown is <tier>
+    Examples:
+      | spent    | tier     |
+      | €499.99  | standard |
+      | €500.00  | silver   |
+      | €1999.99 | silver   |
+      | €2000.00 | gold     |
+
+  # condition: AC2-C2
+  @BOOK-US-005-018 @AC2 @P1 @e2e @ep
+  Scenario Outline: The tier multiplies the points earned
+    Given a <tier> member with a balance of 0 points
+    And an order in transit with an eligible amount of €100.00
+    When the order becomes delivered
+    Then the balance is <points> points
+    Examples:
+      | tier     | points |
+      | standard | 100    |
+      | silver   | 150    |
+      | gold     | 200    |
+
+  # condition: AC2-C3
+  # open: Q2 - Are points rounded down before or after the tier multiplier?
+  @BOOK-US-005-019 @AC2 @P1 @e2e @boundary @low-confidence
+  Scenario Outline: Points are rounded down once, after the multiplier
+    Given a <tier> member with a balance of 0 points
+    And an order in transit with an eligible amount of <eligible>
+    When the order becomes delivered
+    Then the balance is <points> points
+    Examples:
+      | tier   | eligible | points |
+      | silver | €0.90    | 1      |
+      | silver | €33.90   | 50     |
+      | gold   | €10.50   | 21     |
+
+  # condition: AC2-C4
+  # open: Q4 - Which spending counts towards a tier: shipping, taxes, undelivered or returned orders?
+  @BOOK-US-005-020 @AC2 @P1 @e2e @decision-table @low-confidence
+  Scenario Outline: Only the eligible amount of delivered orders counts towards a tier
+    Given a member whose only orders of the last 12 months are <orders>
+    When the member views their loyalty account
+    Then the tier shown is standard
+    Examples:
+      | orders                                                      |
+      | one delivered: items €480.00, shipping €10.00, taxes €96.00 |
+      | one delivered at €450.00 and one in transit at €100.00      |
+      | one delivered at €450.00 and one returned at €100.00        |
+
+  # condition: AC2-C5
+  # open: Q5 - Which tier applies to an order: at placement or at delivery, and does the order that crosses a threshold benefit from it? Does an upgrade re-rate earlier points?
+  @BOOK-US-005-021 @AC2 @P1 @e2e @boundary @low-confidence
+  Scenario: The order that crosses a threshold still earns at the previous tier
+    Given a standard member who has spent €450.00 in the last 12 months, with a balance of 450 points
+    And an order in transit with an eligible amount of €100.00
+    When the order becomes delivered
+    Then the balance is 550 points
+
+  # condition: AC2-C6
+  # open: Q5 - Which tier applies to an order: at placement or at delivery, and does the order that crosses a threshold benefit from it? Does an upgrade re-rate earlier points?
+  @BOOK-US-005-022 @AC2 @P1 @e2e @state-transition @low-confidence
+  Scenario: The tier held at delivery applies to an order placed under another tier
+    Given a member with a balance of 0 points who placed an order with an eligible amount of €100.00 as gold
+    And the member has since been downgraded to silver
+    When the order becomes delivered
+    Then the balance is 150 points
+
+  # condition: AC2-C7
+  # open: Q6 - Against which clock do the "12 months" of tier spending run, and when is the tier re-evaluated?
+  @BOOK-US-005-023 @AC2 @P1 @e2e @boundary @low-confidence
+  Scenario Outline: An order stops counting towards the tier on its 12-month date
+    Given a member whose only order, at €600.00, was delivered on 2026-03-10
+    When the member views their loyalty account on <date>
+    Then the tier shown is <tier>
+    Examples:
+      | date       | tier     |
+      | 2027-03-09 | silver   |
+      | 2027-03-10 | standard |
+
+  # condition: AC7-C1
+  @BOOK-US-005-024 @AC7 @P1 @e2e @state-transition
+  Scenario Outline: A downgrade leaves the points already earned untouched
+    Given a <from> member with a balance of <balance> points earned at the <from> multiplier
+    When the member is downgraded to <to>
+    Then the balance is still <balance> points
+    Examples:
+      | from   | to       | balance |
+      | gold   | silver   | 200     |
+      | gold   | standard | 200     |
+      | silver | standard | 150     |
+
+  # condition: AC7-C2
+  @BOOK-US-005-025 @AC7 @P1 @e2e @state-transition
+  Scenario Outline: Earnings after a downgrade use the new tier
+    Given a member downgraded from <from> to <to>, with a balance of <before> points
+    And an order placed after the downgrade, in transit, with an eligible amount of €100.00
+    When the order becomes delivered
+    Then the balance is <after> points
+    Examples:
+      | from   | to       | before | after |
+      | gold   | silver   | 200    | 350   |
+      | gold   | standard | 200    | 300   |
+      | silver | standard | 150    | 250   |
+
+  # condition: AC7-C3
+  # open: Q5 - Which tier applies to an order: at placement or at delivery, and does the order that crosses a threshold benefit from it? Does an upgrade re-rate earlier points?
+  @BOOK-US-005-026 @AC7 @P3 @e2e @state-transition @low-confidence
+  Scenario: An upgrade does not re-rate the points already earned
+    Given a standard member with a balance of 450 points
+    When the member is upgraded to silver
+    Then the balance is still 450 points

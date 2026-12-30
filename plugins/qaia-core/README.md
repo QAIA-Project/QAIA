@@ -2,7 +2,7 @@
 
 QAIA core plugin: from user story to prioritized, traceable, atomic Gherkin test books.
 
-**Status: 0.6.3, 1 skill.** Proven end-to-end on two independent domains — a healthcare-*shaped*
+**Status: 0.7.0, 1 skill.** Proven end-to-end on two independent domains — a healthcare-*shaped*
 demo (`examples/medibook/`) and finance/HR (`examples/expense-demo/`) — plus a 24-case multi-model robustness corpus ([`eval/baselines/corpus-24-depth.md`](https://github.com/QAIA-Project/QAIA/blob/main/eval/baselines/corpus-24-depth.md)). See `eval/` at the repo root for the full evaluation trail.
 
 ## Install
@@ -19,12 +19,12 @@ From Claude Code:
 
 | Skill | Journey step | Indicative token budget* |
 |---|---|---|
-| `generate` | **The journey** — ingest a story or an OpenAPI spec, verify the extraction, hunt ambiguities, choose ISTQB techniques per AC, ground oracles, prioritise by risk, emit the atomic Gherkin book with stable IDs and a coverage matrix, project the run manifest, export (`.feature`, XLSX, Markdown, opt-in Xray/TestRail CSV). Nine steps, one skill; steps 2, 3 and 6 stop for a human | large |
+| `generate` | **The journey** — ingest a story or an OpenAPI spec, verify the extraction, hunt ambiguities, choose ISTQB techniques per AC, ground oracles, prioritise by risk, emit the atomic Gherkin book with stable IDs and a coverage matrix, project the run manifest and, only on request, export (XLSX, Markdown, opt-in Xray/TestRail CSV). Nine steps, one skill; steps 2, 3 and 6 stop for a human | 104-119k tokens |
 
 **Where the other skills went.** In 0.4.0 the ten journey skills (`us-ingest`, `openapi-ingest`,
 `us-review`, `need-understanding`, `istqb-design`, `oracle-generate`, `prioritize`,
 `testbook-generate`, `report`, `testbook-export`) became the steps of `generate`, one page each
-under `skills/generate/references/`, **moved rather than rewritten**. Auditing a book
+under `skills/generate/references/`, **moved rather than rewritten** (they were rewritten, about three times shorter, in 0.7.0). Auditing a book
 (`testbook-validate`, 0.3.0) moved to `qaia-score:judge`. In 0.5.0 six were **deleted**:
 `hello`, `qaia-help` and the `qaia` router (nothing left to route with one entry point),
 `rag-build` and `feedback` (the learning loop, never once exercised by a real correction — the
@@ -36,6 +36,14 @@ the running software answering back, which is that face's question.
 \* Orders of magnitude — never promises. The journey state lives in `.qaia/` (see `skills/README.md` for the full contract): every step checkpoints to disk, so an interrupted session resumes where it left off.
 
 ## Token budget — orders of magnitude
+
+**Version 0.7.0, measured 2026-12-30: 104k to 119k tokens for a whole journey** (steps 1 to 8, four
+runs on two gold-set stories, no human answering), against 147k to 167k for 0.6.3 and 64k to 72k for
+a careful direct prompt with no skill. A blind judge rated all three equally usable (4 out of 5):
+what the journey adds is the record, not better scenarios. Details and limits:
+[`eval/generate-vs-direct-2026-12-30/`](https://github.com/QAIA-Project/QAIA/blob/main/eval/generate-vs-direct-2026-12-30/REPORT.md).
+
+The per-command table below is older and kept for history.
 
 **Version 0.2.35 — measured 2026-07-25, and partial.** The command names below are those of 0.2.35; since 0.4.0 the journey commands are steps of `generate`, and these per-step figures were not re-measured as one skill; `hello`, `qaia-help`, `rag-build` and `feedback` were deleted in 0.5.0. The table covers **14 of the 18 skills**: `test-plan-and-closure`, `openapi-ingest`, `signal-ingest` and `qaia` carry **no published cost**. Calling this "fully instrumented" while four skills were unmeasured is exactly the class of claim this project exists to refuse. The 14 measured commands in the table below
 carry a real measurement, taken by the method described here.
@@ -103,7 +111,7 @@ carried through its nine steps, with a human reply at each of its three stops (s
 — costs on the order of **4 to 10 prompts** (more when a step is re-run after a human
 arbitrates). *Until 0.4.0 the same journey was six separate commands, `us-ingest` →
 `testbook-generate` → `report`, counted at 6 to 12 prompts; the merge removed the hand-offs, not
-the work, and the token cost of the merged skill has not been re-measured
+the work; the merged skill is measured at the top of this section
 ([#96](https://github.com/QAIA-Project/QAIA/issues/96)).* Either way it sits comfortably inside the 5-hour window of even the Pro tier (~45 prompts). For team
 use, the real constraint is cumulative session time rather than an isolated prompt count: a team
 of 3-5 developers running 1-2 full journeys a day stays in the order of magnitude of "contained"
@@ -120,4 +128,4 @@ exists.
 
 ## Portability
 
-Skills are plain Markdown following the shared contract in `skills/README.md` — designed to work in any Claude surface with file access (decision D29). Claude Code adds comfort (sub-agent parallelization at `generate` step 7, XLSX tooling at step 9); the skills degrade gracefully and honestly without it.
+Skills are plain Markdown following the shared contract in `skills/README.md` — designed to work in any Claude surface with file access (decision D29). Claude Code adds comfort (XLSX tooling at `generate` step 9); the skills degrade gracefully and honestly without it.

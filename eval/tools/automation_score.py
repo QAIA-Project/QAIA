@@ -555,6 +555,397 @@ def split_tests(text):
     return blocks
 
 
+class SuiteTally:
+    """Les compteurs et constats d'une suite, remplis fichier par fichier."""
+
+    def __init__(self):
+        self.findings = []
+        self.tests_total = 0
+        self.tests_with_real_assertion = 0
+        self.tests_with_forbidden_wait = 0
+        self.selector_role = 0
+        self.selector_raw = 0
+        # Les constats qui n'existent que parce que la suite n'a pas adopte NOS conventions sont mis
+        # de cote pendant le balayage, puis reintegres seulement si la dimension correspondante
+        # s'avere applicable (ou si le profil `qaia` est demande). Ils ne peuvent pas etre filtres au
+        # fil du balayage : l'applicabilite de la tracabilite ne se connait qu'a la fin.
+        self.convention_findings = {"selector": [], "traceability": [], "pom": []}
+        self.tagged_tests = 0
+        self.ids_per_test = []
+        self.seen_ids = set()
+
+
+def pct(num, den):
+    return 0.0 if den == 0 else num / den
+
+
+def find_page_objects(tests_dir):
+    """Rend (pages/ present, chemin des fixtures, pages/ porte des localisateurs)."""
+    # A suite is laid out either as `tests/{pages,fixtures.js,*.spec.js}` or as
+    # `automation/{tests/*.spec.js, pages/, fixtures.js}`. Looking only under tests_dir reported
+    # `pom-missing` on suites whose pages/ sat one level up -- a false finding that appeared in
+    # several campaign JSONs and that two independent judges flagged as a probable tool bug before
+    # anyone checked. Look in both places, and remember which one won so support files and
+    # citations resolve there too.
+    pom_roots = [tests_dir, os.path.dirname(tests_dir.rstrip(os.sep))]
+    pom_root = next((r for r in pom_roots if os.path.isdir(os.path.join(r, "pages"))), None)
+    has_pages_dir = pom_root is not None
+    fixtures_path = None
+    for root in pom_roots:
+        for cand in ("fixtures.js", "fixtures.ts", "fixtures.mjs"):
+            p = os.path.join(root, cand)
+            if os.path.isfile(p):
+                fixtures_path = p
+                break
+        if fixtures_path:
+            break
+
+    # Un `pages/` peut exister et ne rien contenir : la dimension `pom_as_fixtures` creditait
+    # l'existence de deux chemins, donc 20 points qu'aucune suite ne pouvait perdre. On regarde
+    # ce qu'il y a dedans -- au moins un localisateur dans au moins un objet de page (B12).
+    pom_has_locators = False
+    if pom_root:
+        pages_dir = os.path.join(pom_root, "pages")
+        for dirpath, _dirs, files in os.walk(pages_dir):
+            for name in files:
+                if not name.endswith((".js", ".ts", ".mjs", ".cjs")):
+                    continue
+                body = read(os.path.join(dirpath, name))
+                if ROLE_SELECTOR.search(body) or RAW_SELECTOR.search(body):
+                    pom_has_locators = True
+                    break
+            if pom_has_locators:
+                break
+    return has_pages_dir, fixtures_path, pom_has_locators
+
+
+def scan_line(tally, rel, i, raw_line, line, tests_dir):
+    """Ce qui se cherche a l'identique dans un test et dans un objet de page. Rend vrai si la
+    ligne porte une attente interdite. `raw_line` garde les commentaires, `line` peut les avoir
+    perdus."""
+    for cm in CITATION.finditer(raw_line):
+        target = cm.group(1)
+        # resolved against the tests dir and against its parent (a suite root), the two
+        # places a relative citation in a spec can plausibly mean
+        if not any(os.path.exists(os.path.join(base, target))
+                   for base in (tests_dir, os.path.dirname(tests_dir.rstrip(os.sep)))):
+            tally.findings.append({"kind": "dead-citation", "file": rel, "line": i,
+                                   "detail": "cites " + target + ", which does not exist: "
+                                             "evidence offered that cannot be inspected",
+                                   "blocking": False})
+    # Le code seul, jamais la ligne brute : du code mis en commentaire etait signale comme
+    # attente interdite ou comme selecteur (B16/B17).
+    code = code_of(line)
+    wait = first_match(FORBIDDEN_WAITS, code)
+    if wait:
+        tally.findings.append({"kind": "forbidden-wait", "file": rel, "line": i,
+                               "detail": wait, "blocking": False})
+    if RAW_SELECTOR.search(code) or XPATH_SELECTOR.search(code):
+        tally.selector_raw += 1
+        tally.convention_findings["selector"].append(
+            {"kind": "fragile-selector", "file": rel, "line": i,
+             "detail": line.strip()[:160], "blocking": False})
+    if ROLE_SELECTOR.search(code):
+        tally.selector_role += 1
+    return bool(wait)
+
+
+def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids):
+    """Juge UN test : corps vide, assertions reelles, preuve a sens unique, tracabilite."""
+    title, start, end = block
+    tally.tests_total += 1
+    body = "\n".join(raw_lines[start - 1:end - 1])
+    body_lines = join_chains("\n".join(lines[start - 1:end - 1]))
+    bare_body = join_chains("\n".join(bare_lines[start - 1:end - 1]))
+
+    # A test whose body holds no executable statement at all — empty braces, or nothing
+    # but comments describing what someone meant to write. It runs, does nothing, and
+    # reports PASS, so a dashboard shows green for a feature with no coverage. Playwright
+    # has `test.fixme()` for exactly this, and it reports as skipped instead.
+    # Found 2026-08-09 on `Jokimbe/ComfyUI-DrawThings-gRPC`: nine such tests, no
+    # `test.fixme`/`test.skip` anywhere in the repository. Blocking — a green that means
+    # nothing is worse than a red.
+    decl = TEST_DECL.match(lines[start - 1])
+    declared_placeholder = bool(decl) and decl.group("modifier") in DECLARED_PLACEHOLDER
+    if not declared_placeholder and not [
+            ln for ln in [declaration_tail(lines[start - 1])] + body_lines[1:]
+            if code_of(ln).strip() and not EMPTY_BODY_NOISE.match(code_of(ln))]:
+        tally.findings.append({"kind": "empty-test-body", "file": rel, "line": start,
+                         "detail": "no executable statement: " + title[:120],
+                         "blocking": True})
+    real_assertions = len([
+        1 for ln, seen in zip(body_lines, bare_body)
+        # Les tautologiques sortent du compte au meme titre que les creuses : elles
+        # etaient signalees comme bloquantes ET creditees au budget, ce qui revenait a
+        # payer pour une assertion qu'on venait de declarer sans valeur.
+        if EXPECT_CALL.search(seen)
+        and not any(rx.search(code_of(ln)) for rx, _ in HOLLOW_ASSERTIONS)
+        and not TAUTOLOGICAL.search(code_of(ln))
+    ])
+    # Verification held by a throwing wait or by a page object counts: it fails the test.
+    real_assertions += len([1 for ln in bare_body if INDIRECT_ASSERTION.search(ln)])
+    # Essaye et RETIRE le 2026-11-23 (#112) : ne pas crediter un test dont toutes les
+    # assertions sont faibles (`toBeTruthy()`...). Mesure sur les six suites etrangeres :
+    # un seul cas, et c'est un faux positif -- `expect(response.ok()).toBeTruthy()` vaut
+    # `toBe(true)` sur un booleen. Une regle lexicale qui punit un idiome n'entre pas.
+    if real_assertions:
+        tally.tests_with_real_assertion += 1
+    elif declared_placeholder:
+        # `test.fixme(...)` reports as SKIPPED, not passed. It has no assertion by
+        # design and reproaching it is reproaching the remedy.
+        #
+        # This exemption was added to `empty-test-body` and NOT to its twin, which kept
+        # firing on the same repositories, the same lines, for the same reason — 24
+        # findings across `solidcouch/solidcouch` and `Studio-Saelix/sencho`, still live
+        # a batch after the campaign reported the defect as fixed.
+        #
+        # "Fixed for the case in front of me rather than for the class": batch 3 named
+        # the pattern, batch 4 committed it again, and nobody re-ran the earlier batches
+        # to notice. Found by an adversarial triage pass that did re-run them.
+        pass
+    else:
+        tally.findings.append({"kind": "test-without-assertion", "file": rel, "line": start,
+                         "detail": title[:160], "blocking": True})
+    # Whole-evidence check: fires only when EVERY assertion in the test is one-sided.
+    # A test that asserts `not.toBe(200)` and then reads the error body is fine.
+    assertion_lines = [ln for ln in body_lines if EXPECT_CALL.search(code_of(ln))]
+    if assertion_lines and all(first_match(SINGLE_SIDED, ln) for ln in assertion_lines):
+        tally.findings.append({"kind": "single-sided-evidence", "file": rel, "line": start,
+                         "detail": "every assertion in this test is one-sided ("
+                                   + first_match(SINGLE_SIDED, assertion_lines[0])
+                                   + "): it cannot distinguish the refusal under test from "
+                                     "any other refusal, nor from the forbidden behaviour "
+                                     "returning a different value",
+                         "blocking": False})
+
+    # La tracabilite se compte sur TOUTE reference d'exigence ; le recoupement avec le
+    # cahier de tests, lui, ne vaut que pour NOS identifiants. Un `JIRA-1234` compte
+    # donc comme trace, mais n'est jamais declare « pendant » faute de figurer dans un
+    # cahier QAIA -- sans cette separation, noter une suite tierce en fournissant un
+    # cahier aurait signale chacun de ses identifiants comme invente.
+    tag = QAIA_TAG.search(title)
+    ref = tag or REQ_REF.search(title)
+    if ref:
+        tally.tagged_tests += 1
+    if tag:
+        sid = tag.group(0).lstrip("@")
+        tally.seen_ids.add(sid)
+        # Un identifiant par TEST : `seen_ids` est un ensemble et perd la multiplicite,
+        # dont la penalite de tracabilite a besoin (B14).
+        tally.ids_per_test.append(sid)
+        if sid in flagged_ids and not FLAG_IN_CODE.search(body):
+            tally.findings.append({"kind": "flag-dropped", "file": rel, "line": start,
+                             "detail": sid + " rests on an open question in the test book "
+                                       "(@low-confidence / # open: Q) and the generated test "
+                                       "carries no trace of it: a red here is "
+                                       "indistinguishable from a regression",
+                             "blocking": True})
+    if not ref:
+        # `else:` ici se serait raccroche a `if tag:` et aurait declare non tracable un
+        # test parfaitement trace par une convention etrangere. La condition est donc
+        # ecrite en toutes lettres plutot que deduite de la branche precedente.
+        tally.convention_findings["traceability"].append(
+            {"kind": "untraceable-test", "file": rel, "line": start,
+             "detail": "no requirement reference in the test title: " + title[:120],
+             "blocking": False})
+
+
+def scan_spec(tally, path, tests_dir, flagged_ids, check_pom):
+    """Parcourt un fichier de tests : ses lignes, puis chacun de ses tests."""
+    text = read(path)
+    # `raw_lines` pour ce qui se lit dans les commentaires (citations, drapeaux) ; `lines`
+    # pour tout le reste, commentaires blanchis.
+    raw_lines = text.split("\n")
+    code, bare = mask_js(text)
+    powerless, bare = powerless_assertions(code, bare)
+    lines, bare_lines = code.split("\n"), bare.split("\n")
+    rel = os.path.relpath(path, tests_dir)
+    blocks = split_tests(code)
+    wait_lines = []
+    tally.findings.extend(dict(f, file=rel) for f in powerless)
+
+    for i, line in enumerate(lines, start=1):
+        if scan_line(tally, rel, i, raw_lines[i - 1], line, tests_dir):
+            wait_lines.append(i)
+        if TAUTOLOGICAL.search(code_of(line)):
+            tally.findings.append({"kind": "tautological-assertion", "file": rel, "line": i,
+                             "detail": "le sujet de cette assertion est un litteral : sa "
+                                       "valeur est connue a l'ecriture et le SUT n'y "
+                                       "participe pas -- elle ne peut pas echouer",
+                             "blocking": True})
+        hollow = first_match(HOLLOW_ASSERTIONS, code_of(line))
+        if hollow:
+            tally.findings.append({"kind": "hollow-assertion", "file": rel, "line": i,
+                             "detail": hollow, "blocking": True})
+        weak = first_match(WEAK_ASSERTIONS, code_of(line))
+        if weak:
+            tally.findings.append({"kind": "weak-assertion", "file": rel, "line": i,
+                             "detail": weak, "blocking": False})
+
+    # Discipline temporelle (#112) : une attente fixe hors de tout test -- dans un hook
+    # `beforeEach` ou un helper du fichier -- touche chacun des tests du fichier.
+    wait_outside = any(not any(s <= w < e for _t, s, e in blocks) for w in wait_lines)
+    for title, start, end in blocks:
+        if wait_outside or any(start <= w < end for w in wait_lines):
+            tally.tests_with_forbidden_wait += 1
+
+    for block in blocks:
+        scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids)
+
+    if check_pom:
+        uses_fixtures = re.search(r"require\s*\(\s*['\"].*fixtures|from\s+['\"].*fixtures", text)
+        if not uses_fixtures:
+            tally.convention_findings["pom"].append(
+                {"kind": "pom-bypassed", "file": rel, "line": 1,
+                 "detail": "pages/ and fixtures exist but this spec does not import the fixtures",
+                 "blocking": False})
+
+
+def cross_check_book(tally, feature_ids):
+    """Rapproche les identifiants des tests et ceux du cahier, dans les deux sens."""
+    # Scenarios present in the test book but with no test carrying their ID.
+    # L'autre sens, et c'est celui qui manquait. La tracabilite ne verifiait que
+    # cahier -> test : « le titre porte-t-il un tag ? ». Un test etiquete
+    # `@QAIA-US-004-043` alors qu'aucun scenario 043 n'existe marquait donc 25/25 -- alors que
+    # les deux ensembles etaient deja en main. **Un tag qui ne resout rien est pire que pas de
+    # tag : il ressemble a de la tracabilite.** Sept cas dans la vitrine du projet
+    # (`US-004-039` a `-045`), trouves en la relisant, jamais par l'outil.
+    # Bloquant : un lecteur ne peut pas distinguer un scenario supprime d'un identifiant invente.
+    # ... mais UNIQUEMENT dans l'espace de noms du cahier. Une suite porte legitimement des
+    # tags d'autres familles -- `@QAIA-VIS-001`, `@QAIA-A11Y-...`, `@QAIA-CP-...` -- pour des
+    # tests visuels, d'accessibilite ou de contrat qui n'ont aucun scenario Gherkin et n'en
+    # attendent pas. La premiere version signalait 18 cas la ou 7 sont reels : elle reprochait
+    # a la suite d'avoir des espaces de noms separes, ce qui est le bon choix.
+    # Encore « la regle est-elle applicable ? » -- la meme faute que les 279 selecteurs.
+    def namespace(sid):
+        parts = sid.rsplit("-", 1)
+        return parts[0] if len(parts) == 2 and parts[1].isdigit() else sid
+
+    book_namespaces = {namespace(s) for s in feature_ids}
+    dangling = sorted(s for s in (tally.seen_ids - feature_ids)
+                      if namespace(s) in book_namespaces) if feature_ids else []
+    # Combien de TESTS portent un de ces identifiants -- pas combien d'identifiants distincts
+    # sont pendants. Dix tests partageant un meme identifiant pendant n'etaient penalises
+    # qu'une fois, parce que `seen_ids` est un ensemble et perd la multiplicite (B14).
+    _dangling = set(dangling)
+    tests_with_dangling_id = sum(1 for sid in tally.ids_per_test if sid in _dangling)
+    for sid in dangling:
+        tally.findings.append({"kind": "test-without-scenario", "file": "<suite>", "line": 0,
+                         "detail": sid + " — aucun scenario de ce nom dans le cahier de test",
+                         "blocking": True})
+
+    orphan_scenarios = sorted(feature_ids - tally.seen_ids) if feature_ids else []
+    for sid in orphan_scenarios:
+        tally.findings.append({"kind": "scenario-without-test", "file": "<testbook>", "line": 0,
+                         "detail": sid, "blocking": False})
+    return orphan_scenarios, tests_with_dangling_id
+
+
+def suite_budget(tally, profile, has_pages_dir, fixtures_path, pom_has_locators,
+                 tests_with_dangling_id):
+    """Rend (dimensions notees, dimensions ecartees avec leur raison, points par dimension)."""
+    selectors_total = tally.selector_role + tally.selector_raw
+    selectors_applicable = selectors_total > 0
+    if selectors_total == 0:
+        # Ni punir ni recompenser : la dimension sort du budget et le reste est renormalise
+        # (meme traitement que le mode tiers, cinquante lignes plus bas). Elle valait 25 points
+        # pleins, si bien qu'une suite sans aucun localisateur encaissait la note maximale sur
+        # une dimension qu'elle n'exerce pas -- « non applicable » note comme « parfait » (B13).
+        robust_selectors = 0.0
+        tally.findings.append({"kind": "no-selector-detected", "file": ".", "line": 0,
+                         "detail": "no locator call found in specs or page objects; the selector "
+                                   "dimension is not applicable and was not penalised",
+                         "blocking": False})
+    else:
+        robust_selectors = round(25 * pct(tally.selector_role, selectors_total), 1)
+
+    # --- budget CONDITIONNEL : une dimension se note quand la suite la montre ------------
+    #
+    # L'ancien code avait deux budgets figes -- le notre, et un budget « tiers » reduit a une
+    # seule ligne qu'il fallait demander par un drapeau. Les deux se trompaient : le premier
+    # notait l'allegeance a nos conventions, le second jetait trois dimensions meme quand la
+    # suite les satisfaisait parfaitement. Une suite tierce impeccablement tracee par ses
+    # propres identifiants n'en tirait aucun credit.
+    #
+    # Desormais chaque ligne porte sa condition d'applicabilite, et le budget se remet a
+    # l'echelle sur celles qui s'appliquent. Une dimension exclue est NOMMEE, jamais notee zero.
+    WEIGHTS = {"substantive_assertions": 30.0, "robust_selectors": 25.0,
+               "pom_as_fixtures": 20.0, "traceability": 25.0,
+               "timing_discipline": 15.0}
+
+    # `timing_discipline` est, avec `substantive_assertions`, la seconde dimension TOUJOURS
+    # applicable : une attente fixe (`waitForTimeout`, `networkidle`) est une fragilite chez tout
+    # le monde, independamment de toute convention de ce projet -- la documentation de Playwright
+    # la deconseille elle-meme. Avant elle, `realworld` obtenait 100,0 avec ses attentes fixes au
+    # compteur : une seule dimension notee, parfaite, lue comme une suite parfaite (#112).
+    applicable = {"substantive_assertions": True, "timing_discipline": True}
+    excluded = {}
+
+    # Selecteurs : notes seulement si la suite emploie des localisateurs par role QUELQUE PART.
+    # Une suite qui n'en emploie aucun n'est PAS notee a la baisse : on ne peut pas distinguer
+    # « a choisi CSS deliberement » de « ne connait pas mieux ». La difference est reelle --
+    # `realworld-apps/realworld` PUBLIE un contrat de selecteurs CSS (`specs/e2e/SELECTORS.md`)
+    # que toute implementation doit honorer, et l'ancien defaut a produit 279 constats contre
+    # un contrat documente. 279 sur 428 constats, pour une seule ligne de barème.
+    # `selectors_applicable` (au moins un localisateur quelque part) est une precondition DURE,
+    # dans les deux profils. En la court-circuitant sous `qaia`, la dimension devenait applicable
+    # avec une valeur brute de 0 : une suite Playwright PUREMENT API -- le cas normal d'une suite
+    # generee sur une US d'API, qui n'a aucun localisateur -- passait de 73,3 a 55,0. Une
+    # regression de note sur la production propre du projet, et le constat `no-selector-detected`
+    # continuait d'affirmer « was not penalised » dans le rapport ou elle venait d'etre notee
+    # zero. Releve par une relecture developpeur en contexte vierge.
+    if selectors_applicable and (profile == "qaia" or tally.selector_role > 0):
+        applicable["robust_selectors"] = True
+    else:
+        excluded["robust_selectors"] = (
+            "no role-based locator anywhere in this suite: we cannot tell a deliberate CSS "
+            "contract from an uninformed choice, so the dimension is NOT ASSESSED rather than "
+            "graded down" if selectors_applicable else
+            "no locator call found at all: the dimension does not apply")
+
+    # Objets de page : notes seulement si la suite montre une structure d'objets de page. POM
+    # est une architecture parmi d'autres ; l'exiger, c'est noter un choix de conception.
+    if profile == "qaia" or has_pages_dir or fixtures_path:
+        applicable["pom_as_fixtures"] = True
+    else:
+        excluded["pom_as_fixtures"] = ("this suite shows no page-object structure: POM is one "
+                                       "architecture among several, NOT ASSESSED")
+
+    # Tracabilite : notee seulement si au moins un test porte une reference d'exigence. Meme
+    # regle qu'un etage plus bas -- une suite qui ne trace pas n'est pas notee zero, elle est
+    # declaree non evaluee. 128 des 428 constats de `realworld` reprochaient a ses tests de
+    # n'etre pas traces vers un cahier de tests QUI N'EXISTE PAS.
+    if profile == "qaia" or tally.tagged_tests > 0:
+        applicable["traceability"] = True
+    else:
+        excluded["traceability"] = ("no test carries a requirement reference: this suite has no "
+                                    "traceability convention to measure, NOT ASSESSED")
+
+    raw_values = {
+        "substantive_assertions": pct(tally.tests_with_real_assertion, tally.tests_total),
+        # `robust_selectors` est deja une note sur 25 : on la ramene en fraction.
+        "robust_selectors": (robust_selectors / 25.0) if selectors_applicable else 0.0,
+        # Credite sur le CONTENU, pas sur l'existence de deux chemins : un `pages/` vide et un
+        # `fixtures.js` vide encaissaient les 20 points pleins. Moitie pour la structure
+        # presente, moitie pour des objets de page qui portent effectivement des localisateurs
+        # -- c'est ce que la dimension pretend mesurer (B12).
+        "pom_as_fixtures": (0.5 if (has_pages_dir and fixtures_path) else 0.0)
+                           + (0.5 if pom_has_locators else 0.0),
+        # Un test dont le tag ne resout aucun scenario ne compte plus comme trace.
+        # `tagged_tests` compte des TESTS, `dangling` comptait des IDENTIFIANTS distincts :
+        # dix tests partageant un meme identifiant pendant n'etaient penalises qu'une fois.
+        # On penalise les tests concernes (B14).
+        "traceability": pct(max(0, tally.tagged_tests - tests_with_dangling_id), tally.tests_total),
+        # Part des tests qu'aucune attente fixe ne touche, ni dans leur corps ni dans un hook.
+        "timing_discipline": 1.0 - pct(tally.tests_with_forbidden_wait, tally.tests_total),
+    }
+
+    total_weight = sum(WEIGHTS[k] for k in applicable) or 1.0
+    budget = dict((k, round(raw_values[k] * WEIGHTS[k] * 100.0 / total_weight, 1))
+                  for k in applicable)
+    return applicable, excluded, budget
+
+
 def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=frozenset(),
                  profile="universal", third_party=None):
     """Scores a Playwright suite. The UNIVERSAL budget is the default path.
@@ -599,298 +990,28 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
     convention rules to advisory — same idiom already used below when no selector is found:
     not applicable, not penalised, and *said out loud* rather than silently dropped.
     """
-    findings = []
-    tests_total = 0
-    tests_with_real_assertion = 0
-    tests_with_forbidden_wait = 0
-    selector_role = 0
-    selector_raw = 0
     if third_party is not None:
         profile = "universal" if third_party else "qaia"
-    # Les constats qui n'existent que parce que la suite n'a pas adopte NOS conventions sont mis
-    # de cote pendant le balayage, puis reintegres seulement si la dimension correspondante
-    # s'avere applicable (ou si le profil `qaia` est demande). Ils ne peuvent pas etre filtres au
-    # fil du balayage : l'applicabilite de la tracabilite ne se connait qu'a la fin.
-    convention_findings = {"selector": [], "traceability": [], "pom": []}
-    tagged_tests = 0
-    ids_per_test = []
-    seen_ids = set()
-
-    # A suite is laid out either as `tests/{pages,fixtures.js,*.spec.js}` or as
-    # `automation/{tests/*.spec.js, pages/, fixtures.js}`. Looking only under tests_dir reported
-    # `pom-missing` on suites whose pages/ sat one level up -- a false finding that appeared in
-    # several campaign JSONs and that two independent judges flagged as a probable tool bug before
-    # anyone checked. Look in both places, and remember which one won so support files and
-    # citations resolve there too.
-    pom_roots = [tests_dir, os.path.dirname(tests_dir.rstrip(os.sep))]
-    pom_root = next((r for r in pom_roots if os.path.isdir(os.path.join(r, "pages"))), None)
-    has_pages_dir = pom_root is not None
-    fixtures_path = None
-    for root in pom_roots:
-        for cand in ("fixtures.js", "fixtures.ts", "fixtures.mjs"):
-            p = os.path.join(root, cand)
-            if os.path.isfile(p):
-                fixtures_path = p
-                break
-        if fixtures_path:
-            break
-
-    # Un `pages/` peut exister et ne rien contenir : la dimension `pom_as_fixtures` creditait
-    # l'existence de deux chemins, donc 20 points qu'aucune suite ne pouvait perdre. On regarde
-    # ce qu'il y a dedans -- au moins un localisateur dans au moins un objet de page (B12).
-    pom_has_locators = False
-    if pom_root:
-        pages_dir = os.path.join(pom_root, "pages")
-        for dirpath, _dirs, files in os.walk(pages_dir):
-            for name in files:
-                if not name.endswith((".js", ".ts", ".mjs", ".cjs")):
-                    continue
-                body = read(os.path.join(dirpath, name))
-                if ROLE_SELECTOR.search(body) or RAW_SELECTOR.search(body):
-                    pom_has_locators = True
-                    break
-            if pom_has_locators:
-                break
+    tally = SuiteTally()
+    has_pages_dir, fixtures_path, pom_has_locators = find_page_objects(tests_dir)
 
     for path in spec_files:
-        text = read(path)
-        # `raw_lines` pour ce qui se lit dans les commentaires (citations, drapeaux) ; `lines`
-        # pour tout le reste, commentaires blanchis.
-        raw_lines = text.split("\n")
-        code, bare = mask_js(text)
-        powerless, bare = powerless_assertions(code, bare)
-        lines, bare_lines = code.split("\n"), bare.split("\n")
-        rel = os.path.relpath(path, tests_dir)
-        blocks = split_tests(code)
-        wait_lines = []
-        findings.extend(dict(f, file=rel) for f in powerless)
+        scan_spec(tally, path, tests_dir, flagged_ids, has_pages_dir and fixtures_path)
 
-        for i, line in enumerate(lines, start=1):
-            for cm in CITATION.finditer(raw_lines[i - 1]):
-                target = cm.group(1)
-                # resolved against the tests dir and against its parent (a suite root), the two
-                # places a relative citation in a spec can plausibly mean
-                if not any(os.path.exists(os.path.join(base, target))
-                           for base in (tests_dir, os.path.dirname(tests_dir.rstrip(os.sep)))):
-                    findings.append({"kind": "dead-citation", "file": rel, "line": i,
-                                     "detail": "cites " + target + ", which does not exist: "
-                                               "evidence offered that cannot be inspected",
-                                     "blocking": False})
-
-            # `code_of` comme les detecteurs d'assertions dix lignes plus bas : la meme
-            # boucle lisait la ligne brute ici et le code seul la-bas, si bien que du code mis
-            # en commentaire etait signale comme attente interdite (B16).
-            wait = first_match(FORBIDDEN_WAITS, code_of(line))
-            if wait:
-                wait_lines.append(i)
-                findings.append({"kind": "forbidden-wait", "file": rel, "line": i,
-                                 "detail": wait, "blocking": False})
-            if TAUTOLOGICAL.search(code_of(line)):
-                findings.append({"kind": "tautological-assertion", "file": rel, "line": i,
-                                 "detail": "le sujet de cette assertion est un litteral : sa "
-                                           "valeur est connue a l'ecriture et le SUT n'y "
-                                           "participe pas -- elle ne peut pas echouer",
-                                 "blocking": True})
-            hollow = first_match(HOLLOW_ASSERTIONS, code_of(line))
-            if hollow:
-                findings.append({"kind": "hollow-assertion", "file": rel, "line": i,
-                                 "detail": hollow, "blocking": True})
-            weak = first_match(WEAK_ASSERTIONS, code_of(line))
-            if weak:
-                findings.append({"kind": "weak-assertion", "file": rel, "line": i,
-                                 "detail": weak, "blocking": False})
-            _code = code_of(line)  # du code commente n'est pas un selecteur (B16/B17)
-            if RAW_SELECTOR.search(_code) or XPATH_SELECTOR.search(_code):
-                selector_raw += 1
-                convention_findings["selector"].append(
-                    {"kind": "fragile-selector", "file": rel, "line": i,
-                     "detail": line.strip()[:160], "blocking": False})
-            if ROLE_SELECTOR.search(code_of(line)):
-                selector_role += 1
-
-        # Discipline temporelle (#112) : une attente fixe hors de tout test -- dans un hook
-        # `beforeEach` ou un helper du fichier -- touche chacun des tests du fichier.
-        wait_outside = any(not any(s <= w < e for _t, s, e in blocks) for w in wait_lines)
-        for title, start, end in blocks:
-            if wait_outside or any(start <= w < end for w in wait_lines):
-                tests_with_forbidden_wait += 1
-
-        for title, start, end in blocks:
-            tests_total += 1
-            body = "\n".join(raw_lines[start - 1:end - 1])
-            body_lines = join_chains("\n".join(lines[start - 1:end - 1]))
-            bare_body = join_chains("\n".join(bare_lines[start - 1:end - 1]))
-
-            # A test whose body holds no executable statement at all — empty braces, or nothing
-            # but comments describing what someone meant to write. It runs, does nothing, and
-            # reports PASS, so a dashboard shows green for a feature with no coverage. Playwright
-            # has `test.fixme()` for exactly this, and it reports as skipped instead.
-            # Found 2026-08-09 on `Jokimbe/ComfyUI-DrawThings-gRPC`: nine such tests, no
-            # `test.fixme`/`test.skip` anywhere in the repository. Blocking — a green that means
-            # nothing is worse than a red.
-            decl = TEST_DECL.match(lines[start - 1])
-            declared_placeholder = bool(decl) and decl.group("modifier") in DECLARED_PLACEHOLDER
-            if not declared_placeholder and not [
-                    ln for ln in [declaration_tail(lines[start - 1])] + body_lines[1:]
-                    if code_of(ln).strip() and not EMPTY_BODY_NOISE.match(code_of(ln))]:
-                findings.append({"kind": "empty-test-body", "file": rel, "line": start,
-                                 "detail": "no executable statement: " + title[:120],
-                                 "blocking": True})
-            real_assertions = len([
-                1 for ln, seen in zip(body_lines, bare_body)
-                # Les tautologiques sortent du compte au meme titre que les creuses : elles
-                # etaient signalees comme bloquantes ET creditees au budget, ce qui revenait a
-                # payer pour une assertion qu'on venait de declarer sans valeur.
-                if EXPECT_CALL.search(seen)
-                and not any(rx.search(code_of(ln)) for rx, _ in HOLLOW_ASSERTIONS)
-                and not TAUTOLOGICAL.search(code_of(ln))
-            ])
-            # Verification held by a throwing wait or by a page object counts: it fails the test.
-            real_assertions += len([1 for ln in bare_body if INDIRECT_ASSERTION.search(ln)])
-            # Essaye et RETIRE le 2026-11-23 (#112) : ne pas crediter un test dont toutes les
-            # assertions sont faibles (`toBeTruthy()`...). Mesure sur les six suites etrangeres :
-            # un seul cas, et c'est un faux positif -- `expect(response.ok()).toBeTruthy()` vaut
-            # `toBe(true)` sur un booleen. Une regle lexicale qui punit un idiome n'entre pas.
-            if real_assertions:
-                tests_with_real_assertion += 1
-            elif declared_placeholder:
-                # `test.fixme(...)` reports as SKIPPED, not passed. It has no assertion by
-                # design and reproaching it is reproaching the remedy.
-                #
-                # This exemption was added to `empty-test-body` and NOT to its twin, which kept
-                # firing on the same repositories, the same lines, for the same reason — 24
-                # findings across `solidcouch/solidcouch` and `Studio-Saelix/sencho`, still live
-                # a batch after the campaign reported the defect as fixed.
-                #
-                # "Fixed for the case in front of me rather than for the class": batch 3 named
-                # the pattern, batch 4 committed it again, and nobody re-ran the earlier batches
-                # to notice. Found by an adversarial triage pass that did re-run them.
-                pass
-            else:
-                findings.append({"kind": "test-without-assertion", "file": rel, "line": start,
-                                 "detail": title[:160], "blocking": True})
-            # Whole-evidence check: fires only when EVERY assertion in the test is one-sided.
-            # A test that asserts `not.toBe(200)` and then reads the error body is fine.
-            assertion_lines = [ln for ln in body_lines if EXPECT_CALL.search(code_of(ln))]
-            if assertion_lines and all(first_match(SINGLE_SIDED, ln) for ln in assertion_lines):
-                findings.append({"kind": "single-sided-evidence", "file": rel, "line": start,
-                                 "detail": "every assertion in this test is one-sided ("
-                                           + first_match(SINGLE_SIDED, assertion_lines[0])
-                                           + "): it cannot distinguish the refusal under test from "
-                                             "any other refusal, nor from the forbidden behaviour "
-                                             "returning a different value",
-                                 "blocking": False})
-
-            # La tracabilite se compte sur TOUTE reference d'exigence ; le recoupement avec le
-            # cahier de tests, lui, ne vaut que pour NOS identifiants. Un `JIRA-1234` compte
-            # donc comme trace, mais n'est jamais declare « pendant » faute de figurer dans un
-            # cahier QAIA -- sans cette separation, noter une suite tierce en fournissant un
-            # cahier aurait signale chacun de ses identifiants comme invente.
-            tag = QAIA_TAG.search(title)
-            ref = tag or REQ_REF.search(title)
-            if ref:
-                tagged_tests += 1
-            if tag:
-                sid = tag.group(0).lstrip("@")
-                seen_ids.add(sid)
-                # Un identifiant par TEST : `seen_ids` est un ensemble et perd la multiplicite,
-                # dont la penalite de tracabilite a besoin (B14).
-                ids_per_test.append(sid)
-                if sid in flagged_ids and not FLAG_IN_CODE.search(body):
-                    findings.append({"kind": "flag-dropped", "file": rel, "line": start,
-                                     "detail": sid + " rests on an open question in the test book "
-                                               "(@low-confidence / # open: Q) and the generated test "
-                                               "carries no trace of it: a red here is "
-                                               "indistinguishable from a regression",
-                                     "blocking": True})
-            if not ref:
-                # `else:` ici se serait raccroche a `if tag:` et aurait declare non tracable un
-                # test parfaitement trace par une convention etrangere. La condition est donc
-                # ecrite en toutes lettres plutot que deduite de la branche precedente.
-                convention_findings["traceability"].append(
-                    {"kind": "untraceable-test", "file": rel, "line": start,
-                     "detail": "no requirement reference in the test title: " + title[:120],
-                     "blocking": False})
-
-        if has_pages_dir and fixtures_path:
-            uses_fixtures = re.search(r"require\s*\(\s*['\"].*fixtures|from\s+['\"].*fixtures", text)
-            if not uses_fixtures:
-                convention_findings["pom"].append(
-                    {"kind": "pom-bypassed", "file": rel, "line": 1,
-                     "detail": "pages/ and fixtures exist but this spec does not import the fixtures",
-                     "blocking": False})
-
-    # Page objects / fixtures: selectors and waits count here too.
+    # Page objects / fixtures: selectors, waits and citations count here too -- the fifth judge
+    # found a dead citation in a page object rather than in a spec.
     for path in support_files:
         rel = os.path.relpath(path, tests_dir)
         for i, line in enumerate(read(path).split("\n"), start=1):
-            # Support files carry citations too, and the fifth judge found the dead one in a
-            # page object rather than in a spec.
-            for cm in CITATION.finditer(line):
-                target = cm.group(1)
-                if not any(os.path.exists(os.path.join(base, target))
-                           for base in (tests_dir, os.path.dirname(tests_dir.rstrip(os.sep)))):
-                    findings.append({"kind": "dead-citation", "file": rel, "line": i,
-                                     "detail": "cites " + target + ", which does not exist: "
-                                               "evidence offered that cannot be inspected",
-                                     "blocking": False})
-            wait = first_match(FORBIDDEN_WAITS, code_of(line))
-            if wait:
-                findings.append({"kind": "forbidden-wait", "file": rel, "line": i,
-                                 "detail": wait, "blocking": False})
-            _code = code_of(line)  # du code commente n'est pas un selecteur (B16/B17)
-            if RAW_SELECTOR.search(_code) or XPATH_SELECTOR.search(_code):
-                selector_raw += 1
-                convention_findings["selector"].append(
-                    {"kind": "fragile-selector", "file": rel, "line": i,
-                     "detail": line.strip()[:160], "blocking": False})
-            if ROLE_SELECTOR.search(code_of(line)):
-                selector_role += 1
+            scan_line(tally, rel, i, line, line, tests_dir)
 
     if not has_pages_dir or not fixtures_path:
-        convention_findings["pom"].append({"kind": "pom-missing", "file": ".", "line": 0,
+        tally.convention_findings["pom"].append({"kind": "pom-missing", "file": ".", "line": 0,
                          "detail": "automate SKILL.md mandates POM-as-fixtures (pages/ + fixtures.js); "
                                    + ("pages/ missing" if not has_pages_dir else "fixtures file missing"),
                          "blocking": False})
 
-    # Scenarios present in the test book but with no test carrying their ID.
-    # L'autre sens, et c'est celui qui manquait. La tracabilite ne verifiait que
-    # cahier -> test : « le titre porte-t-il un tag ? ». Un test etiquete
-    # `@QAIA-US-004-043` alors qu'aucun scenario 043 n'existe marquait donc 25/25 -- alors que
-    # les deux ensembles etaient deja en main. **Un tag qui ne resout rien est pire que pas de
-    # tag : il ressemble a de la tracabilite.** Sept cas dans la vitrine du projet
-    # (`US-004-039` a `-045`), trouves en la relisant, jamais par l'outil.
-    # Bloquant : un lecteur ne peut pas distinguer un scenario supprime d'un identifiant invente.
-    # ... mais UNIQUEMENT dans l'espace de noms du cahier. Une suite porte legitimement des
-    # tags d'autres familles -- `@QAIA-VIS-001`, `@QAIA-A11Y-...`, `@QAIA-CP-...` -- pour des
-    # tests visuels, d'accessibilite ou de contrat qui n'ont aucun scenario Gherkin et n'en
-    # attendent pas. La premiere version signalait 18 cas la ou 7 sont reels : elle reprochait
-    # a la suite d'avoir des espaces de noms separes, ce qui est le bon choix.
-    # Encore « la regle est-elle applicable ? » -- la meme faute que les 279 selecteurs.
-    def namespace(sid):
-        parts = sid.rsplit("-", 1)
-        return parts[0] if len(parts) == 2 and parts[1].isdigit() else sid
-
-    book_namespaces = {namespace(s) for s in feature_ids}
-    dangling = sorted(s for s in (seen_ids - feature_ids)
-                      if namespace(s) in book_namespaces) if feature_ids else []
-    # Combien de TESTS portent un de ces identifiants -- pas combien d'identifiants distincts
-    # sont pendants. Dix tests partageant un meme identifiant pendant n'etaient penalises
-    # qu'une fois, parce que `seen_ids` est un ensemble et perd la multiplicite (B14).
-    _dangling = set(dangling)
-    tests_with_dangling_id = sum(1 for sid in ids_per_test if sid in _dangling)
-    for sid in dangling:
-        findings.append({"kind": "test-without-scenario", "file": "<suite>", "line": 0,
-                         "detail": sid + " — aucun scenario de ce nom dans le cahier de test",
-                         "blocking": True})
-
-    orphan_scenarios = sorted(feature_ids - seen_ids) if feature_ids else []
-    for sid in orphan_scenarios:
-        findings.append({"kind": "scenario-without-test", "file": "<testbook>", "line": 0,
-                         "detail": sid, "blocking": False})
-
-    def pct(num, den):
-        return 0.0 if den == 0 else num / den
+    orphan_scenarios, tests_with_dangling_id = cross_check_book(tally, feature_ids)
 
     # --- refus de rendre un verdict sur un parse vide -----------------------------------------
     #
@@ -899,7 +1020,7 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
     # `structural_score.py` refuse deja cela (UNSCORED, #105) et `spec_suite_drift.py` depuis
     # ce matin (UNCOMPARABLE) ; l'outil frere du meme diff ne le faisait pas. Troisieme etage
     # du meme escalier, corrige au troisieme passage.
-    if tests_total == 0:
+    if tally.tests_total == 0:
         why = ("no test found: %d spec file(s) scanned" % len(spec_files) if spec_files
                else "no Playwright spec file found under this directory")
         return {
@@ -914,105 +1035,8 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
                            "comparableWith": None},
         }
 
-    selectors_total = selector_role + selector_raw
-    selectors_applicable = selectors_total > 0
-    if selectors_total == 0:
-        # Ni punir ni recompenser : la dimension sort du budget et le reste est renormalise
-        # (meme traitement que le mode tiers, cinquante lignes plus bas). Elle valait 25 points
-        # pleins, si bien qu'une suite sans aucun localisateur encaissait la note maximale sur
-        # une dimension qu'elle n'exerce pas -- « non applicable » note comme « parfait » (B13).
-        robust_selectors = 0.0
-        findings.append({"kind": "no-selector-detected", "file": ".", "line": 0,
-                         "detail": "no locator call found in specs or page objects; the selector "
-                                   "dimension is not applicable and was not penalised",
-                         "blocking": False})
-    else:
-        robust_selectors = round(25 * pct(selector_role, selectors_total), 1)
-
-    # --- budget CONDITIONNEL : une dimension se note quand la suite la montre ------------
-    #
-    # L'ancien code avait deux budgets figes -- le notre, et un budget « tiers » reduit a une
-    # seule ligne qu'il fallait demander par un drapeau. Les deux se trompaient : le premier
-    # notait l'allegeance a nos conventions, le second jetait trois dimensions meme quand la
-    # suite les satisfaisait parfaitement. Une suite tierce impeccablement tracee par ses
-    # propres identifiants n'en tirait aucun credit.
-    #
-    # Desormais chaque ligne porte sa condition d'applicabilite, et le budget se remet a
-    # l'echelle sur celles qui s'appliquent. Une dimension exclue est NOMMEE, jamais notee zero.
-    WEIGHTS = {"substantive_assertions": 30.0, "robust_selectors": 25.0,
-               "pom_as_fixtures": 20.0, "traceability": 25.0,
-               "timing_discipline": 15.0}
-
-    # `timing_discipline` est, avec `substantive_assertions`, la seconde dimension TOUJOURS
-    # applicable : une attente fixe (`waitForTimeout`, `networkidle`) est une fragilite chez tout
-    # le monde, independamment de toute convention de ce projet -- la documentation de Playwright
-    # la deconseille elle-meme. Avant elle, `realworld` obtenait 100,0 avec ses attentes fixes au
-    # compteur : une seule dimension notee, parfaite, lue comme une suite parfaite (#112).
-    applicable = {"substantive_assertions": True, "timing_discipline": True}
-    excluded = {}
-
-    # Selecteurs : notes seulement si la suite emploie des localisateurs par role QUELQUE PART.
-    # Une suite qui n'en emploie aucun n'est PAS notee a la baisse : on ne peut pas distinguer
-    # « a choisi CSS deliberement » de « ne connait pas mieux ». La difference est reelle --
-    # `realworld-apps/realworld` PUBLIE un contrat de selecteurs CSS (`specs/e2e/SELECTORS.md`)
-    # que toute implementation doit honorer, et l'ancien defaut a produit 279 constats contre
-    # un contrat documente. 279 sur 428 constats, pour une seule ligne de barème.
-    # `selectors_applicable` (au moins un localisateur quelque part) est une precondition DURE,
-    # dans les deux profils. En la court-circuitant sous `qaia`, la dimension devenait applicable
-    # avec une valeur brute de 0 : une suite Playwright PUREMENT API -- le cas normal d'une suite
-    # generee sur une US d'API, qui n'a aucun localisateur -- passait de 73,3 a 55,0. Une
-    # regression de note sur la production propre du projet, et le constat `no-selector-detected`
-    # continuait d'affirmer « was not penalised » dans le rapport ou elle venait d'etre notee
-    # zero. Releve par une relecture developpeur en contexte vierge.
-    if selectors_applicable and (profile == "qaia" or selector_role > 0):
-        applicable["robust_selectors"] = True
-    else:
-        excluded["robust_selectors"] = (
-            "no role-based locator anywhere in this suite: we cannot tell a deliberate CSS "
-            "contract from an uninformed choice, so the dimension is NOT ASSESSED rather than "
-            "graded down" if selectors_applicable else
-            "no locator call found at all: the dimension does not apply")
-
-    # Objets de page : notes seulement si la suite montre une structure d'objets de page. POM
-    # est une architecture parmi d'autres ; l'exiger, c'est noter un choix de conception.
-    if profile == "qaia" or has_pages_dir or fixtures_path:
-        applicable["pom_as_fixtures"] = True
-    else:
-        excluded["pom_as_fixtures"] = ("this suite shows no page-object structure: POM is one "
-                                       "architecture among several, NOT ASSESSED")
-
-    # Tracabilite : notee seulement si au moins un test porte une reference d'exigence. Meme
-    # regle qu'un etage plus bas -- une suite qui ne trace pas n'est pas notee zero, elle est
-    # declaree non evaluee. 128 des 428 constats de `realworld` reprochaient a ses tests de
-    # n'etre pas traces vers un cahier de tests QUI N'EXISTE PAS.
-    if profile == "qaia" or tagged_tests > 0:
-        applicable["traceability"] = True
-    else:
-        excluded["traceability"] = ("no test carries a requirement reference: this suite has no "
-                                    "traceability convention to measure, NOT ASSESSED")
-
-    raw_values = {
-        "substantive_assertions": pct(tests_with_real_assertion, tests_total),
-        # `robust_selectors` est deja une note sur 25 : on la ramene en fraction.
-        "robust_selectors": (robust_selectors / 25.0) if selectors_applicable else 0.0,
-        # Credite sur le CONTENU, pas sur l'existence de deux chemins : un `pages/` vide et un
-        # `fixtures.js` vide encaissaient les 20 points pleins. Moitie pour la structure
-        # presente, moitie pour des objets de page qui portent effectivement des localisateurs
-        # -- c'est ce que la dimension pretend mesurer (B12).
-        "pom_as_fixtures": (0.5 if (has_pages_dir and fixtures_path) else 0.0)
-                           + (0.5 if pom_has_locators else 0.0),
-        # Un test dont le tag ne resout aucun scenario ne compte plus comme trace.
-        # `tagged_tests` compte des TESTS, `dangling` comptait des IDENTIFIANTS distincts :
-        # dix tests partageant un meme identifiant pendant n'etaient penalises qu'une fois.
-        # On penalise les tests concernes (B14).
-        "traceability": pct(max(0, tagged_tests - tests_with_dangling_id), tests_total),
-        # Part des tests qu'aucune attente fixe ne touche, ni dans leur corps ni dans un hook.
-        "timing_discipline": 1.0 - pct(tests_with_forbidden_wait, tests_total),
-    }
-
-    total_weight = sum(WEIGHTS[k] for k in applicable) or 1.0
-    budget = dict((k, round(raw_values[k] * WEIGHTS[k] * 100.0 / total_weight, 1))
-                  for k in applicable)
+    applicable, excluded, budget = suite_budget(
+        tally, profile, has_pages_dir, fixtures_path, pom_has_locators, tests_with_dangling_id)
 
     # Les constats de convention ne remontent que pour les dimensions effectivement notees.
     # Sans cette porte, une suite dont on a decide de ne pas juger les selecteurs recevait
@@ -1020,7 +1044,7 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
     for key, dim in (("selector", "robust_selectors"), ("traceability", "traceability"),
                      ("pom", "pom_as_fixtures")):
         if dim in applicable:
-            findings.extend(convention_findings[key])
+            tally.findings.extend(tally.convention_findings[key])
 
     # Une dimension non evaluee est un ETAT, pas un defaut : elle va dans `notes`. Mise dans
     # `findings`, elle rendait « nombre de constats » inutilisable comme mesure -- exactement la
@@ -1034,12 +1058,12 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
     # Le signal reste dit, sans etre affirme comme un defaut. Ne rien dire du tout serait
     # l'exces inverse : une suite entierement en selecteurs CSS PEUT etre fragile, on ignore
     # simplement si c'est un choix. On rapporte le fait ; le lecteur tranche.
-    if "robust_selectors" in excluded and selector_raw:
+    if "robust_selectors" in excluded and tally.selector_raw:
         notes.append({"kind": "raw-selectors-observed", "file": ".", "line": 0,
                       "detail": "%d raw CSS/XPath locator(s) observed and NOT counted against "
                                 "this suite. If they are not a deliberate published contract, "
                                 "they are a known fragility -- a judgement only the suite's "
-                                "owner can make." % selector_raw})
+                                "owner can make." % tally.selector_raw})
 
     score = round(sum(budget.values()), 1)
 
@@ -1048,16 +1072,16 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
         "budget": budget,
         "counts": {
             "spec_files": len(spec_files),
-            "tests": tests_total,
-            "tests_with_real_assertion": tests_with_real_assertion,
-            "tests_with_forbidden_wait": tests_with_forbidden_wait,
-            "role_selectors": selector_role,
-            "raw_selectors": selector_raw,
-            "tagged_tests": tagged_tests,
+            "tests": tally.tests_total,
+            "tests_with_real_assertion": tally.tests_with_real_assertion,
+            "tests_with_forbidden_wait": tally.tests_with_forbidden_wait,
+            "role_selectors": tally.selector_role,
+            "raw_selectors": tally.selector_raw,
+            "tagged_tests": tally.tagged_tests,
             "testbook_scenarios": len(feature_ids),
             "scenarios_without_test": len(orphan_scenarios),
         },
-        "findings": findings,
+        "findings": tally.findings,
         "notes": notes,
         "profile": profile,
         # Un nombre « sur 100 » doit dire ce qu'il couvre. Quand une seule dimension s'applique,

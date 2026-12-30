@@ -26,7 +26,7 @@ Three moves feel reasonable in the moment and are all forbidden:
    the addition genuinely does describe the system. It is still content nobody designated.
 
 **A detail the source states abstractly must stay abstract in the capture.** Its vagueness is
-information: it is precisely what `need-understanding` exists to turn into a question for the
+information: it is precisely what step 3 exists to turn into a question for the
 product owner. Resolving it from an outside source does not answer the question — it hides that
 there was one.
 

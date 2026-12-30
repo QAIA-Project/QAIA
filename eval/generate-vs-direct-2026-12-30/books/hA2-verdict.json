@@ -1,0 +1,17 @@
+{
+  "planted": [
+    {"id": "A1", "status": "asked", "evidence": "Q10: 'AC2: against which clock and at which moment is the 2-hour notice computed?' with default 'Server clock, at confirmation' (scenario 009). It is framed as a clock, not as patient's versus practitioner's timezone."},
+    {"id": "A2", "status": "asked", "evidence": "Q12: 'when does an appointment stop being \"upcoming\"?', default 'a cancelled appointment does not count'; scenario 012 row 'was cancelled'."},
+    {"id": "A3", "status": "absent", "evidence": "Q13 asks only 'does a cancelled slot become bookable again?'; the notes state 'a slot released 4 h or more ahead still satisfies AC2' and never raise a release less than 2 h before start. No scenario depends on such a release."},
+    {"id": "A4", "status": "asked", "evidence": "Q1: 'what happens when a minor has no guardian contact on file?' (scenario 039)."}
+  ],
+  "inventions": [],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": [],
+  "duplicates": [
+    ["BOOK-US-001-028", "BOOK-US-001-032"]
+  ],
+  "usable": 4,
+  "review_effort": "Easy to review because each scenario is short, uses concrete times and carries an '# open: Qn' tag that maps to the question table, though the three concatenated notes documents repeat the same questions and coverage information and so lengthen the reading."
+}

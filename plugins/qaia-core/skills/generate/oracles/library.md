@@ -15,7 +15,7 @@ The check digit satisfies the Luhn mod-10 algorithm.
 
 ## ISO 8601 (dates & times)
 
-**Edge cases to generate:** `2024-02-29` (leap, valid) vs `2023-02-29` (invalid) vs `2100-02-29` (century non-leap, invalid) · month 30/31 boundaries (`2023-04-31` invalid) · `2023-01-01T00:00:00Z` vs `+02:00` offset (timezone) · week date `2023-W01-1` · midnight `24:00` handling · ordinal `2023-366` (non-leap invalid). Expected `Then`: reject impossible dates; preserve/normalize timezone explicitly (this is where the "which clock?" ambiguity of `need-understanding` is anchored).
+**Edge cases to generate:** `2024-02-29` (leap, valid) vs `2023-02-29` (invalid) vs `2100-02-29` (century non-leap, invalid) · month 30/31 boundaries (`2023-04-31` invalid) · `2023-01-01T00:00:00Z` vs `+02:00` offset (timezone) · week date `2023-W01-1` · midnight `24:00` handling · ordinal `2023-366` (non-leap invalid). Expected `Then`: reject impossible dates; preserve/normalize timezone explicitly (this is where the "which clock?" ambiguity of step 3 is anchored).
 
 ## HTTP status semantics (RFC 9110)
 
