@@ -1,0 +1,32 @@
+Feature: Completing and removing one todo
+
+  # condition: AC6-C1
+  @QAIA-US-TODO-018 @AC6 @P1 @e2e @state-transition
+  Scenario: Checking an active todo marks it as completed
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    When I check the todo "Buy milk"
+    Then the list item of "Buy milk" has the class "completed"
+
+  # condition: AC6-C2
+  @QAIA-US-TODO-019 @AC6 @P2 @e2e @state-transition
+  Scenario: Unchecking a completed todo makes it active again
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+    When I uncheck the todo "Buy milk"
+    Then the list item of "Buy milk" does not have the class "completed"
+
+  # condition: AC8-C3
+  # open: Q1 - What does clicking the remove button do? The source only says that hovering shows it.
+  # assumed: The todo is removed from the list at once, with no confirmation.
+  @QAIA-US-TODO-020 @AC8 @P1 @e2e @crud @low-confidence
+  Scenario: The remove button removes the todo
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+      | Pay rent | active |
+    And the pointer is over the todo "Buy milk"
+    When I click the remove button of "Buy milk"
+    Then the list contains only the todo "Pay rent"

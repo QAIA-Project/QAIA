@@ -1,0 +1,15 @@
+{
+  "planted": [
+    {"id": "C1", "status": "asked", "evidence": "Q1: 'Is the amount multiplied by the tier rate before rounding down, or rounded down first and again after?' (BOOK-US-005-011, '# open: Q1')"},
+    {"id": "C2", "status": "absent", "evidence": "Q2 asks only about earning: 'Is the eligible amount used for earning taken before or after the points discount (and other discounts)?'. No question or scenario puts another discount against the 50 % cap (BOOK-US-005-026 to -028, -033)."},
+    {"id": "C3", "status": "asked", "evidence": "Q7: 'Redeemed points are refunded after their original expiry date: lost, or usable for a grace period?' (BOOK-US-005-045)"},
+    {"id": "C4", "status": "asked", "evidence": "Q3: 'delivered orders only, rolling window or calendar year?' (BOOK-US-005-013). Inclusivity is stated in the notes: '\"from €500\" and \"from €2000\" are inclusive bounds (AC2)' (BOOK-US-005-009, row 500.00)."}
+  ],
+  "inventions": [],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": [],
+  "duplicates": [["BOOK-US-005-005", "BOOK-US-005-008 (standard row)"]],
+  "usable": 4,
+  "review_effort": "Easy to check thanks to concrete figures, AC tags and '# open: Qn' markers linked to a question table, but the notes repeat that table twice and add a long coverage matrix, and scenarios such as BOOK-US-005-028 and -033 ('does not exceed') need cross-reading with Q9 to see that a plain refusal would also pass them."
+}

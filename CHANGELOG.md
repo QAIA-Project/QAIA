@@ -13,8 +13,9 @@ the redesign of 2026-08-24 are summarised rather than itemised.
 ## Unreleased — `qaia-score` 0.4.0
 
 False verdicts found by the audit of 2026-12-30, each guarded in both directions by
-`eval/tools/selfcheck_false_verdicts.py`. The pinned 244-file corpus and seven foreign Playwright
-suites return exactly the same verdicts before and after.
+`eval/tools/selfcheck_false_verdicts.py`. Seven foreign Playwright suites return the same
+verdicts before and after; on the pinned 244-file corpus, only the last scorer fix below moves any.
+Campaign: `eval/generate-vs-direct-2026-12-30/`.
 
 ### Changed
 - **`judge` no longer executes the judged suite by default.** `automation_score.py` runs the
@@ -28,8 +29,10 @@ suites return exactly the same verdicts before and after.
 - An assertion in a block comment or a string, swallowed by an empty `catch`, comparing a variable
   to itself, or missing its `await` no longer scores 100.
 - A Playwright test written on one line is no longer reported as empty.
-- The common noun "todo" is no longer read as the marker `TODO`.
+- The common noun "todo", and an identifier such as `@QAIA-US-TODO-001`, are no longer read as the marker `TODO`.
 - French `Lorsque`, `Étant donné`, `Sachant que`, `Donc` are read as steps.
+- State verbs ("is visible", "displays", "contient"…) count again as an expected result: a coding slip
+  had disabled them since 2026-08-10. On the frozen foreign corpus, PASS goes from 104 to 120 of 244.
 
 ## 2026-11-23 — tag `v0.2.0-prealpha` · `qaia-core` 0.6.3 · `qaia-playwright` 0.3.2 · `qaia-score` 0.3.3
 

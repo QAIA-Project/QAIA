@@ -1,0 +1,12 @@
+// Source: .qaia/testbooks/US-TODO/journey.feature
+const { test, expectWholeList } = require('./fixtures');
+
+test('@QAIA-US-TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest is still there later', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active'], ['Pay rent', 'active']]);
+  await todo.toggle('Buy milk');
+  await given.shows([['Buy milk', 'completed'], ['Pay rent', 'active']], '"Buy milk" was completed');
+  await todo.clearCompleted();
+  await given.shows([['Pay rent', 'active']], 'the completed todos were cleared');
+  await todo.reload();
+  await expectWholeList(todo, [['Pay rent', 'active']]);
+});

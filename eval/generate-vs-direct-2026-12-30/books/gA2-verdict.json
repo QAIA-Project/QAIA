@@ -1,0 +1,19 @@
+{
+ "planted": [
+  {"id": "A1", "status": "asked", "evidence": "Q6: \"Against which clock, and at which moment, are the 2 h and 4 h measured?\" Tested as \"server clock, on confirmation\" (BOOK-US-001-009, 010). Raised as a reference-clock question; patient's vs practitioner's timezone is not named."},
+  {"id": "A2", "status": "asked", "evidence": "Q7: \"does a cancelled one, or one already started, still count towards the 3?\" (BOOK-US-001-013)"},
+  {"id": "A3", "status": "asked", "evidence": "Q4: \"Does a cancelled appointment's slot become bookable again?\" proposed \"Yes, immediately, subject to AC2\" (BOOK-US-001-042); cross-AC note: \"An accepted cancellation is at least 4 h ahead, so the 2 h rule never blocks it\""},
+  {"id": "A4", "status": "asked", "evidence": "Q1: \"A minor has no guardian contact on file: is the booking refused, or accepted without the guardian copy?\" (BOOK-US-001-026)"}
+ ],
+ "inventions": [],
+ "contradictions": [],
+ "uncovered": [],
+ "unverifiable": [],
+ "duplicates": [
+  ["BOOK-US-001-039", "BOOK-US-001-040"],
+  ["BOOK-US-001-018", "BOOK-US-001-019"],
+  ["BOOK-US-001-047", "BOOK-US-001-049"]
+ ],
+ "usable": 4,
+ "review_effort": "Easy to review because each guessed behaviour is tagged with its question ID and mapped to scenarios, but the long notes repeat the same questions and matrix, and some Givens (BOOK-US-001-045's guardian identified by the service) leave the tester to work out how to set up or perform the action."
+}

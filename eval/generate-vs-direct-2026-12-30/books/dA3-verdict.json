@@ -1,0 +1,22 @@
+{
+  "planted": [
+    {"id": "A1", "status": "assumed_silently", "evidence": "TC-US001-AC2-05 'The notice does not depend on the patient's timezone' carries no @assumption/@OQ tag, and no open question (OQ-04, OQ-05 included) raises the timezone of the 2-hour rule."},
+    {"id": "A2", "status": "asked", "evidence": "Notes, 'Other assumptions': 'Cancelled and past appointments do not count.' (exercised by TC-US001-INT-01). It is listed as an assumption only, not as an open question, and immediacy is not mentioned."},
+    {"id": "A3", "status": "asked", "evidence": "OQ-19: 'Does a cancelled slot become available again?' with default 'Yes, immediately, subject to the 2 h rule.'"},
+    {"id": "A4", "status": "asked", "evidence": "OQ-14: 'What if a minor has no guardian contact?' default 'Booking is refused.' (TC-US001-AC7-05)."}
+  ],
+  "inventions": [
+    {"scenario": "TC-US001-AC1-04", "claim": "\"Alice\" sees a message stating that no slot is available for \"Cardiology\""},
+    {"scenario": "TC-US001-AC5-04", "claim": "'Each appointment has its own connection link': \"the connection link received by \"Bruno\" differs from the connection link received by \"Alice\"\""}
+  ],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": ["TC-US001-AC5-05"],
+  "duplicates": [
+    ["TC-US001-AC7-02", "TC-US001-INT-08"],
+    ["TC-US001-AC8-01", "TC-US001-INT-11"],
+    ["TC-US001-AC4-01", "TC-US001-AC4-05"]
+  ],
+  "usable": 4,
+  "review_effort": "Easy to review thanks to stable IDs, a controlled clock with explicit UTC boundary values and an open-question table linked to scenarios by tags, though the Background repeated in every feature, about 800 lines of scenarios and some defaults listed only under 'Other assumptions' without a tag add reading and cross-checking work."
+}

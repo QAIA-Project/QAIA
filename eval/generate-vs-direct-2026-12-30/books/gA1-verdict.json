@@ -1,0 +1,19 @@
+{
+  "planted": [
+    {"id": "A1", "status": "asked", "evidence": "Q7: \"Against which clock, and at which moment, are the 2-hour limit, the 4-hour limit and the practitioner's authorization checked?\" (default \"Server clock\"; patient and practitioner timezones are not named)"},
+    {"id": "A2", "status": "asked", "evidence": "Q9: \"Which appointments count as \\\"upcoming\\\"?\" (default \"Those not cancelled whose start is still in the future\"); BOOK-US-001-015 \"A cancelled appointment frees a place under the cap\", tagged assumption Q9"},
+    {"id": "A3", "status": "asked", "evidence": "Q11: \"Does a cancelled slot become bookable again?\" (default \"Yes, for any patient, as long as AC2 is met\"); BOOK-US-001-038 \"A cancelled slot still follows the 2-hour booking limit\""},
+    {"id": "A4", "status": "asked", "evidence": "Q1: \"A minor has no legal guardian contact on file. Is the booking refused, or accepted without the guardian copy?\" (open); BOOK-US-001-049"}
+  ],
+  "inventions": [],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": [],
+  "duplicates": [
+    ["BOOK-US-001-013", "BOOK-US-001-017"],
+    ["BOOK-US-001-022", "BOOK-US-001-024"],
+    ["BOOK-US-001-044", "BOOK-US-001-054"]
+  ],
+  "usable": 4,
+  "review_effort": "Tags linking each scenario to an AC and a question ID, with exact boundary times, make checking easy, but 59 scenarios plus a long notes file (question tables, matrix and review list repeating each other) and near-identical scenarios split by assertion make the review long."
+}

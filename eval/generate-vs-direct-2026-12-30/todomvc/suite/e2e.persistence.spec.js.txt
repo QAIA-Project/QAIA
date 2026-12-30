@@ -1,0 +1,47 @@
+// Source: .qaia/testbooks/US-TODO/persistence.feature
+const { test, expect, expectTodos, expectWholeList } = require('./fixtures');
+
+test('@QAIA-US-TODO-034 @AC13 @P1 the todos come back unchanged after a reload', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'completed'], ['Pay rent', 'active']]);
+  await todo.reload();
+  await expectWholeList(todo, [['Buy milk', 'completed'], ['Pay rent', 'active']]);
+});
+
+// open: Q11 - unconfirmed: the three keys are only asked for "if possible".
+// A failure may be the answer to Q11 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys', async ({ todo, given }) => {
+  await given.emptyList();
+  await todo.add('Buy milk');
+  await expect
+    .poll(() => todo.storedTodoKeys('Buy milk'), { message: 'a todo titled "Buy milk" is in localStorage' })
+    .not.toBeNull();
+  expect(await todo.storedTodoKeys('Buy milk')).toEqual(
+    expect.arrayContaining(['id', 'title', 'completed']),
+  );
+});
+
+test('@QAIA-US-TODO-036 @AC13 @P1 a changed title is kept after a reload', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await given.editing('Buy milk', 'Buy bread');
+  await todo.leaveEditWith('Enter');
+  await given.shows([['Buy bread', 'active']], 'the title was changed');
+  await todo.reload();
+  await expectTodos(todo, [['Buy bread', 'active']]);
+});
+
+test('@QAIA-US-TODO-037 @AC13 @P2 cleared todos do not come back after a reload', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'completed'], ['Pay rent', 'active']]);
+  await todo.clearCompleted();
+  await given.shows([['Pay rent', 'active']], 'the completed todos were cleared');
+  await todo.reload();
+  await expectWholeList(todo, [['Pay rent', 'active']]);
+});
+
+// open: Q6 - unconfirmed: the unsaved text is lost and the previous title comes back.
+// A failure may be the answer to Q6 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await given.editing('Buy milk', 'Buy bread');
+  await todo.reload();
+  await expectTodos(todo, [['Buy milk', 'active']]);
+});

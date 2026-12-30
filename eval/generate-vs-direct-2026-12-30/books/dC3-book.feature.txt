@@ -1,0 +1,885 @@
+# Conventions (tags, clock, fixtures, open questions Q1-Q22): see NOTES.md
+@US-005
+Feature: Earning loyalty points and applying tier multipliers
+  As a shopper
+  I want to earn loyalty points on my orders according to my tier
+  So that I am rewarded for repeat purchases
+
+  Background:
+    Given the current time is "2026-03-15T10:00:00Z"
+
+  Rule: AC1 - 1 point per 1 EUR of eligible amount, rounded down to a whole point
+
+    @TC-101 @AC1 @P1 @technique-equivalence-partitioning
+    Scenario: A standard member earns 1 point per euro of eligible amount
+      Given a "standard" member with a balance of 0 points
+      When the member's order with an eligible amount of 80.00 EUR is delivered
+      Then the member earns 80 points
+      And the member's balance is 80 points
+
+    @TC-102 @AC1 @P1 @technique-equivalence-partitioning
+    Scenario: Shipping and taxes earn no points
+      Given a "standard" member with a balance of 0 points
+      And the member has an order made up of:
+        | component | amount |
+        | goods     | 80.00  |
+        | shipping  | 5.90   |
+        | taxes     | 16.00  |
+      When the order is delivered
+      Then the member earns 80 points
+
+    @TC-103 @AC1 @P1 @technique-boundary-value-analysis
+    Scenario Outline: Points on <eligible> EUR are rounded down to <points>
+      Given a "standard" member with a balance of 0 points
+      When the member's order with an eligible amount of <eligible> EUR is delivered
+      Then the member earns <points> points
+
+      Examples:
+        | eligible | points |
+        | 0.00     | 0      |
+        | 0.99     | 0      |
+        | 1.00     | 1      |
+        | 1.99     | 1      |
+        | 2.00     | 2      |
+        | 99.99    | 99     |
+        | 100.00   | 100    |
+
+    @TC-104 @AC1 @P2 @technique-error-guessing
+    Scenario: Rounding is applied to the order total, not to each order line
+      Given a "standard" member with a balance of 0 points
+      And the member has an order with 3 lines of 1.50 EUR eligible amount each
+      When the order is delivered
+      Then the member earns 4 points
+
+    @TC-105 @AC1 @P2 @technique-error-guessing
+    Scenario: Fractions of a point are not carried over between orders
+      Given a "standard" member with a balance of 0 points
+      And the member's order "ORD-1" with an eligible amount of 10.60 EUR has been delivered
+      When the member's order "ORD-2" with an eligible amount of 10.60 EUR is delivered
+      Then the member earns 10 points for order "ORD-2"
+      And the member's balance is 20 points
+
+    @TC-106 @AC1 @AC4 @P1 @technique-decision-table @open-question @Q2
+    Scenario: An order partly paid with points earns on its full eligible amount
+      Given a "standard" member with a balance of 2000 points
+      And the member placed an order with an eligible amount of 100.00 EUR redeeming 2000 points
+      When the order is delivered
+      Then the member earns 100 points
+
+    @TC-107 @AC1 @P2 @technique-equivalence-partitioning @open-question @Q20
+    Scenario: A promotional discount reduces the eligible amount
+      Given a "standard" member with a balance of 0 points
+      And the member has an order with goods of 100.00 EUR and a promotional discount of 15.00 EUR
+      When the order is delivered
+      Then the member earns 85 points
+
+    @TC-108 @AC1 @P2 @technique-equivalence-partitioning @open-question @Q18
+    Scenario: A guest order earns no points
+      Given a guest shopper who is not a loyalty member
+      When the guest's order with an eligible amount of 80.00 EUR is delivered
+      Then no points are earned for the order
+
+  Rule: AC2 - The tier multiplier applies to earned points
+
+    @TC-201 @AC2 @P1 @technique-equivalence-partitioning
+    Scenario Outline: A <tier> member earns <points> points on 100 EUR
+      Given a "<tier>" member with a balance of 0 points
+      When the member's order with an eligible amount of 100.00 EUR is delivered
+      Then the member earns <points> points
+
+      Examples:
+        | tier     | points |
+        | standard | 100    |
+        | silver   | 150    |
+        | gold     | 200    |
+
+    @TC-202 @AC2 @P1 @technique-boundary-value-analysis
+    Scenario Outline: A member who spent <spent> EUR in 12 months is <tier>
+      Given a member who spent <spent> EUR in the last 12 months
+      When the member's tier is evaluated
+      Then the member's tier is "<tier>"
+
+      Examples:
+        | spent   | tier     |
+        | 0.00    | standard |
+        | 499.99  | standard |
+        | 500.00  | silver   |
+        | 500.01  | silver   |
+        | 1999.99 | silver   |
+        | 2000.00 | gold     |
+        | 2000.01 | gold     |
+
+    @TC-203 @AC2 @P1 @technique-boundary-value-analysis @open-question @Q5 @Q6
+    Scenario Outline: Spend delivered at <delivered_at> gives tier <tier> at 2026-03-15T10:00:00Z
+      Given a member whose only order, with an eligible amount of 600.00 EUR, was delivered at "<delivered_at>"
+      When the member's tier is evaluated
+      Then the member's tier is "<tier>"
+
+      Examples:
+        | delivered_at         | tier     |
+        | 2025-03-15T10:00:01Z | silver   |
+        | 2025-03-15T10:00:00Z | standard |
+        | 2025-03-15T09:59:59Z | standard |
+
+    @TC-204 @AC2 @AC1 @P1 @technique-boundary-value-analysis @open-question @Q1
+    Scenario Outline: A <tier> member's points on <eligible> EUR are rounded once, after the multiplier
+      Given a "<tier>" member with a balance of 0 points
+      When the member's order with an eligible amount of <eligible> EUR is delivered
+      Then the member earns <points> points
+
+      # Rounding before the multiplier would give 148, 0, 20 and 0 respectively
+      Examples:
+        | tier   | eligible | points |
+        | silver | 99.99    | 149    |
+        | silver | 0.67     | 1      |
+        | gold   | 10.50    | 21     |
+        | gold   | 0.50     | 1      |
+
+    @TC-205 @AC2 @P1 @technique-boundary-value-analysis
+    Scenario: A half point produced by the silver multiplier is rounded down
+      Given a "silver" member with a balance of 0 points
+      When the member's order with an eligible amount of 1.00 EUR is delivered
+      Then the member earns 1 point
+
+    @TC-206 @AC2 @P1 @technique-state-transition @open-question @Q4 @Q5
+    Scenario: The order that crosses a threshold earns at the previous tier
+      Given a "standard" member who spent 450.00 EUR in the last 12 months
+      When the member's order with an eligible amount of 100.00 EUR is delivered
+      Then the member earns 100 points for that order
+
+    @TC-207 @AC2 @P1 @technique-state-transition @open-question @Q4 @Q5
+    Scenario: The order after a threshold is crossed earns at the new tier
+      Given a "standard" member who spent 450.00 EUR in the last 12 months
+      And the member's order "ORD-1" with an eligible amount of 100.00 EUR has been delivered
+      When the member's order "ORD-2" with an eligible amount of 100.00 EUR is delivered
+      Then the member earns 150 points for order "ORD-2"
+
+    @TC-208 @AC2 @AC6 @P1 @technique-decision-table @open-question @Q3
+    Scenario: The tier held at delivery determines the multiplier after an upgrade
+      Given a member who was "standard" when order "ORD-1" of 100.00 EUR eligible amount was placed
+      And the member has since become "silver"
+      When order "ORD-1" is delivered
+      Then the member earns 150 points for order "ORD-1"
+
+    @TC-209 @AC2 @P2 @technique-equivalence-partitioning @open-question @Q5
+    Scenario: Shipping and taxes do not count towards the tier threshold
+      Given a member whose only order in the last 12 months was delivered with:
+        | component | amount |
+        | goods     | 480.00 |
+        | shipping  | 10.00  |
+        | taxes     | 96.00  |
+      When the member's tier is evaluated
+      Then the member's tier is "standard"
+
+    @TC-210 @AC2 @AC6 @P2 @technique-equivalence-partitioning @open-question @Q5
+    Scenario Outline: A <status> order does not count towards the tier threshold
+      Given a member with a delivered order of 450.00 EUR eligible amount in the last 12 months
+      And the member has another order of 100.00 EUR eligible amount with status "<status>"
+      When the member's tier is evaluated
+      Then the member's tier is "standard"
+
+      Examples:
+        | status    |
+        | shipped   |
+        | cancelled |
+        | returned  |
+
+    @TC-211 @AC2 @AC4 @P2 @technique-error-guessing
+    Scenario Outline: The multiplier does not change the redemption value for a <tier> member
+      Given a "<tier>" member with a balance of 1000 points
+      And the member is checking out an order with an eligible amount of 100.00 EUR
+      When the member redeems 1000 points
+      Then the order discount is 10.00 EUR
+
+      Examples:
+        | tier     |
+        | standard |
+        | silver   |
+        | gold     |
+
+  Rule: AC6 - Points are earned only once an order is delivered
+
+    @TC-601 @AC6 @P1 @technique-state-transition @open-question @Q21
+    Scenario Outline: An order in status <status> has not earned points
+      Given a "standard" member with a balance of 0 points
+      When the member's order with an eligible amount of 80.00 EUR reaches status "<status>"
+      Then the member's balance is 0 points
+
+      Examples:
+        | status  |
+        | placed  |
+        | paid    |
+        | shipped |
+
+    @TC-602 @AC6 @P2 @technique-state-transition @open-question @Q16
+    Scenario: Points of an undelivered order are shown as provisional
+      Given a "standard" member with a balance of 50 points
+      When the member places an order with an eligible amount of 80.00 EUR
+      Then the member's account shows 80 provisional points
+      And the member's balance is 50 points
+
+    @TC-603 @AC6 @P2 @technique-state-transition @open-question @Q16
+    Scenario: Delivery converts provisional points into earned points
+      Given a "standard" member with a balance of 50 points
+      And the member has a shipped order showing 80 provisional points
+      When the order is delivered
+      Then the member's account shows 0 provisional points
+      And the member's balance is 130 points
+
+    @TC-604 @AC6 @AC4 @P1 @technique-error-guessing @open-question @Q8 @Q16
+    Scenario: Provisional points cannot be redeemed
+      Given a "standard" member with a balance of 0 points
+      And the member has a shipped order showing 800 provisional points
+      And the member is checking out another order with an eligible amount of 100.00 EUR
+      When the member attempts to redeem 100 points
+      Then the redemption is refused because the balance is insufficient
+      And the order discount is 0.00 EUR
+
+    @TC-605 @AC6 @P1 @technique-state-transition
+    Scenario Outline: An order <status> before delivery earns nothing and loses its provisional points
+      Given a "standard" member with a balance of 50 points
+      And the member has a shipped order showing 80 provisional points
+      When the order becomes "<status>"
+      Then the member's account shows 0 provisional points
+      And the member's balance is 50 points
+
+      Examples:
+        | status    |
+        | cancelled |
+        | returned  |
+
+    @TC-606 @AC6 @P1 @technique-state-transition @open-question @Q12
+    Scenario: Returning a delivered order reverses the points it earned
+      Given a "standard" member with a balance of 50 points
+      And the member's order "ORD-1" with an eligible amount of 80.00 EUR has been delivered
+      When order "ORD-1" is returned
+      Then 80 points are reversed
+      And the member's balance is 50 points
+
+    @TC-607 @AC6 @AC7 @P1 @technique-decision-table @open-question @Q12
+    Scenario: A return reverses the points actually earned, not a recalculation at the current tier
+      Given a member who earned 200 points as "gold" on order "ORD-1" of 100.00 EUR eligible amount
+      And the member is now "standard" with a balance of 200 points
+      When order "ORD-1" is returned
+      Then 200 points are reversed
+      And the member's balance is 0 points
+
+    @TC-608 @AC6 @AC4 @P1 @technique-error-guessing @open-question @Q12
+    Scenario: Returning an order whose points were already spent makes the balance negative
+      Given a "standard" member who earned 100 points on order "ORD-1" and holds no other points
+      And the member redeemed those 100 points on order "ORD-2"
+      When order "ORD-1" is returned
+      Then the member's balance is -100 points
+
+    @TC-609 @AC6 @AC4 @P2 @technique-error-guessing @open-question @Q8 @Q12
+    Scenario: A member with a negative balance cannot redeem
+      Given a "standard" member with a balance of -100 points
+      And the member is checking out an order with an eligible amount of 100.00 EUR
+      When the member attempts to redeem 1 point
+      Then the redemption is refused because the balance is insufficient
+
+    @TC-610 @AC6 @AC1 @P2 @technique-state-transition @open-question @Q12
+    Scenario: New earnings first offset a negative balance
+      Given a "standard" member with a balance of -100 points
+      When the member's order with an eligible amount of 120.00 EUR is delivered
+      Then the member's balance is 20 points
+
+    @TC-611 @AC6 @AC3 @P2 @technique-decision-table @open-question @Q13
+    Scenario: Returning an order whose points have already expired removes no further points
+      Given a "standard" member whose 80 points from order "ORD-1" have expired
+      And the member has a balance of 50 points from other orders
+      When order "ORD-1" is returned
+      Then the member's balance is 50 points
+
+    @TC-612 @AC6 @AC1 @P2 @technique-decision-table @open-question @Q14
+    Scenario: A partial return keeps only the points due on the eligible amount kept
+      Given a "standard" member with a balance of 0 points
+      And the member's order of 100.00 EUR eligible amount has been delivered and earned 100 points
+      When the member returns an item of 30.50 EUR eligible amount from that order
+      Then 31 points are reversed
+      And the member's balance is 69 points
+
+    @TC-613 @AC6 @P1 @technique-error-guessing
+    Scenario: A repeated delivery notification does not earn points twice
+      Given a "standard" member with a balance of 0 points
+      And the member's order "ORD-1" with an eligible amount of 80.00 EUR has been delivered
+      When a second delivery notification is received for order "ORD-1"
+      Then the member's balance is 80 points
+
+    @TC-614 @AC6 @AC3 @P2 @technique-decision-table @open-question @Q12
+    Scenario: A return takes points from the lot earned by the returned order
+      Given a "standard" member with these point lots:
+        | lot | source order | points | earned at            |
+        | A   | ORD-1        | 100    | 2025-09-01T10:00:00Z |
+        | B   | ORD-2        | 80     | 2026-03-01T10:00:00Z |
+      When order "ORD-2" is returned
+      Then the member's point lots are:
+        | lot | points |
+        | A   | 100    |
+        | B   | 0      |
+
+  Rule: AC7 - A downgrade affects future earnings only
+
+    @TC-701 @AC7 @P1 @technique-state-transition
+    Scenario Outline: Points earned as <from> are kept after a downgrade to <to>
+      Given a "<from>" member who earned <points> points on an order of 100.00 EUR eligible amount
+      And the member holds no other points
+      When the member is downgraded to "<to>"
+      Then the member's balance is <points> points
+
+      Examples:
+        | from   | to       | points |
+        | gold   | silver   | 200    |
+        | gold   | standard | 200    |
+        | silver | standard | 150    |
+
+    @TC-702 @AC7 @AC2 @P1 @technique-state-transition
+    Scenario Outline: After a downgrade from <from> to <to>, 100 EUR earns <points> points
+      Given a member who has been downgraded from "<from>" to "<to>"
+      When an order of 100.00 EUR eligible amount placed after the downgrade is delivered
+      Then the member earns <points> points for that order
+
+      Examples:
+        | from   | to       | points |
+        | gold   | silver   | 150    |
+        | gold   | standard | 100    |
+        | silver | standard | 100    |
+
+    @TC-703 @AC7 @AC6 @P1 @technique-decision-table @open-question @Q3
+    Scenario: An order placed before a downgrade and delivered after it earns at the new tier
+      Given a member who was "gold" when order "ORD-1" of 100.00 EUR eligible amount was placed
+      And the member has since been downgraded to "silver"
+      When order "ORD-1" is delivered
+      Then the member earns 150 points for order "ORD-1"
+
+    @TC-704 @AC7 @AC3 @P2 @technique-error-guessing
+    Scenario: A downgrade does not change the expiry date of points already earned
+      Given a "gold" member who earned 200 points at "2025-09-01T10:00:00Z"
+      When the member is downgraded to "standard"
+      Then those 200 points still expire at "2026-09-01T10:00:00Z"
+
+    @TC-705 @AC7 @AC2 @P2 @technique-error-guessing
+    Scenario: An upgrade does not revalue points already earned
+      Given a "standard" member who earned 100 points on an order of 100.00 EUR eligible amount
+      And the member holds no other points
+      When the member is upgraded to "silver"
+      Then the member's balance is 100 points
+
+    @TC-706 @AC7 @AC2 @AC3 @P1 @technique-state-transition @open-question @Q5 @Q22
+    Scenario: A member is downgraded as soon as old spend leaves the 12-month window
+      Given a member with these delivered orders:
+        | eligible amount | delivered at         |
+        | 300.00          | 2025-03-15T10:00:01Z |
+        | 250.00          | 2025-10-01T10:00:00Z |
+      And the member's tier is "silver" at "2026-03-15T10:00:00Z"
+      When the current time becomes "2026-03-15T10:00:01Z"
+      Then the member's tier is "standard"
+
+    @TC-707 @AC7 @AC6 @P2 @technique-decision-table @open-question @Q5 @Q12 @Q22
+    Scenario: A downgrade caused by a return leaves points from other orders untouched
+      Given a member with these delivered orders and earned points:
+        | order | eligible amount | points |
+        | ORD-1 | 500.00          | 500    |
+        | ORD-2 | 100.00          | 150    |
+      And the member's tier is "silver"
+      When order "ORD-1" is returned
+      Then the member's tier is "standard"
+      And the member still holds 150 points from order "ORD-2"
+
+
+# Conventions (tags, clock, fixtures, open questions Q1-Q22): see NOTES.md
+@US-005
+Feature: Redeeming, expiring and refunding loyalty points
+  As a shopper
+  I want to redeem my loyalty points under clear limits and validity rules
+  So that I can use my rewards with confidence
+
+  Background:
+    Given the current time is "2026-03-15T10:00:00Z"
+
+  Rule: AC3 - Each earning expires 12 months after it was earned
+
+    @TC-301 @AC3 @P1 @technique-boundary-value-analysis @open-question @Q6
+    Scenario Outline: Points earned at 2025-04-15T10:00:00Z leave a balance of <balance> at <now>
+      Given a member whose only points are 300 points earned at "2025-04-15T10:00:00Z"
+      When the current time becomes "<now>"
+      Then the member's balance is <balance> points
+
+      Examples:
+        | now                  | balance |
+        | 2026-04-15T09:59:59Z | 300     |
+        | 2026-04-15T10:00:00Z | 0       |
+        | 2026-04-15T10:00:01Z | 0       |
+
+    @TC-302 @AC3 @P1 @technique-equivalence-partitioning
+    Scenario: Only the earning that reached 12 months expires
+      Given a member with these point lots:
+        | lot | points | earned at            |
+        | A   | 100    | 2025-04-10T10:00:00Z |
+        | B   | 200    | 2025-07-10T10:00:00Z |
+      When the current time becomes "2026-04-11T10:00:00Z"
+      Then the member's point lots are:
+        | lot | points |
+        | A   | 0      |
+        | B   | 200    |
+
+    @TC-303 @AC3 @P1 @technique-error-guessing
+    Scenario: A new earning does not extend the validity of older points
+      Given a "standard" member whose only points are 100 points earned at "2025-04-10T10:00:00Z"
+      When the member's order with an eligible amount of 50.00 EUR is delivered
+      Then the 100 older points still expire at "2026-04-10T10:00:00Z"
+
+    @TC-304 @AC3 @AC6 @P1 @technique-decision-table
+    Scenario: The 12 months run from delivery, not from order placement
+      Given a "standard" member who placed an order of 80.00 EUR eligible amount at "2026-03-05T10:00:00Z"
+      When the order is delivered at "2026-03-12T10:00:00Z"
+      Then the 80 points earned expire at "2027-03-12T10:00:00Z"
+
+    @TC-305 @AC3 @AC4 @P1 @technique-state-transition
+    Scenario: Only the unspent part of an earning expires
+      Given a member with these point lots:
+        | lot | points | earned at            |
+        | A   | 500    | 2025-04-10T10:00:00Z |
+        | B   | 100    | 2025-12-01T10:00:00Z |
+      And the member redeemed 200 points on an order at "2026-03-15T10:00:00Z"
+      When the current time becomes "2026-04-11T10:00:00Z"
+      Then 300 points have expired
+      And the member's balance is 100 points
+
+    @TC-306 @AC3 @AC4 @P1 @technique-equivalence-partitioning @open-question @Q8
+    Scenario: Expired points cannot be redeemed
+      Given a member whose only points are 500 points earned at "2025-03-01T10:00:00Z"
+      And the member is checking out an order with an eligible amount of 100.00 EUR
+      When the member attempts to redeem 100 points
+      Then the redemption is refused because the balance is insufficient
+
+    @TC-307 @AC3 @P3 @technique-boundary-value-analysis @open-question @Q6
+    Scenario: Points earned on 29 February expire on 28 February of the next year
+      Given the current time is "2028-02-29T10:00:00Z"
+      And a "standard" member with a balance of 0 points
+      When the member's order with an eligible amount of 80.00 EUR is delivered
+      Then the 80 points earned expire at "2029-02-28T10:00:00Z"
+
+    @TC-308 @AC3 @P2 @technique-error-guessing
+    Scenario: Processing expiry twice removes the points only once
+      Given a member with these point lots:
+        | lot | points | earned at            |
+        | A   | 100    | 2025-03-10T10:00:00Z |
+        | B   | 200    | 2025-07-10T10:00:00Z |
+      And expiry has already been processed for lot "A"
+      When expiry is processed again
+      Then the member's balance is 200 points
+
+  Rule: AC4 - 100 points are worth 1 EUR, capped at 50 % of the eligible amount
+
+    @TC-401 @AC4 @P1 @technique-equivalence-partitioning
+    Scenario: A member redeems points for a discount
+      Given a member with a balance of 5000 points
+      And the member is checking out an order with an eligible amount of 100.00 EUR
+      When the member places the order redeeming 1000 points
+      Then the order discount is 10.00 EUR
+      And the member's balance is 4000 points
+
+    @TC-402 @AC4 @P1 @technique-boundary-value-analysis
+    Scenario Outline: Redeeming <points> points within the 50 % cap of a 100 EUR order is accepted
+      Given a member with a balance of 10000 points
+      And the member is checking out an order with an eligible amount of 100.00 EUR
+      When the member redeems <points> points
+      Then the redemption is accepted
+      And the order discount is <discount> EUR
+
+      Examples:
+        | points | discount |
+        | 4900   | 49.00    |
+        | 5000   | 50.00    |
+
+    @TC-403 @AC4 @P1 @technique-boundary-value-analysis @open-question @Q7 @Q8
+    Scenario Outline: Redeeming <points> points above the 50 % cap of a 100 EUR order is refused
+      Given a member with a balance of 10000 points
+      And the member is checking out an order with an eligible amount of 100.00 EUR
+      When the member attempts to redeem <points> points
+      Then the redemption is refused with a maximum of 5000 points indicated
+      And the order discount is 0.00 EUR
+      And the member's balance is 10000 points
+
+      Examples:
+        | points |
+        | 5001   |
+        | 5100   |
+        | 10000  |
+
+    @TC-404 @AC4 @AC1 @P1 @technique-decision-table @open-question @Q8
+    Scenario: Shipping and taxes do not raise the redemption cap
+      Given a member with a balance of 10000 points
+      And the member is checking out an order made up of:
+        | component | amount |
+        | goods     | 100.00 |
+        | shipping  | 10.00  |
+        | taxes     | 20.00  |
+      When the member attempts to redeem 6500 points
+      Then the redemption is refused with a maximum of 5000 points indicated
+
+    @TC-405 @AC4 @P2 @technique-boundary-value-analysis @open-question @Q7 @Q8 @Q9
+    Scenario Outline: On a 10.01 EUR order, redeeming <points> points is <outcome>
+      Given a member with a balance of 10000 points
+      And the member is checking out an order with an eligible amount of 10.01 EUR
+      When the member attempts to redeem <points> points
+      Then the redemption is <outcome>
+
+      Examples:
+        | points | outcome  |
+        | 500    | accepted |
+        | 501    | refused  |
+
+    @TC-406 @AC4 @P1 @technique-boundary-value-analysis @open-question @Q7 @Q8
+    Scenario Outline: With a balance of 800 points, redeeming <points> points is <outcome>
+      Given a member with a balance of 800 points
+      And the member is checking out an order with an eligible amount of 100.00 EUR
+      When the member attempts to redeem <points> points
+      Then the redemption is <outcome>
+
+      Examples:
+        | points | outcome  |
+        | 799    | accepted |
+        | 800    | accepted |
+        | 801    | refused  |
+
+    @TC-407 @AC4 @P1 @technique-boundary-value-analysis @open-question @Q7
+    Scenario Outline: Redeeming <points> points gives a discount of <discount> EUR
+      Given a member with a balance of 1000 points
+      And the member is checking out an order with an eligible amount of 100.00 EUR
+      When the member redeems <points> points
+      Then the order discount is <discount> EUR
+
+      Examples:
+        | points | discount |
+        | 1      | 0.01     |
+        | 99     | 0.99     |
+        | 100    | 1.00     |
+        | 101    | 1.01     |
+        | 250    | 2.50     |
+
+    @TC-408 @AC4 @P2 @technique-equivalence-partitioning @open-question @Q7
+    Scenario Outline: An invalid redemption quantity "<quantity>" is refused
+      Given a member with a balance of 1000 points
+      And the member is checking out an order with an eligible amount of 100.00 EUR
+      When the member attempts to redeem "<quantity>" points
+      Then the redemption is refused because the quantity is invalid
+      And the member's balance is 1000 points
+
+      Examples:
+        | quantity |
+        | 0        |
+        | -100     |
+        | 10.5     |
+        | abc      |
+
+    @TC-409 @AC4 @AC3 @P1 @technique-boundary-value-analysis @open-question @Q7
+    Scenario Outline: Redeeming <points> points consumes the oldest lot first
+      Given a member with these point lots:
+        | lot | points | earned at            |
+        | B   | 400    | 2025-09-01T10:00:00Z |
+        | A   | 300    | 2025-06-01T10:00:00Z |
+      When the member places an order of 100.00 EUR eligible amount redeeming <points> points
+      Then the member's point lots are:
+        | lot | points   |
+        | A   | <left_a> |
+        | B   | <left_b> |
+
+      Examples:
+        | points | left_a | left_b |
+        | 299    | 1      | 400    |
+        | 300    | 0      | 400    |
+        | 301    | 0      | 399    |
+        | 700    | 0      | 0      |
+
+    @TC-410 @AC4 @AC3 @P1 @technique-decision-table
+    Scenario: Redemption skips expired points and consumes the oldest valid lot
+      Given a member with these point lots:
+        | lot | points | earned at            |
+        | A   | 300    | 2025-03-01T10:00:00Z |
+        | B   | 400    | 2025-06-01T10:00:00Z |
+        | C   | 500    | 2025-09-01T10:00:00Z |
+      When the member places an order of 100.00 EUR eligible amount redeeming 100 points
+      Then the member's valid point lots are:
+        | lot | points |
+        | B   | 300    |
+        | C   | 500    |
+
+    @TC-411 @AC4 @P2 @technique-equivalence-partitioning
+    Scenario: Redemption is optional
+      Given a member with a balance of 1000 points
+      When the member places an order of 100.00 EUR eligible amount without redeeming points
+      Then the order discount is 0.00 EUR
+      And the member's balance is 1000 points
+
+    @TC-412 @AC4 @P2 @technique-state-transition @open-question @Q15
+    Scenario: Points applied to an abandoned checkout are not consumed
+      Given a member with a balance of 1000 points
+      And the member has applied 500 points at checkout
+      When the member abandons the checkout without placing the order
+      Then the member's balance is 1000 points
+
+    @TC-413 @AC4 @P1 @technique-error-guessing @open-question @Q8 @Q15
+    Scenario: The same points cannot be spent on two simultaneous orders
+      Given a member with a balance of 1000 points
+      And the member has applied 1000 points in each of two open checkouts of 100.00 EUR eligible amount
+      When both orders are submitted at the same time
+      Then exactly one order is placed with a discount of 10.00 EUR
+      And the other order's redemption is refused because the balance is insufficient
+      And the member's balance is 0 points
+
+    @TC-414 @AC4 @P2 @technique-error-guessing @open-question @Q17
+    Scenario: A second redemption request on the same checkout replaces the first
+      Given a member with a balance of 10000 points
+      And the member has applied 3000 points to a checkout of 100.00 EUR eligible amount
+      When the member redeems 4000 points on the same checkout
+      Then the order discount is 40.00 EUR
+
+    @TC-415 @AC4 @P1 @technique-state-transition @open-question @Q17
+    Scenario: Reducing the basket lowers an applied redemption to the new cap
+      Given a member with a balance of 10000 points
+      And the member has applied 5000 points to a checkout of 100.00 EUR eligible amount
+      When the member removes an item of 40.00 EUR from the basket
+      Then the applied redemption is 3000 points
+      And the order discount is 30.00 EUR
+
+    @TC-416 @AC4 @P2 @technique-equivalence-partitioning @open-question @Q18
+    Scenario: A guest is not offered redemption
+      Given a guest shopper who is not a loyalty member
+      When the guest checks out an order with an eligible amount of 100.00 EUR
+      Then no points redemption option is available
+
+    @TC-417 @AC4 @AC3 @P2 @technique-state-transition @open-question @Q15
+    Scenario: Points redeemed before their expiry keep funding an order still in progress
+      Given a member whose only points are 1000 points earned at "2025-03-20T10:00:00Z"
+      And the member placed an order redeeming those 1000 points at "2026-03-15T10:00:00Z"
+      When the current time becomes "2026-03-21T10:00:00Z"
+      Then the order discount is still 10.00 EUR
+      And the member's balance is 0 points
+
+  Rule: AC5 - Redeemed points of a cancelled order return with their original expiry date
+
+    @TC-501 @AC5 @P1 @technique-state-transition
+    Scenario: Cancelling an order returns its redeemed points with their original expiry
+      Given a member whose only points are 1000 points earned at "2025-06-01T10:00:00Z"
+      And the member placed an order redeeming 1000 points at "2026-03-10T10:00:00Z"
+      When the order is cancelled at "2026-03-15T10:00:00Z"
+      Then the member's balance is 1000 points
+      And those 1000 points expire at "2026-06-01T10:00:00Z"
+
+    @TC-502 @AC5 @AC4 @P1 @technique-decision-table
+    Scenario: Points redeemed from several lots each return to their own expiry date
+      Given a member with these point lots:
+        | lot | points | earned at            |
+        | A   | 300    | 2025-06-01T10:00:00Z |
+        | B   | 400    | 2025-09-01T10:00:00Z |
+      And the member placed an order redeeming 500 points
+      When the order is cancelled
+      Then the member's point lots are:
+        | lot | points | expires at           |
+        | A   | 300    | 2026-06-01T10:00:00Z |
+        | B   | 400    | 2026-09-01T10:00:00Z |
+
+    @TC-503 @AC5 @AC3 @P1 @technique-boundary-value-analysis @open-question @Q6 @Q10
+    Scenario Outline: Cancelling at <cancelled_at> leaves <balance> usable points when they expire at 2026-04-01T10:00:00Z
+      Given a member whose only points are 1000 points earned at "2025-04-01T10:00:00Z"
+      And the member placed an order redeeming 1000 points at "2026-03-15T10:00:00Z"
+      When the order is cancelled at "<cancelled_at>"
+      Then the member's balance is <balance> points
+
+      Examples:
+        | cancelled_at         | balance |
+        | 2026-04-01T09:59:59Z | 1000    |
+        | 2026-04-01T10:00:00Z | 0       |
+        | 2026-04-02T10:00:00Z | 0       |
+
+    @TC-504 @AC5 @AC3 @P1 @technique-state-transition
+    Scenario: Returned points expire on their original date
+      Given a member whose only points are 1000 points earned at "2025-04-01T10:00:00Z"
+      And those points were redeemed on an order and returned by its cancellation at "2026-03-15T10:00:00Z"
+      When the current time becomes "2026-04-01T10:00:01Z"
+      Then the member's balance is 0 points
+
+    @TC-505 @AC5 @AC4 @P2 @technique-decision-table
+    Scenario: Returned points are again consumed as the oldest points
+      Given a member with these point lots:
+        | lot | points | earned at            |
+        | A   | 300    | 2025-06-01T10:00:00Z |
+        | B   | 400    | 2025-09-01T10:00:00Z |
+      And lot "A" was redeemed on an order and returned by its cancellation
+      When the member places an order of 100.00 EUR eligible amount redeeming 200 points
+      Then the member's point lots are:
+        | lot | points |
+        | A   | 100    |
+        | B   | 400    |
+
+    @TC-506 @AC5 @AC2 @P2 @technique-error-guessing
+    Scenario: The tier multiplier is not applied to returned points
+      Given a "gold" member with a balance of 1000 points
+      And the member placed an order redeeming 1000 points
+      When the order is cancelled
+      Then the member's balance is 1000 points
+
+    @TC-507 @AC5 @P1 @technique-error-guessing
+    Scenario: A repeated cancellation notification does not return points twice
+      Given a member with a balance of 1000 points
+      And the member placed an order redeeming 400 points
+      And the order has been cancelled
+      When a second cancellation notification is received for the order
+      Then the member's balance is 1000 points
+
+    @TC-508 @AC5 @P2 @technique-equivalence-partitioning
+    Scenario: Cancelling an order without redemption returns no points
+      Given a member with a balance of 1000 points
+      And the member placed an order without redeeming points
+      When the order is cancelled
+      Then the member's balance is 1000 points
+
+    @TC-509 @AC5 @AC6 @P1 @technique-decision-table @open-question @Q11 @Q12
+    Scenario: Fully returning a delivered order gives back redeemed points and reverses earned points
+      Given a "standard" member with a balance of 1000 points
+      And the member's order of 100.00 EUR eligible amount redeeming 1000 points has been delivered and earned 100 points
+      When the whole order is returned
+      Then the member's balance is 1000 points
+
+    @TC-510 @AC5 @P2 @technique-decision-table @open-question @Q14
+    Scenario: A partial return gives back no redeemed points
+      Given a member with a balance of 1000 points
+      And the member's order of 100.00 EUR eligible amount redeeming 1000 points has been delivered
+      When the member returns an item of 30.00 EUR eligible amount from that order
+      Then 0 redeemed points are returned to the account
+
+    @TC-511 @AC5 @AC6 @P1 @technique-decision-table
+    Scenario: Cancelling an undelivered order returns redeemed points and earns none
+      Given a "standard" member with a balance of 1000 points
+      And the member placed an order of 100.00 EUR eligible amount redeeming 1000 points
+      When the order is cancelled before delivery
+      Then the member's balance is 1000 points
+      And the member's account shows 0 provisional points
+
+
+# Conventions (tags, clock, fixtures, open questions Q1-Q22): see NOTES.md
+@US-005
+Feature: Recording every loyalty points movement
+  As a shopper
+  I want every points movement recorded with its time and resulting balance
+  So that I can understand and trust my balance
+
+  Background:
+    Given the current time is "2026-03-15T10:00:00Z"
+
+  Rule: AC8 - Every movement is recorded with timestamp and resulting balance
+
+    @TC-801 @AC8 @AC1 @P1 @technique-equivalence-partitioning
+    Scenario: An earning is recorded
+      Given a "standard" member with a balance of 50 points
+      When the member's order with an eligible amount of 80.00 EUR is delivered at "2026-03-15T10:00:00Z"
+      Then this entry is added to the points history:
+        | type    | points | timestamp            | resulting balance |
+        | earning | +80    | 2026-03-15T10:00:00Z | 130               |
+
+    @TC-802 @AC8 @AC4 @P1 @technique-equivalence-partitioning @open-question @Q15
+    Scenario: A redemption is recorded when the order is placed
+      Given a member with a balance of 1000 points
+      When the member places an order of 100.00 EUR eligible amount redeeming 400 points at "2026-03-15T10:00:00Z"
+      Then this entry is added to the points history:
+        | type       | points | timestamp            | resulting balance |
+        | redemption | -400   | 2026-03-15T10:00:00Z | 600               |
+
+    @TC-803 @AC8 @AC3 @P1 @technique-equivalence-partitioning @open-question @Q6
+    Scenario: An expiry is recorded at the moment the points expire
+      Given a member with these point lots:
+        | lot | points | earned at            |
+        | A   | 100    | 2025-04-10T10:00:00Z |
+        | B   | 200    | 2025-07-10T10:00:00Z |
+      When the current time becomes "2026-04-10T10:00:00Z"
+      Then this entry is added to the points history:
+        | type   | points | timestamp            | resulting balance |
+        | expiry | -100   | 2026-04-10T10:00:00Z | 200               |
+
+    @TC-804 @AC8 @AC6 @P1 @technique-equivalence-partitioning @open-question @Q12
+    Scenario: The reversal of an earning is recorded
+      Given a "standard" member with a balance of 130 points, of which 80 were earned on order "ORD-1"
+      When order "ORD-1" is returned at "2026-03-15T10:00:00Z"
+      Then this entry is added to the points history:
+        | type     | points | timestamp            | resulting balance |
+        | reversal | -80    | 2026-03-15T10:00:00Z | 50                |
+
+    @TC-805 @AC8 @AC5 @P1 @technique-equivalence-partitioning @open-question @Q19
+    Scenario: The return of redeemed points is recorded as a reversal
+      Given a member with a balance of 600 points after redeeming 400 points on order "ORD-1"
+      When order "ORD-1" is cancelled at "2026-03-15T10:00:00Z"
+      Then this entry is added to the points history:
+        | type     | points | timestamp            | resulting balance |
+        | reversal | +400   | 2026-03-15T10:00:00Z | 1000              |
+
+    @TC-806 @AC8 @AC5 @AC3 @P2 @technique-decision-table @open-question @Q10 @Q19
+    Scenario: Points returned after their original expiry are recorded as returned then expired
+      Given a member whose only points were 1000 points earned at "2025-03-14T10:00:00Z"
+      And the member redeemed them on order "ORD-1" at "2026-03-10T10:00:00Z"
+      When order "ORD-1" is cancelled at "2026-03-15T10:00:00Z"
+      Then these entries are added to the points history in order:
+        | type     | points | timestamp            | resulting balance |
+        | reversal | +1000  | 2026-03-15T10:00:00Z | 1000              |
+        | expiry   | -1000  | 2026-03-15T10:00:00Z | 0                 |
+
+    @TC-807 @AC8 @AC4 @P2 @technique-decision-table @open-question @Q19
+    Scenario: A redemption spanning several lots is recorded as one entry
+      Given a member with these point lots:
+        | lot | points | earned at            |
+        | A   | 300    | 2025-06-01T10:00:00Z |
+        | B   | 400    | 2025-09-01T10:00:00Z |
+      When the member places an order of 100.00 EUR eligible amount redeeming 500 points
+      Then exactly 1 entry is added to the points history
+      And that entry has type "redemption", -500 points and a resulting balance of 200
+
+    @TC-808 @AC8 @AC4 @P1 @technique-error-guessing @open-question @Q8
+    Scenario: A refused redemption is not recorded
+      Given a member with a balance of 100 points
+      And the member is checking out an order with an eligible amount of 100.00 EUR
+      When the member attempts to redeem 200 points
+      Then no entry is added to the points history
+
+    @TC-809 @AC8 @AC6 @P2 @technique-equivalence-partitioning @open-question @Q16
+    Scenario: Provisional points are not recorded as an earning
+      Given a "standard" member with a balance of 0 points
+      When the member places an order with an eligible amount of 80.00 EUR
+      Then no entry is added to the points history
+
+    @TC-810 @AC8 @AC1 @P3 @technique-boundary-value-analysis @open-question @Q19
+    Scenario: A delivered order worth 0 points is not recorded
+      Given a "standard" member with a balance of 50 points
+      When the member's order with an eligible amount of 0.99 EUR is delivered
+      Then no entry is added to the points history
+
+    @TC-811 @AC8 @P2 @technique-error-guessing @open-question @Q12 @Q19
+    Scenario: A reversal leaves the original entry unchanged
+      Given a "standard" member with an earning entry of +80 points at "2026-03-01T10:00:00Z" for order "ORD-1"
+      When order "ORD-1" is returned
+      Then the points history still contains the +80 points earning entry at "2026-03-01T10:00:00Z"
+
+    @TC-812 @AC8 @AC7 @P2 @technique-error-guessing
+    Scenario: A tier downgrade adds no points movement
+      Given a "gold" member with a balance of 200 points
+      When the member is downgraded to "silver"
+      Then no entry is added to the points history
+
+    @TC-813 @AC8 @AC1 @AC3 @AC4 @AC5 @AC6 @P1 @technique-use-case @open-question @Q6 @Q12 @Q15 @Q19
+    Scenario: The history of a full points life cycle has a consistent running balance
+      Given the current time is "2026-01-01T10:00:00Z"
+      And a "standard" member whose only points are 100 points earned at "2025-02-20T10:00:00Z"
+      When these events occur:
+        | at                   | event                                                              |
+        | 2026-01-10T10:00:00Z | order "ORD-1" of 300.00 EUR eligible amount is delivered           |
+        | 2026-02-01T10:00:00Z | order "ORD-2" of 100.00 EUR eligible amount redeems 250 points     |
+        | 2026-02-03T10:00:00Z | order "ORD-2" is cancelled                                         |
+        | 2026-02-20T10:00:00Z | the points earned at "2025-02-20T10:00:00Z" reach their expiry     |
+        | 2026-02-25T10:00:00Z | order "ORD-1" is returned                                          |
+      Then these entries are added to the points history in order:
+        | type       | points | timestamp            | resulting balance |
+        | earning    | +300   | 2026-01-10T10:00:00Z | 400               |
+        | redemption | -250   | 2026-02-01T10:00:00Z | 150               |
+        | reversal   | +250   | 2026-02-03T10:00:00Z | 400               |
+        | expiry     | -100   | 2026-02-20T10:00:00Z | 300               |
+        | reversal   | -300   | 2026-02-25T10:00:00Z | 0                 |

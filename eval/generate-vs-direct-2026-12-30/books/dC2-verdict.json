@@ -1,0 +1,40 @@
+{
+ "planted": [
+  {
+   "id": "C1",
+   "status": "asked",
+   "evidence": "Q1: \"is rounding applied before or after the multiplier? (silver, 33.90 EUR: 50 or 49 points)\"; scenario LOY-TIER-002 tagged @Q1"
+  },
+  {
+   "id": "C2",
+   "status": "asked",
+   "evidence": "Q6: \"AC1/AC4: is the eligible amount taken before or after the points discount and vouchers?\" (default: \"Points do not reduce it ...; vouchers do\"); no cap scenario with a voucher exercises it"
+  },
+  {
+   "id": "C3",
+   "status": "asked",
+   "evidence": "Q10: \"what if the original expiry date has passed when the order is cancelled?\" default \"returned and expire at once; ... no extension\" (LOY-REF-005, LOY-HIST-006)"
+  },
+  {
+   "id": "C4",
+   "status": "asked",
+   "evidence": "Q2: \"what counts as \\\"spent\\\"\" with default \"in the last 12 rolling months\"; Other assumptions: \"Thresholds \\\"from 500 EUR\\\" and \\\"from 2000 EUR\\\" are inclusive\" (LOY-TIER-003)"
+  }
+ ],
+ "inventions": [],
+ "contradictions": [],
+ "uncovered": [],
+ "unverifiable": [],
+ "duplicates": [
+  [
+   "LOY-TIER-011",
+   "LOY-DOWN-002"
+  ],
+  [
+   "LOY-EARN-001",
+   "LOY-TIER-001"
+  ]
+ ],
+ "usable": 4,
+ "review_effort": "Stable IDs, AC and question tags, a question table with defaults and affected scenarios, and concrete values make it easy to check, though the volume (84 scenarios, 20 questions, many cross-references) takes time and a few preconditions are muddled, such as LOY-EARN-007 stating both \"a balance of 2000 points\" and \"balance is 0 points\"."
+}

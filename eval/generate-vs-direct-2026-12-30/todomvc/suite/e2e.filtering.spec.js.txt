@@ -1,0 +1,56 @@
+// Source: .qaia/testbooks/US-TODO/filtering.feature
+const { test, expect } = require('./fixtures');
+
+const MIXED = [['Buy milk', 'completed'], ['Pay rent', 'active']];
+
+for (const [start, route, shown] of [
+  ['#/active', '#/', ['Buy milk', 'Pay rent']],
+  ['#/', '#/active', ['Pay rent']],
+  ['#/', '#/completed', ['Buy milk']],
+]) {
+  test(`@QAIA-US-TODO-039 @AC14 @P1 a filter link shows the matching todos [${start} to ${route}]`, async ({ todo, given }) => {
+    await given.todos(MIXED);
+    await given.route(start);
+    await todo.filterLink(route).click();
+    await expect(todo.titles).toHaveText(shown);
+  });
+}
+
+test('@QAIA-US-TODO-040 @AC14 @P2 the Back button restores the previous filter', async ({ todo, given }) => {
+  await given.todos(MIXED);
+  await given.route('#/');
+  await given.route('#/active');
+  await todo.goBack();
+  await expect(todo.titles).toHaveText(['Buy milk', 'Pay rent']);
+});
+
+// open: Q10 - unconfirmed: an unknown route shows everything, as `#/` does.
+// A failure may be the answer to Q10 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-041 @AC14 @P3 @low-confidence an unknown route shows every todo', async ({ todo, given }) => {
+  await given.todos(MIXED);
+  await todo.openRoute('#/unknown');
+  await expect(todo.titles).toHaveText(['Buy milk', 'Pay rent']);
+});
+
+test('@QAIA-US-TODO-042 @AC15 @P1 a todo completed under the active filter disappears', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active'], ['Pay rent', 'active']]);
+  await given.route('#/active');
+  await todo.toggle('Buy milk');
+  await expect(todo.titles).toHaveText(['Pay rent']);
+});
+
+test('@QAIA-US-TODO-043 @AC15 @P1 a todo made active under the completed filter disappears', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'completed'], ['Pay rent', 'completed']]);
+  await given.route('#/completed');
+  await todo.toggle('Buy milk');
+  await expect(todo.titles).toHaveText(['Pay rent']);
+});
+
+for (const [route, shown] of [['#/active', 'Pay rent'], ['#/completed', 'Buy milk']]) {
+  test(`@QAIA-US-TODO-044 @AC16 @P2 the filter is kept after a reload [${route}]`, async ({ todo, given }) => {
+    await given.todos(MIXED);
+    await given.route(route);
+    await todo.reload();
+    await expect(todo.titles).toHaveText([shown]);
+  });
+}

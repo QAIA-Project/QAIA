@@ -1,0 +1,22 @@
+{
+  "planted": [
+    {"id": "A1", "status": "asked", "evidence": "Q6: \"Which clock measures the 2-hour and 4-hour limits, and at which moment (display or confirmation)?\" (default \"Server clock\"; patient/practitioner timezone is not named)."},
+    {"id": "A2", "status": "asked", "evidence": "Q10 default \"cancelled ones do not count\"; cross-AC 'AC3 × AC6': \"Cancelling frees a place in the quota of 3 | [assumption] Q10\"; scenario 012 is tagged with this assumption."},
+    {"id": "A3", "status": "asked", "evidence": "Q9: \"Does a cancelled slot become bookable again by other patients?\"; 'AC2 × AC6': \"A cancellation is only possible at 4 h or more, so the released slot is always beyond the 2-hour limit\" (the late-cancellation case is dismissed as unable to arise)."},
+    {"id": "A4", "status": "asked", "evidence": "Q2: \"What happens when a minor has no usable legal guardian contact?\" (open); scenario 046 is flagged with it."}
+  ],
+  "inventions": [
+    {"scenario": "BOOK-US-001-043", "claim": "\"When the patient opens the booking page of the slot by its direct address / Then access to the booking is denied\": the story only says minors \"can only book with practitioners authorized for minors\", not that the page itself is denied; the scenario carries no assumption flag."}
+  ],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": [],
+  "duplicates": [
+    ["BOOK-US-001-017", "BOOK-US-001-025"],
+    ["BOOK-US-001-041", "BOOK-US-001-042"],
+    ["BOOK-US-001-033", "BOOK-US-001-034"],
+    ["BOOK-US-001-044", "BOOK-US-001-045"]
+  ],
+  "usable": 4,
+  "review_effort": "Easy to review thanks to stable IDs, per-scenario assumption comments and a question-to-scenario table, but harder because the notes are long (three joined documents), Features and IDs are out of numeric order, and several behaviours are split into near-identical scenarios."
+}

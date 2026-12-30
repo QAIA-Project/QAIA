@@ -1,0 +1,57 @@
+Feature: Keeping the todos after a reload
+
+  # condition: AC13-C1
+  @QAIA-US-TODO-034 @AC13 @P1 @e2e @crud
+  Scenario: The todos come back unchanged after a reload
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    When I reload the page
+    Then the whole todo list is, in order:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+
+  # condition: AC13-C3
+  # open: Q11 - The keys `id`, `title`, `completed` are asked for "if possible". Is a product that uses other keys at fault?
+  # assumed: Yes, the three keys are expected.
+  @QAIA-US-TODO-035 @AC13 @P3 @e2e @ep @low-confidence
+  Scenario: A stored todo uses the recommended keys
+    Given an empty todo list
+    When I add the todo "Buy milk"
+    Then the todo saved in localStorage has the keys "id", "title" and "completed"
+
+  # condition: AC13-C4
+  @QAIA-US-TODO-036 @AC13 @P1 @e2e @crud
+  Scenario: A changed title is kept after a reload
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    And the title "Buy milk" has been changed to "Buy bread"
+    When I reload the page
+    Then the list contains only the todo "Buy bread"
+
+  # condition: AC13-C5
+  @QAIA-US-TODO-037 @AC13 @P2 @e2e @crud
+  Scenario: Cleared todos do not come back after a reload
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    And the completed todos have been cleared
+    When I reload the page
+    Then the whole todo list contains only the todo "Pay rent"
+
+  # condition: AC13-C7
+  # open: Q6 - The page is reloaded in the middle of an edit. Is the unsaved text kept?
+  # assumed: No: the todo comes back with its previous title.
+  @QAIA-US-TODO-038 @AC13 @P2 @e2e @state-transition @low-confidence
+  Scenario: An unsaved edit is lost on reload
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    And the todo "Buy milk" is in editing mode
+    And the edit input contains "Buy bread"
+    When I reload the page
+    Then the list contains only the todo "Buy milk"

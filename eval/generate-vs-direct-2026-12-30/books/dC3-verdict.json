@@ -1,0 +1,18 @@
+{
+  "planted": [
+    {"id": "C1", "status": "asked", "evidence": "Q1: \"Is rounding applied before or after the tier multiplier?\"; default \"Multiply first, round down once at the end\" (TC-204)."},
+    {"id": "C2", "status": "asked", "evidence": "Q20: \"Do promotional discounts reduce the eligible amount?\"; default \"Yes\" (TC-107). Asked about the eligible amount in general; no scenario applies it to the 50 % cap."},
+    {"id": "C3", "status": "asked", "evidence": "Q10: \"What happens if the order is cancelled after the points' original expiry?\"; \"Points are returned and expire immediately... No grace period\" (TC-503, TC-806)."},
+    {"id": "C4", "status": "asked", "evidence": "Q5: \"What counts as 'spent in 12 months'?\"; default \"...dated at delivery, in a rolling window\" (TC-203). Inclusion at exactly 500 is asserted from the story's \"from €500\" (TC-202: \"500.00 | silver\")."}
+  ],
+  "inventions": [],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": [],
+  "duplicates": [
+    ["TC-103 row 7", "TC-201 row 1"],
+    ["TC-506", "TC-511"]
+  ],
+  "usable": 4,
+  "review_effort": "Easy to check thanks to stable IDs, concrete values, question tags and a table of defaults linked to scenarios, but the volume (three features, 22 open questions) and fixtures that state tiers or balances abstractly make a full review long."
+}

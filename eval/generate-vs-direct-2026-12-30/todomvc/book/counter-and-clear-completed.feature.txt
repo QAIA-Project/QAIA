@@ -1,0 +1,46 @@
+Feature: Counter and Clear completed button
+
+  # condition: AC11-C1
+  @QAIA-US-TODO-030 @AC11 @P2 @e2e @boundary
+  Scenario Outline: The counter agrees with the number of active todos
+    Given a todo list with <active> active todos and 1 completed todo
+    When I open the application
+    Then the counter reads "<text>"
+
+    Examples:
+      | active | text         |
+      | 0      | 0 items left |
+      | 1      | 1 item left  |
+      | 2      | 2 items left |
+
+  # condition: AC11-C3
+  @QAIA-US-TODO-031 @AC11 @P2 @e2e @decision-table
+  Scenario: The counter ignores the filter
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    When I open the route "#/completed"
+    Then the counter reads "1 item left"
+
+  # condition: AC12-C1
+  @QAIA-US-TODO-032 @AC12 @P1 @e2e @ep
+  Scenario: Clear completed removes only the completed todos
+    Given the todo list contains:
+      | title     | status    |
+      | Buy milk  | completed |
+      | Pay rent  | active    |
+      | Call Anna | completed |
+    When I click "Clear completed"
+    Then the whole todo list contains only the todo "Pay rent"
+
+  # condition: AC12-C4
+  @QAIA-US-TODO-033 @AC12 @P1 @e2e @decision-table
+  Scenario: Clear completed also removes the todos hidden by the filter
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    And the current route is "#/active"
+    When I click "Clear completed"
+    Then the whole todo list contains only the todo "Pay rent"

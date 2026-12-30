@@ -154,9 +154,22 @@ TODO_APP = """Feature: todo app
     Then the todo list contains "bread"
 """
 check("une appli de taches n'est pas inachevee", book(TODO_APP)[1]["penalties"]["markers"], 0)
+# Un identifiant d'exigence qui contient le mot n'est pas un marqueur : parcours TodoMVC du
+# 2026-12-30, ou l'US `US-TODO` a fait tomber 7 fichiers sur 8 en STOP force.
+for tag in ("@QAIA-US-TODO-001 @AC1", "@TODO-12"):
+    check("identifiant, pas marqueur : " + tag,
+          book(GOOD.replace("  Scenario:", "  %s\n  Scenario:" % tag))[1]["penalties"]["markers"], 0)
+check("le tag @TODO nu reste un marqueur",
+      book(GOOD.replace("  Scenario:", "  @TODO\n  Scenario:"))[1]["penalties"]["markers"] > 0, True)
 for marker in ("TODO define the amount", "todo: define the amount", "FIXME", "TBD"):
     r = book(GOOD + "    And %s\n" % marker)[1]
     check("marqueur toujours vu : " + marker, r["penalties"]["markers"] > 0, True)
+
+# Un verbe d'etat est un resultat attendu, sans chiffre ni guillemets : `lstrip(r"\\d|")` retirait
+# des CARACTERES et non un prefixe, et toute cette moitie de l'expression etait morte.
+for then in ("the confirmation page is visible", "the cart displays the total price", "le message est absent"):
+    check("resultat attendu reconnu : " + then,
+          book(GOOD.replace('the cart contains "milk"', then))[1]["completeness"], 30.0)
 
 FR = """# language: fr
 Fonctionnalité: Panier

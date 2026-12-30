@@ -1,0 +1,1215 @@
+{
+ "angular": {
+  "tail": [
+   [
+    "24",
+    "failed"
+   ],
+   [
+    "32",
+    "did not run"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-004 @AC3 @P1 a new todo goes to the end of the list",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [no text]",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [only spaces]",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-007 @AC3 @P3 @low-confidence two todos can have the same title",
+   "TODO-008 @AC3 @P1 @low-confidence HTML markup in a title is shown as plain text",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-021 @AC7 @P2 double-clicking the label starts editing",
+   "TODO-022 @AC7 @P2 the edit input holds the current title",
+   "TODO-023 @AC7 @P2 the edit input has the focus",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [Enter]",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [blur]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [Enter]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, Enter]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [1]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [2]",
+   "TODO-031 @AC11 @P2 the counter ignores the filter",
+   "TODO-032 @AC12 @P1 Clear completed removes only the completed todos",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter"
+  ]
+ },
+ "angularjs_require": {
+  "tail": [
+   [
+    "7",
+    "failed"
+   ],
+   [
+    "49",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]"
+  ]
+ },
+ "aurelia": {
+  "tail": [
+   [
+    "14",
+    "failed"
+   ],
+   [
+    "42",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-012 @AC4 @P2 unchecking it makes every todo active",
+   "TODO-014 @AC5 @P2 it becomes checked when the last active todo is completed",
+   "TODO-015 @AC5 @P2 it becomes unchecked when one todo is made active again",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-017 @AC5 @P2 @low-confidence it becomes unchecked when an active todo is ad",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, Enter]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, Enter]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, blur]",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys"
+  ]
+ },
+ "backbone": {
+  "tail": [
+   [
+    "12",
+    "failed"
+   ],
+   [
+    "44",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "backbone_marionette": {
+  "tail": [
+   [
+    "4",
+    "failed"
+   ],
+   [
+    "52",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button"
+  ]
+ },
+ "backbone_require": {
+  "tail": [
+   [
+    "5",
+    "failed"
+   ],
+   [
+    "51",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, Enter]"
+  ]
+ },
+ "binding-scala": {
+  "tail": [
+   [
+    "5",
+    "failed"
+   ],
+   [
+    "51",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys"
+  ]
+ },
+ "canjs": {
+  "tail": [
+   [
+    "16",
+    "failed"
+   ],
+   [
+    "40",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/active]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/completed]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-042 @AC15 @P1 a todo completed under the active filter disappears",
+   "TODO-043 @AC15 @P1 a todo made active under the completed filter disappears",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]"
+  ]
+ },
+ "canjs_require": {
+  "tail": [
+   [
+    "16",
+    "failed"
+   ],
+   [
+    "40",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/active]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/completed]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-042 @AC15 @P1 a todo completed under the active filter disappears",
+   "TODO-043 @AC15 @P1 a todo made active under the completed filter disappears",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]"
+  ]
+ },
+ "closure": {
+  "tail": [
+   [
+    "4",
+    "failed"
+   ],
+   [
+    "52",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button"
+  ]
+ },
+ "cujo": {
+  "tail": [
+   [
+    "24",
+    "failed"
+   ],
+   [
+    "32",
+    "did not run"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-004 @AC3 @P1 a new todo goes to the end of the list",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [no text]",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [only spaces]",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-007 @AC3 @P3 @low-confidence two todos can have the same title",
+   "TODO-008 @AC3 @P1 @low-confidence HTML markup in a title is shown as plain text",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-021 @AC7 @P2 double-clicking the label starts editing",
+   "TODO-022 @AC7 @P2 the edit input holds the current title",
+   "TODO-023 @AC7 @P2 the edit input has the focus",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [Enter]",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [blur]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [Enter]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, Enter]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [1]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [2]",
+   "TODO-031 @AC11 @P2 the counter ignores the filter",
+   "TODO-032 @AC12 @P1 Clear completed removes only the completed todos",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter"
+  ]
+ },
+ "dijon": {
+  "tail": [
+   [
+    "16",
+    "failed"
+   ],
+   [
+    "40",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-029 @AC10 @P1 Escape keeps a todo whose edit input was emptied",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/active]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/completed]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-042 @AC15 @P1 a todo completed under the active filter disappears",
+   "TODO-043 @AC15 @P1 a todo made active under the completed filter disappears",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]"
+  ]
+ },
+ "dojo": {
+  "tail": [
+   [
+    "5",
+    "failed"
+   ],
+   [
+    "51",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]"
+  ]
+ },
+ "duel": {
+  "tail": [
+   [
+    "24",
+    "failed"
+   ],
+   [
+    "32",
+    "did not run"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-004 @AC3 @P1 a new todo goes to the end of the list",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [no text]",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [only spaces]",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-007 @AC3 @P3 @low-confidence two todos can have the same title",
+   "TODO-008 @AC3 @P1 @low-confidence HTML markup in a title is shown as plain text",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-021 @AC7 @P2 double-clicking the label starts editing",
+   "TODO-022 @AC7 @P2 the edit input holds the current title",
+   "TODO-023 @AC7 @P2 the edit input has the focus",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [Enter]",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [blur]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [Enter]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, Enter]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [1]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [2]",
+   "TODO-031 @AC11 @P2 the counter ignores the filter",
+   "TODO-032 @AC12 @P1 Clear completed removes only the completed todos",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter"
+  ]
+ },
+ "elm": {
+  "tail": [
+   [
+    "27",
+    "failed"
+   ],
+   [
+    "29",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [only spaces]",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-010 @AC4 @P2 checking it completes a list of active todos",
+   "TODO-011 @AC4 @P1 checking it completes a mixed list",
+   "TODO-012 @AC4 @P2 unchecking it makes every todo active",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, Enter]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, Enter]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, blur]",
+   "TODO-027 @AC10 @P1 Escape discards the new title",
+   "TODO-028 @AC10 @P2 Escape ends editing mode",
+   "TODO-029 @AC10 @P1 Escape keeps a todo whose edit input was emptied",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-042 @AC15 @P1 a todo completed under the active filter disappears",
+   "TODO-043 @AC15 @P1 a todo made active under the completed filter disappears",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]"
+  ]
+ },
+ "emberjs": {
+  "tail": [
+   [
+    "24",
+    "failed"
+   ],
+   [
+    "32",
+    "did not run"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-004 @AC3 @P1 a new todo goes to the end of the list",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [no text]",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [only spaces]",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-007 @AC3 @P3 @low-confidence two todos can have the same title",
+   "TODO-008 @AC3 @P1 @low-confidence HTML markup in a title is shown as plain text",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-021 @AC7 @P2 double-clicking the label starts editing",
+   "TODO-022 @AC7 @P2 the edit input holds the current title",
+   "TODO-023 @AC7 @P2 the edit input has the focus",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [Enter]",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [blur]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [Enter]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, Enter]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [1]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [2]",
+   "TODO-031 @AC11 @P2 the counter ignores the filter",
+   "TODO-032 @AC12 @P1 Clear completed removes only the completed todos",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter"
+  ]
+ },
+ "enyo_backbone": {
+  "tail": [
+   [
+    "1",
+    "failed"
+   ],
+   [
+    "55",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button"
+  ]
+ },
+ "exoskeleton": {
+  "tail": [
+   [
+    "4",
+    "failed"
+   ],
+   [
+    "52",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button"
+  ]
+ },
+ "gwt": {
+  "tail": [
+   [
+    "54",
+    "failed"
+   ],
+   [
+    "2",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-004 @AC3 @P1 a new todo goes to the end of the list",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [no text]",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [only spaces]",
+   "TODO-007 @AC3 @P3 @low-confidence two todos can have the same title",
+   "TODO-008 @AC3 @P1 @low-confidence HTML markup in a title is shown as plain text",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-010 @AC4 @P2 checking it completes a list of active todos",
+   "TODO-011 @AC4 @P1 checking it completes a mixed list",
+   "TODO-012 @AC4 @P2 unchecking it makes every todo active",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-014 @AC5 @P2 it becomes checked when the last active todo is completed",
+   "TODO-015 @AC5 @P2 it becomes unchecked when one todo is made active again",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-017 @AC5 @P2 @low-confidence it becomes unchecked when an active todo is ad",
+   "TODO-018 @AC6 @P1 checking an active todo marks it as completed",
+   "TODO-019 @AC6 @P2 unchecking a completed todo makes it active again",
+   "TODO-020 @AC8 @P1 @low-confidence the remove button removes the todo",
+   "TODO-021 @AC7 @P2 double-clicking the label starts editing",
+   "TODO-022 @AC7 @P2 the edit input holds the current title",
+   "TODO-023 @AC7 @P2 the edit input has the focus",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [Enter]",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [blur]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [Enter]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, Enter]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, Enter]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, blur]",
+   "TODO-027 @AC10 @P1 Escape discards the new title",
+   "TODO-028 @AC10 @P2 Escape ends editing mode",
+   "TODO-029 @AC10 @P1 Escape keeps a todo whose edit input was emptied",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [1]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [2]",
+   "TODO-031 @AC11 @P2 the counter ignores the filter",
+   "TODO-032 @AC12 @P1 Clear completed removes only the completed todos",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/active]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/completed]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-041 @AC14 @P3 @low-confidence an unknown route shows every todo",
+   "TODO-042 @AC15 @P1 a todo completed under the active filter disappears",
+   "TODO-043 @AC15 @P1 a todo made active under the completed filter disappears",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "javascript-es5": {
+  "tail": [
+   [
+    "19",
+    "failed"
+   ],
+   [
+    "37",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-010 @AC4 @P2 checking it completes a list of active todos",
+   "TODO-011 @AC4 @P1 checking it completes a mixed list",
+   "TODO-012 @AC4 @P2 unchecking it makes every todo active",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-014 @AC5 @P2 it becomes checked when the last active todo is completed",
+   "TODO-015 @AC5 @P2 it becomes unchecked when one todo is made active again",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-017 @AC5 @P2 @low-confidence it becomes unchecked when an active todo is ad",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "javascript-es6": {
+  "tail": [
+   [
+    "21",
+    "failed"
+   ],
+   [
+    "35",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-004 @AC3 @P1 a new todo goes to the end of the list",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-010 @AC4 @P2 checking it completes a list of active todos",
+   "TODO-011 @AC4 @P1 checking it completes a mixed list",
+   "TODO-012 @AC4 @P2 unchecking it makes every todo active",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-041 @AC14 @P3 @low-confidence an unknown route shows every todo",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "jquery": {
+  "tail": [
+   [
+    "14",
+    "failed"
+   ],
+   [
+    "42",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-029 @AC10 @P1 Escape keeps a todo whose edit input was emptied",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "js_of_ocaml": {
+  "tail": [
+   [
+    "11",
+    "failed"
+   ],
+   [
+    "45",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-010 @AC4 @P2 checking it completes a list of active todos",
+   "TODO-011 @AC4 @P1 checking it completes a mixed list",
+   "TODO-012 @AC4 @P2 unchecking it makes every todo active",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload"
+  ]
+ },
+ "jsblocks": {
+  "tail": [
+   [
+    "6",
+    "failed"
+   ],
+   [
+    "50",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload"
+  ]
+ },
+ "knockback": {
+  "tail": [
+   [
+    "5",
+    "failed"
+   ],
+   [
+    "51",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-023 @AC7 @P2 the edit input has the focus"
+  ]
+ },
+ "knockoutjs": {
+  "tail": [
+   [
+    "14",
+    "failed"
+   ],
+   [
+    "42",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "knockoutjs_require": {
+  "tail": [
+   [
+    "21",
+    "failed"
+   ],
+   [
+    "35",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/active]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/completed]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-042 @AC15 @P1 a todo completed under the active filter disappears",
+   "TODO-043 @AC15 @P1 a todo made active under the completed filter disappears",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "lavaca_require": {
+  "tail": [
+   [
+    "14",
+    "failed"
+   ],
+   [
+    "42",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/active]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/completed]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-042 @AC15 @P1 a todo completed under the active filter disappears",
+   "TODO-043 @AC15 @P1 a todo made active under the completed filter disappears",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]"
+  ]
+ },
+ "lit": {
+  "tail": [
+   [
+    "15",
+    "failed"
+   ],
+   [
+    "41",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [only spaces]",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-023 @AC7 @P2 the edit input has the focus",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "mithril": {
+  "tail": [
+   [
+    "6",
+    "failed"
+   ],
+   [
+    "50",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys"
+  ]
+ },
+ "polymer": {
+  "tail": [
+   [
+    "6",
+    "failed"
+   ],
+   [
+    "50",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys"
+  ]
+ },
+ "preact": {
+  "tail": [
+   [
+    "15",
+    "failed"
+   ],
+   [
+    "41",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [1]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [2]",
+   "TODO-031 @AC11 @P2 the counter ignores the filter",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "ractive": {
+  "tail": [
+   [
+    "4",
+    "failed"
+   ],
+   [
+    "52",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys"
+  ]
+ },
+ "react-redux": {
+  "tail": [
+   [
+    "20",
+    "failed"
+   ],
+   [
+    "36",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-010 @AC4 @P2 checking it completes a list of active todos",
+   "TODO-011 @AC4 @P1 checking it completes a mixed list",
+   "TODO-012 @AC4 @P2 unchecking it makes every todo active",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [1]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [2]",
+   "TODO-031 @AC11 @P2 the counter ignores the filter",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "react": {
+  "tail": [
+   [
+    "22",
+    "failed"
+   ],
+   [
+    "34",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-010 @AC4 @P2 checking it completes a list of active todos",
+   "TODO-011 @AC4 @P1 checking it completes a mixed list",
+   "TODO-012 @AC4 @P2 unchecking it makes every todo active",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-027 @AC10 @P1 Escape discards the new title",
+   "TODO-028 @AC10 @P2 Escape ends editing mode",
+   "TODO-029 @AC10 @P1 Escape keeps a todo whose edit input was emptied",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [1]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [2]",
+   "TODO-031 @AC11 @P2 the counter ignores the filter",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "reagent": {
+  "tail": [
+   [
+    "8",
+    "failed"
+   ],
+   [
+    "48",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [no text]",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [only spaces]",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys"
+  ]
+ },
+ "riotjs": {
+  "tail": [
+   [
+    "7",
+    "failed"
+   ],
+   [
+    "49",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-023 @AC7 @P2 the edit input has the focus",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]"
+  ]
+ },
+ "svelte": {
+  "tail": [
+   [
+    "13",
+    "failed"
+   ],
+   [
+    "43",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, Enter]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, blur]",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "typescript-angular": {
+  "tail": [
+   [
+    "6",
+    "failed"
+   ],
+   [
+    "50",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload"
+  ]
+ },
+ "typescript-backbone": {
+  "tail": [
+   [
+    "5",
+    "failed"
+   ],
+   [
+    "51",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-008 @AC3 @P1 @low-confidence HTML markup in a title is shown as plain text",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button"
+  ]
+ },
+ "typescript-react": {
+  "tail": [
+   [
+    "3",
+    "failed"
+   ],
+   [
+    "53",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil"
+  ]
+ },
+ "vue": {
+  "tail": [
+   [
+    "18",
+    "failed"
+   ],
+   [
+    "38",
+    "passed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-010 @AC4 @P2 checking it completes a list of active todos",
+   "TODO-011 @AC4 @P1 checking it completes a mixed list",
+   "TODO-012 @AC4 @P2 unchecking it makes every todo active",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-041 @AC14 @P3 @low-confidence an unknown route shows every todo",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ },
+ "web-components": {
+  "tail": [
+   [
+    "56",
+    "failed"
+   ]
+  ],
+  "failed": [
+   "TODO-001 @AC1 @P2 the list and the footer appear with the first todo",
+   "TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo",
+   "TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the fil",
+   "TODO-004 @AC3 @P1 a new todo goes to the end of the list",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [no text]",
+   "TODO-005 @AC3 @P2 @negative a blank title creates no todo [only spaces]",
+   "TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input",
+   "TODO-007 @AC3 @P3 @low-confidence two todos can have the same title",
+   "TODO-008 @AC3 @P1 @low-confidence HTML markup in a title is shown as plain text",
+   "TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is n",
+   "TODO-010 @AC4 @P2 checking it completes a list of active todos",
+   "TODO-011 @AC4 @P1 checking it completes a mixed list",
+   "TODO-012 @AC4 @P2 unchecking it makes every todo active",
+   "TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by",
+   "TODO-014 @AC5 @P2 it becomes checked when the last active todo is completed",
+   "TODO-015 @AC5 @P2 it becomes unchecked when one todo is made active again",
+   "TODO-016 @AC5 @P1 it is cleared by the \"Clear completed\" button",
+   "TODO-017 @AC5 @P2 @low-confidence it becomes unchecked when an active todo is ad",
+   "TODO-018 @AC6 @P1 checking an active todo marks it as completed",
+   "TODO-019 @AC6 @P2 unchecking a completed todo makes it active again",
+   "TODO-020 @AC8 @P1 @low-confidence the remove button removes the todo",
+   "TODO-021 @AC7 @P2 double-clicking the label starts editing",
+   "TODO-022 @AC7 @P2 the edit input holds the current title",
+   "TODO-023 @AC7 @P2 the edit input has the focus",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [Enter]",
+   "TODO-024 @AC9 @P1 leaving the edit saves the new title [blur]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [Enter]",
+   "TODO-025 @AC9 @P2 saving the edit ends editing mode [blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, Enter]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [no text, blur]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, Enter]",
+   "TODO-026 @AC9 @P1 saving a blank title destroys the todo [only spaces, blur]",
+   "TODO-027 @AC10 @P1 Escape discards the new title",
+   "TODO-028 @AC10 @P2 Escape ends editing mode",
+   "TODO-029 @AC10 @P1 Escape keeps a todo whose edit input was emptied",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [0]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [1]",
+   "TODO-030 @AC11 @P2 the counter agrees with the number of active todos [2]",
+   "TODO-031 @AC11 @P2 the counter ignores the filter",
+   "TODO-032 @AC12 @P1 Clear completed removes only the completed todos",
+   "TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter",
+   "TODO-034 @AC13 @P1 the todos come back unchanged after a reload",
+   "TODO-035 @AC13 @P3 @low-confidence a stored todo uses the recommended keys",
+   "TODO-036 @AC13 @P1 a changed title is kept after a reload",
+   "TODO-037 @AC13 @P2 cleared todos do not come back after a reload",
+   "TODO-038 @AC13 @P2 @low-confidence an unsaved edit is lost on reload",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/active]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/ to #/completed]",
+   "TODO-039 @AC14 @P1 a filter link shows the matching todos [#/active to #/]",
+   "TODO-040 @AC14 @P2 the Back button restores the previous filter",
+   "TODO-041 @AC14 @P3 @low-confidence an unknown route shows every todo",
+   "TODO-042 @AC15 @P1 a todo completed under the active filter disappears",
+   "TODO-043 @AC15 @P1 a todo made active under the completed filter disappears",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/active]",
+   "TODO-044 @AC16 @P2 the filter is kept after a reload [#/completed]",
+   "TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @smoke finished todos are gone and the rest i"
+  ]
+ }
+}

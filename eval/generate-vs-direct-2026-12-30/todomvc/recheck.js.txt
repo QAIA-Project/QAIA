@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();
+const L='.todo-list li';
+async function run(name,app,f){const c=await b.newContext();const p=await c.newPage();try{await p.goto(`http://127.0.0.1:4601/${app}/`,{timeout:15000});await p.waitForSelector('.new-todo',{timeout:5000});console.log(name,app,JSON.stringify(await f(p)))}catch(e){console.log(name,app,'ERR',e.message.split('\n')[0])}await c.close()}
+const add=async(p,...t)=>{for(const x of t){await p.fill('.new-todo',x);await p.press('.new-todo','Enter');await p.waitForTimeout(80)}};
+const st=p=>p.$$eval(L,l=>l.map(x=>[x.querySelector('label')?.innerHTML,x.className]));
+for(const a of ['react','svelte','typescript-react','vue','preact'])await run('echap',a,async p=>{await add(p,'a','b');await p.dblclick(L+':first-child label');const e=p.locator(L+' input[type=text],'+L+' .edit').first();await e.fill('zzz');await e.press('Escape');await p.waitForTimeout(200);return st(p)});
+for(const a of ['svelte','react','preact','typescript-react'])await run('espaces en edition',a,async p=>{await add(p,'a','b');await p.dblclick(L+':first-child label');const e=p.locator(L+' .edit,'+L+' input[type=text]').first();await e.fill('   ');await e.press('Enter');await p.waitForTimeout(200);return st(p)});
+for(const a of ['typescript-backbone','typescript-react','backbone'])await run('html',a,async p=>{await p.evaluate(()=>window.__x=0);await add(p,'<b>gras</b>','<img src=x onerror="window.__x=1">');await p.waitForTimeout(300);return [await st(p),'script execute:',await p.evaluate(()=>window.__x)]});
+for(const a of ['react','react-redux','vue','javascript-es5','typescript-react'])await run('tout cocher sous filtre actif',a,async p=>{await add(p,'a','b');await p.click(L+':first-child .toggle');await p.evaluate(()=>location.hash='#/active');await p.waitForTimeout(200);const n=(await st(p)).length;await p.locator('.toggle-all').first().dispatchEvent('click');await p.waitForTimeout(200);await p.evaluate(()=>location.hash='#/');await p.waitForTimeout(200);return [n,await st(p)]});
+for(const a of ['react','preact','react-redux','dojo','polymer','typescript-react'])await run('compteur',a,async p=>{await add(p,'a');const one=await p.textContent('.todo-count').catch(()=>null);await p.click(L+' .toggle');await p.waitForTimeout(150);return [one,await p.textContent('.todo-count').catch(()=>null)]});
+await b.close()})()

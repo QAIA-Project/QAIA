@@ -5,18 +5,18 @@ keeps because neither depends on anything QAIA produced itself. Work order is in
 [`ROADMAP.md`](ROADMAP.md) (French); the former chronological record is archived in
 [`archive/STATUS-en.md`](archive/STATUS-en.md).
 
-*Last updated: 2026-11-23.*
+*Last updated: 2026-12-30.*
 
 ## 1. PASS rate on test books QAIA did not write
 
 | | |
 |---|---:|
-| **PASS, default rubric** | **104 / 244 (42.6 %)** |
-| CONCERNS / FAIL / not scoreable | 72 / 58 / 10 |
+| **PASS, default rubric** | **120 / 244 (49.2 %)** |
+| CONCERNS / FAIL / not scoreable | 57 / 57 / 10 |
 | corpus | the 15 repositories frozen on 2026-08-09, **each pinned to a commit**: 15 of 15 digests identical to the freeze |
 | spec reference, replayed on this corpus | 96 (the level of the `--third-party` opt-in); target: the default at least that high |
 
-**Target met: 104 ≥ 96.** The former figures 101 and 107 were measured on a corpus that had
+**Target met: 120 ≥ 96.** The former figures 101 and 107 were measured on a corpus that had
 already drifted (257 files); they do not describe this one
 ([#119](https://github.com/QAIA-Project/QAIA/issues/119),
 [report](../eval/corpus-remeasure-2026-11-23/REPORT.md), French).
@@ -28,7 +28,9 @@ python eval/tools/fetch_corpus.py eval/gherkin-external-2026-08-09/corpus.json <
 python eval/tools/score_corpus.py <dir>
 ```
 
-Latest changes, on the frozen corpus: a docstring is no longer read as scenarios (98 → 104),
+Latest changes, on the frozen corpus: a state verb ("is visible", "displays") counts again as an
+expected result, which a coding slip had prevented since 2026-08-10 (104 → 120, on 2026-12-30: a fix
+to the tool, not progress in the books); a docstring is no longer read as scenarios (98 → 104),
 after the two duplicate-detector fixes of 2026-08-24 (96 → 98).
 
 ## 2. Number of real users

@@ -1,0 +1,12 @@
+Feature: Managing a todo list from end to end
+
+  # condition: J-C1
+  @QAIA-US-TODO-045 @AC3 @AC6 @AC12 @AC13 @P1 @e2e @smoke
+  Scenario: Finished todos are gone and the rest is still there later
+    Given an empty todo list
+    And I have added the todos "Buy milk" and "Pay rent"
+    And I have completed "Buy milk" and cleared the completed todos
+    When I reload the page
+    Then the whole todo list is, in order:
+      | title    | status |
+      | Pay rent | active |

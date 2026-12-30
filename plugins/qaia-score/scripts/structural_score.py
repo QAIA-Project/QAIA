@@ -98,9 +98,10 @@ REQ_REF_RE = re.compile(
 # Sensible a la casse, volontairement : `@html5` n'est pas une convention d'exigence, et une
 # regle insensible a la casse reprendrait tout ce que la liste fermee vient d'ecarter.
 
-MARKER_RE = re.compile(r"\[\s*(?:À|A)\s*D[EÉ]FINIR[^\]]*\]|(?-i:\bTODO\b)|\btodo\s*:|\bFIXME\b|<\s*placeholder\s*>|\bXXX\b|\bTBD\b", re.I)
+MARKER_RE = re.compile(r"\[\s*(?:À|A)\s*D[EÉ]FINIR[^\]]*\]|(?-i:(?<!\w-)\bTODO\b(?!-\d))|\btodo\s*:|\bFIXME\b|<\s*placeholder\s*>|\bXXX\b|\bTBD\b", re.I)
 # `TODO` en capitales, ou `todo:` : le nom commun « todo » est le sujet de toute application de
 # taches, et le lire comme un marqueur forcait un FAIL sur un cahier correct (audit 2026-12-30).
+# Pas davantage dans un identifiant (`@QAIA-US-TODO-001`, `@TODO-12`) ; le tag `@TODO` nu compte.
 # XXX/TBD are also legitimate literal test data (e.g. ISO 4217's reserved "no currency" code is
 # literally "XXX") -- found by running the scorer on a real generated .feature (2026-07-29 pilot
 # campaign), not a hand-built fixture. A quoted occurrence is business data, not an unresolved
@@ -150,7 +151,7 @@ _QUOTED_LITERAL = r"\"[^\"]+\"|'[^']+'"
 
 # a real assertion carries a concrete token: number, quoted value, status code, comparator,
 # state verb
-ASSERT_RE = re.compile(r"\d|" + _QUOTED_LITERAL + r"|" + _ASSERT_CORE.lstrip(r"\d|"), re.I)
+ASSERT_RE = re.compile(r"\d|" + _QUOTED_LITERAL + r"|" + _ASSERT_CORE, re.I)
 # #31 (P3, follow-up to D65/D71's documented residual limit): ASSERT_RE's bare quote clause
 # above treats ANY quoted literal as proof of a concrete assertion, but a Then can cite an
 # already-known entity identifier (e.g. `the order between "P1" and "P2" is consistent`) without

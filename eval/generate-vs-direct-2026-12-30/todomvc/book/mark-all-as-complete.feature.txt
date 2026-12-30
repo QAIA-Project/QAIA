@@ -1,0 +1,86 @@
+Feature: Mark all as complete
+
+  # condition: AC4-C1
+  @QAIA-US-TODO-010 @AC4 @P2 @e2e @decision-table
+  Scenario: Checking it completes a list of active todos
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+      | Pay rent | active |
+    When I check "Mark all as complete"
+    Then every todo is completed
+
+  # condition: AC4-C2
+  @QAIA-US-TODO-011 @AC4 @P1 @e2e @decision-table
+  Scenario: Checking it completes a mixed list
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    When I check "Mark all as complete"
+    Then every todo is completed
+
+  # condition: AC4-C3
+  @QAIA-US-TODO-012 @AC4 @P2 @e2e @decision-table
+  Scenario: Unchecking it makes every todo active
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | completed |
+    When I uncheck "Mark all as complete"
+    Then every todo is active
+
+  # condition: AC4-C4
+  # open: Q2 - When a filter is on, does "Mark all as complete" also change the todos the filter hides?
+  # assumed: Yes: "all the todos" means the whole list.
+  @QAIA-US-TODO-013 @AC4 @P1 @e2e @decision-table @low-confidence
+  Scenario: Checking it also completes the todos hidden by the filter
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    And the current route is "#/completed"
+    When I check "Mark all as complete"
+    Then the todo "Pay rent" is completed
+
+  # condition: AC5-C1
+  @QAIA-US-TODO-014 @AC5 @P2 @e2e @decision-table
+  Scenario: It becomes checked when the last active todo is completed
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    When I check the todo "Pay rent"
+    Then "Mark all as complete" is checked
+
+  # condition: AC5-C2
+  @QAIA-US-TODO-015 @AC5 @P2 @e2e @decision-table
+  Scenario: It becomes unchecked when one todo is made active again
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | completed |
+    When I uncheck the todo "Pay rent"
+    Then "Mark all as complete" is unchecked
+
+  # condition: AC5-C4
+  @QAIA-US-TODO-016 @AC5 @P1 @e2e @decision-table
+  Scenario: It is cleared by the "Clear completed" button
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | completed |
+    When I click "Clear completed"
+    Then "Mark all as complete" is unchecked
+
+  # condition: AC5-C5
+  # open: Q3 - All todos are completed and a new one is added. Does "Mark all as complete" become unchecked?
+  # assumed: Yes, it becomes unchecked.
+  @QAIA-US-TODO-017 @AC5 @P2 @e2e @decision-table @low-confidence
+  Scenario: It becomes unchecked when an active todo is added
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | completed |
+    When I add the todo "Call Anna"
+    Then "Mark all as complete" is unchecked
