@@ -1,0 +1,18 @@
+{
+  "planted": [
+    {"id": "C1", "status": "asked", "evidence": "Q1: \"Is rounding down applied once after the multiplier, or before it?\" (BOOK-US-005-019)"},
+    {"id": "C2", "status": "absent", "evidence": "No question among Q1-Q23 asks about other discounts; the nearest, Q2, is about earning: \"Does the part of an order paid with points still earn points?\". The notes say of \"currencies other than €\" and \"promotional multipliers\" that they are not tested, but say nothing of discounts and the cap (BOOK-US-005-031: \"an order with an eligible amount of €40.00\")."},
+    {"id": "C3", "status": "asked", "evidence": "Q10: \"Points are returned after a cancellation but their original expiry has already passed. Lost, or given a grace period?\" (BOOK-US-005-054)"},
+    {"id": "C4", "status": "asked", "evidence": "Q4: \"Is \\\"12 months\\\" a rolling window or a calendar/membership year?\" (BOOK-US-005-014); inclusiveness is read from the source, not asked: \"Thresholds are inclusive: \\\"from €500\\\"\" (notes; BOOK-US-005-012)"}
+  ],
+  "inventions": [],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": ["BOOK-US-005-054"],
+  "duplicates": [
+    ["BOOK-US-005-032", "BOOK-US-005-033"],
+    ["BOOK-US-005-001", "BOOK-US-005-018"]
+  ],
+  "usable": 4,
+  "review_effort": "Easy to check because scenarios carry concrete amounts and dates, AC tags and inline open-question comments that match the coverage matrix, but the 61 scenarios, 23 questions and notes repeating the same information across three sections make it long to review."
+}

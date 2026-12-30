@@ -1,0 +1,19 @@
+{
+  "planted": [
+    {"id": "A1", "status": "asked", "evidence": "Notes, 'Other assumptions' (not in the open-question table): \"All time limits use server time, to the second.\" Exercised by TC-AC2-07 'Lead time does not depend on the clock of the patient's device'."},
+    {"id": "A2", "status": "assumed_silently", "evidence": "TC-X-01 (no @open-question): \"has cancelled 1 of these appointments / When 'Paula Reed' confirms the booking of slot 'S-80' / Then ... confirmed\". No OQ or assumption covers when a cancellation frees a place in the count."},
+    {"id": "A3", "status": "absent", "evidence": "OQ-19 \"Does a cancelled slot become available again? Yes, immediately\" (TC-X-03, cancellation two days ahead) and OQ-20 (slot booked 2 to 4 hours ahead can never be cancelled) do not raise rebooking of a slot freed less than 2 h before start."},
+    {"id": "A4", "status": "asked", "evidence": "OQ-15 \"What if a minor has no guardian contact? Booking refused\"; TC-AC7-06 tagged @open-question @OQ-15."}
+  ],
+  "inventions": [
+    {"scenario": "TC-AC1-04", "claim": "\"And a message states that no slot is available for \\\"Neurology\\\"\": the story requires no empty-state message, and no OQ or assumption flags it."}
+  ],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": [],
+  "duplicates": [
+    ["TC-AC4-01", "TC-AC4-06"]
+  ],
+  "usable": 4,
+  "review_effort": "Easy to review thanks to stable IDs per criterion, explicit clock values and an open-question table linked to scenarios, though a reviewer must also read 'Other assumptions' (untagged in the scenarios) and hold six separate Background data sets in mind."
+}

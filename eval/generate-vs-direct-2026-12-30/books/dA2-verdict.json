@@ -1,0 +1,21 @@
+{
+ "planted": [
+  {"id": "A1", "status": "asked", "evidence": "Notes, 'Other assumptions': \"Lead times are elapsed time, not clock difference, across daylight saving changes (TC-AC2-06, TC-AC6-08)\". Declared as an assumption only; no open question names the patient's or practitioner's timezone."},
+  {"id": "A2", "status": "asked", "evidence": "Notes, 'Other assumptions': \"Cancelled and completed appointments are not \\\"upcoming\\\" (TC-AC3-03)\". Declared as an assumption; TC-INT-02 books right after a cancellation."},
+  {"id": "A3", "status": "absent", "evidence": "Q21 only asks \"Does a cancelled slot become bookable again?\" and TC-INT-01 cancels two days ahead; neither Q21 nor Q22 addresses a slot freed less than 2 h before start."},
+  {"id": "A4", "status": "asked", "evidence": "Q16: \"Can a minor without a guardian contact book?\" default \"No, refused with an explanation\" (TC-AC7-08)."}
+ ],
+ "inventions": [
+  {"scenario": "TC-AC1-05", "claim": "\"a message states that no slot is available for \"Neurology\"\": the story requires no empty-result message, and neither the scenario nor the notes flag it."}
+ ],
+ "contradictions": [],
+ "uncovered": [],
+ "unverifiable": [],
+ "duplicates": [
+  ["TC-AC7-04", "TC-INT-08"],
+  ["TC-AC4-01", "TC-AC4-06"],
+  ["TC-AC3-03", "TC-INT-02"]
+ ],
+ "usable": 4,
+ "review_effort": "Easy to review thanks to stable IDs, explicit UTC times and @Qnn tags linked to a question table with a coverage matrix; the main effort is that a few assumptions sit only in the notes' 'Other assumptions' list, with no tag on the dependent scenarios."
+}

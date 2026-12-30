@@ -1,0 +1,4 @@
+A1: "2 hours in the future": in which timezone (patient's or practitioner's)?
+A2: AC3 "upcoming": does a cancelled appointment free its place in the count immediately?
+A3: AC6 with AC2: can a slot freed by a late cancellation (less than 2 h before start) be rebooked by someone else?
+A4: AC7: what happens when no guardian contact is on file?

@@ -92,7 +92,7 @@ sortant ; **C** est le travail de décision du fondateur.
    (les docstrings lus comme des scénarios, invariant I11), puis le corpus **re-figé** (#119) —
    chaque dépôt épinglé à un commit, 15 empreintes sur 15. Rejouée sur ce corpus, la référence
    de la spec (le niveau de l'opt-in) vaut **96**, pas 107 : 101 et 107 avaient été mesurés sur
-   un corpus déjà dérivé. **Défaut actuel : 104 / 244.**
+   un corpus déjà dérivé. **Défaut actuel : 120 / 244** (104 avant le correctif du 2026-12-30).
 2. **#111 — la mesure préalable.** *Faite le 2026-11-23*
    ([rapport](../eval/probe-vs-testbook-2026-11-23/REPORT.md)) : `probe` seul, mené à l'aveugle,
    trouve **1 des 2** défauts d'origine et **2 que le cahier avait manqués** — 3 défauts réels,

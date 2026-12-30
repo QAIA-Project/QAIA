@@ -1,0 +1,605 @@
+@US-001 @AC1
+Feature: AC1 - Slots are filtered by the selected specialty
+  The patient can only see slots of practitioners whose specialty matches the selected specialty filter.
+
+  Background:
+    Given the current time is "2027-03-08 10:00:00" UTC
+    And the following practitioners exist:
+      | practitioner     | specialties             |
+      | Dr. Alice Martin | Dermatology             |
+      | Dr. Karim Haddad | Cardiology              |
+      | Dr. Lena Vogel   | Dermatology, Allergology |
+    And the following slots are available:
+      | slot | practitioner     | start (UTC)      |
+      | S-01 | Dr. Alice Martin | 2027-03-09 09:00 |
+      | S-02 | Dr. Karim Haddad | 2027-03-09 09:00 |
+      | S-03 | Dr. Lena Vogel   | 2027-03-09 11:00 |
+    And the adult patient "Paula Reed" is signed in
+
+  @TC-AC1-01 @P1 @equivalence-partitioning
+  Scenario: Only slots of the selected specialty are listed
+    When the patient selects the specialty filter "Cardiology"
+    Then the slot list contains exactly the slots "S-02"
+
+  @TC-AC1-02 @P1 @equivalence-partitioning
+  Scenario: Slots of every practitioner of the selected specialty are listed
+    When the patient selects the specialty filter "Dermatology"
+    Then the slot list contains exactly the slots "S-01, S-03"
+
+  @TC-AC1-03 @P2 @state-transition
+  Scenario: Changing the filter replaces the listed slots
+    Given the patient has selected the specialty filter "Dermatology"
+    When the patient selects the specialty filter "Cardiology"
+    Then the slot list contains exactly the slots "S-02"
+
+  @TC-AC1-04 @P2 @equivalence-partitioning
+  Scenario: A specialty without any available slot gives an empty list
+    Given the specialty "Neurology" is offered by the clinic with no available slot
+    When the patient selects the specialty filter "Neurology"
+    Then the slot list is empty
+    And a message states that no slot is available for "Neurology"
+
+  @TC-AC1-05 @P2 @equivalence-partitioning @open-question @OQ-01
+  Scenario: A practitioner with several specialties is listed under each of them
+    When the patient selects the specialty filter "Allergology"
+    Then the slot list contains exactly the slots "S-03"
+
+  @TC-AC1-06 @P2 @error-guessing @open-question @OQ-02
+  Scenario: No slot is listed until a specialty is selected
+    When the patient opens the slot search without selecting a specialty
+    Then the slot list is empty
+    And the patient is prompted to select a specialty
+
+  @TC-AC1-07 @P2 @error-guessing @open-question @OQ-03
+  Scenario: A visitor who is not signed in cannot see slots
+    Given the patient has signed out
+    When the visitor opens the slot search
+    Then no slot is displayed
+    And the visitor is asked to sign in
+
+
+@US-001 @AC2
+Feature: AC2 - Minimum lead time of 2 hours before a slot can be booked
+  Only slots starting at least 2 hours in the future can be booked.
+
+  Background:
+    Given the practitioner "Dr. Alice Martin" has the specialty "Dermatology"
+    And the slot "S-10" of "Dr. Alice Martin" starting at "2027-03-08 12:00:00" UTC is available
+    And the adult patient "Paula Reed" is signed in with no upcoming appointment
+
+  @TC-AC2-01 @P1 @boundary-value-analysis
+  Scenario Outline: A slot starting 2 hours or more ahead is booked (<lead time>)
+    Given the current time is "<now>" UTC
+    When the patient confirms the booking of slot "S-10"
+    Then the booking of slot "S-10" is confirmed
+    And the patient has 1 upcoming appointment
+
+    Examples:
+      | now                 | lead time |
+      | 2027-03-07 12:00:00 | 24:00:00  |
+      | 2027-03-08 09:59:59 | 02:00:01  |
+
+  @TC-AC2-02 @P1 @boundary-value-analysis
+  Scenario: A slot starting exactly 2 hours ahead is booked
+    Given the current time is "2027-03-08 10:00:00" UTC
+    When the patient confirms the booking of slot "S-10"
+    Then the booking of slot "S-10" is confirmed
+
+  @TC-AC2-03 @P1 @boundary-value-analysis
+  Scenario Outline: A slot starting less than 2 hours ahead is refused (<lead time>)
+    Given the current time is "<now>" UTC
+    When a booking request for slot "S-10" is submitted by the patient
+    Then the booking is refused with a message stating that slots must be booked at least 2 hours in advance
+    And the patient has 0 upcoming appointments
+
+    Examples:
+      | now                 | lead time |
+      | 2027-03-08 10:00:01 | 01:59:59  |
+      | 2027-03-08 11:59:00 | 00:01:00  |
+
+  @TC-AC2-04 @P2 @equivalence-partitioning
+  Scenario: A slot that has already started is refused
+    Given the current time is "2027-03-08 12:05:00" UTC
+    When a booking request for slot "S-10" is submitted by the patient
+    Then the booking is refused
+    And the patient has 0 upcoming appointments
+
+  @TC-AC2-05 @P1 @state-transition @open-question @OQ-04
+  Scenario: Lead time is evaluated when the booking is confirmed, not when the slot is opened
+    Given the current time is "2027-03-08 09:58:00" UTC
+    And the patient has opened the booking page of slot "S-10"
+    When the current time becomes "2027-03-08 10:01:00" UTC
+    And the patient confirms the booking of slot "S-10"
+    Then the booking is refused with a message stating that slots must be booked at least 2 hours in advance
+    And the patient has 0 upcoming appointments
+
+  @TC-AC2-06 @P2 @equivalence-partitioning @open-question @OQ-05
+  Scenario: A slot inside the 2-hour window is not listed
+    Given the current time is "2027-03-08 10:30:00" UTC
+    When the patient selects the specialty filter "Dermatology"
+    Then the slot list does not contain slot "S-10"
+
+  @TC-AC2-07 @P2 @error-guessing
+  Scenario: Lead time does not depend on the clock of the patient's device
+    Given the current time is "2027-03-08 10:30:00" UTC
+    And the clock of the patient's device shows "2027-03-08 08:30:00" UTC
+    When a booking request for slot "S-10" is submitted by the patient
+    Then the booking is refused with a message stating that slots must be booked at least 2 hours in advance
+
+
+@US-001 @AC3
+Feature: AC3 - Maximum of 3 upcoming teleconsultation appointments
+  A patient cannot hold more than 3 upcoming teleconsultation appointments at the same time.
+
+  Background:
+    Given the current time is "2027-03-08 10:00:00" UTC
+    And the slot "S-20" of "Dr. Alice Martin" starting at "2027-03-15 09:00:00" UTC is available
+    And the adult patient "Paula Reed" is signed in
+
+  @TC-AC3-01 @P1 @boundary-value-analysis
+  Scenario Outline: A booking that keeps the patient within the limit is confirmed (<held> already held)
+    Given the patient holds <held> upcoming teleconsultation appointments
+    When the patient confirms the booking of slot "S-20"
+    Then the booking of slot "S-20" is confirmed
+    And the patient has <total> upcoming teleconsultation appointments
+
+    Examples:
+      | held | total |
+      | 0    | 1     |
+      | 2    | 3     |
+
+  @TC-AC3-02 @P1 @boundary-value-analysis
+  Scenario: A fourth upcoming appointment is refused
+    Given the patient holds 3 upcoming teleconsultation appointments
+    When the patient confirms the booking of slot "S-20"
+    Then the booking is refused with a message stating that the limit of 3 upcoming appointments is reached
+    And the patient has 3 upcoming teleconsultation appointments
+    And slot "S-20" is still available to other patients
+
+  @TC-AC3-03 @P1 @equivalence-partitioning
+  Scenario: Past appointments do not count towards the limit
+    Given the patient holds 2 upcoming teleconsultation appointments
+    And the patient has 5 teleconsultation appointments that ended before today
+    When the patient confirms the booking of slot "S-20"
+    Then the booking of slot "S-20" is confirmed
+
+  @TC-AC3-04 @P2 @boundary-value-analysis @open-question @OQ-06
+  Scenario: An appointment that has just started no longer counts towards the limit
+    Given the patient holds teleconsultation appointments starting at:
+      | start (UTC)         |
+      | 2027-03-08 10:00:00 |
+      | 2027-03-09 09:00:00 |
+      | 2027-03-10 09:00:00 |
+    When the patient confirms the booking of slot "S-20"
+    Then the booking of slot "S-20" is confirmed
+
+  @TC-AC3-05 @P2 @equivalence-partitioning @open-question @OQ-07
+  Scenario: In-person appointments do not count towards the limit
+    Given the patient holds 2 upcoming teleconsultation appointments
+    And the patient holds 1 upcoming in-person appointment at the clinic
+    When the patient confirms the booking of slot "S-20"
+    Then the booking of slot "S-20" is confirmed
+
+  @TC-AC3-06 @P1 @error-guessing
+  Scenario: Two simultaneous bookings by the same patient cannot exceed the limit
+    Given the slot "S-21" of "Dr. Karim Haddad" starting at "2027-03-16 09:00:00" UTC is available
+    And the patient holds 2 upcoming teleconsultation appointments
+    When the patient confirms the bookings of slots "S-20" and "S-21" simultaneously from two devices
+    Then exactly 1 of the 2 bookings is confirmed
+    And the patient has 3 upcoming teleconsultation appointments
+
+  @TC-AC3-07 @P2 @error-guessing @open-question @OQ-08
+  Scenario: Two appointments of the same patient at the same time are accepted
+    Given the patient holds an upcoming teleconsultation appointment with "Dr. Karim Haddad" starting at "2027-03-15 09:00:00" UTC
+    When the patient confirms the booking of slot "S-20"
+    Then the booking of slot "S-20" is confirmed
+
+
+@US-001 @AC4
+Feature: AC4 - A slot can be booked by one patient only
+  Booking a slot makes it immediately unavailable to other patients; if two patients attempt the same slot,
+  only the first confirmed booking succeeds and the other patient is informed the slot is gone.
+
+  Background:
+    Given the current time is "2027-03-08 10:00:00" UTC
+    And the practitioner "Dr. Alice Martin" has the specialty "Dermatology"
+    And the slot "S-30" of "Dr. Alice Martin" starting at "2027-03-10 09:00:00" UTC is available
+    And the adult patients "Paula Reed" and "Omar Diaz" are signed in with no upcoming appointment
+
+  @TC-AC4-01 @P1 @state-transition
+  Scenario: A booked slot is no longer listed for other patients
+    Given "Paula Reed" has booked slot "S-30"
+    When "Omar Diaz" selects the specialty filter "Dermatology"
+    Then the slot list of "Omar Diaz" does not contain slot "S-30"
+
+  @TC-AC4-02 @P1 @state-transition
+  Scenario: A patient confirming a slot taken in the meantime is told it is gone
+    Given "Omar Diaz" has opened the booking page of slot "S-30"
+    And "Paula Reed" has then booked slot "S-30"
+    When "Omar Diaz" confirms the booking of slot "S-30"
+    Then the booking of "Omar Diaz" is refused with a message stating that the slot is no longer available
+    And "Omar Diaz" has 0 upcoming appointments
+    And slot "S-30" is booked by "Paula Reed"
+
+  @TC-AC4-03 @P1 @error-guessing
+  Scenario: Simultaneous confirmations of the same slot produce a single booking
+    When "Paula Reed" and "Omar Diaz" confirm the booking of slot "S-30" simultaneously
+    Then exactly 1 confirmed appointment exists for slot "S-30"
+    And the patient without the appointment sees a message stating that the slot is no longer available
+
+  @TC-AC4-04 @P1 @state-transition @open-question @OQ-09
+  Scenario: Opening a slot does not reserve it
+    Given "Omar Diaz" has opened the booking page of slot "S-30" without confirming
+    When "Paula Reed" confirms the booking of slot "S-30"
+    Then the booking of slot "S-30" by "Paula Reed" is confirmed
+
+  @TC-AC4-05 @P2 @error-guessing
+  Scenario: Submitting the same confirmation twice creates a single appointment
+    When "Paula Reed" submits the confirmation of slot "S-30" twice in a row
+    Then exactly 1 confirmed appointment exists for slot "S-30"
+    And "Paula Reed" has 1 upcoming appointment
+
+  @TC-AC4-06 @P2 @equivalence-partitioning
+  Scenario: Booking one slot leaves the practitioner's other slots available
+    Given the slot "S-31" of "Dr. Alice Martin" starting at "2027-03-10 10:00:00" UTC is available
+    And "Paula Reed" has booked slot "S-30"
+    When "Omar Diaz" selects the specialty filter "Dermatology"
+    Then the slot list of "Omar Diaz" contains exactly the slots "S-31"
+
+
+@US-001 @AC5
+Feature: AC5 - Booking confirmation sent to the patient
+  On successful booking, the patient receives a confirmation containing the practitioner's name,
+  date/time in the patient's timezone, and a connection link.
+
+  Background:
+    Given the current time is "2027-03-08 10:00:00" UTC
+    And the clinic timezone is "Europe/Paris"
+    And the adult patient "Paula Reed" is signed in with the timezone "Europe/Paris"
+    And the slot "S-40" of "Dr. Alice Martin" starting at "2027-03-09 14:00:00" UTC is available
+
+  @TC-AC5-01 @P1 @use-case-testing
+  Scenario: The confirmation contains all required information
+    When the patient confirms the booking of slot "S-40"
+    Then the patient receives exactly 1 confirmation
+    And the confirmation contains:
+      | field             | value                         |
+      | practitioner name | Dr. Alice Martin              |
+      | date and time     | 2027-03-09 15:00 Europe/Paris |
+    And the confirmation contains a connection link
+
+  @TC-AC5-02 @P1 @use-case-testing
+  Scenario: The connection link opens the booked teleconsultation
+    Given the patient has booked slot "S-40" and received the confirmation
+    When the patient opens the connection link of the confirmation
+    Then the teleconsultation page of the appointment with "Dr. Alice Martin" on slot "S-40" is displayed
+
+  @TC-AC5-03 @P1 @equivalence-partitioning @open-question @OQ-10
+  Scenario Outline: Date and time are expressed in the patient's timezone (<timezone>, <start>)
+    Given the timezone of the patient's profile is "<timezone>"
+    And the slot "S-41" of "Dr. Alice Martin" starting at "<start>" UTC is available
+    When the patient confirms the booking of slot "S-41"
+    Then the confirmation shows the date and time "<local>"
+
+    Examples: Date change and non-integer offset
+      | timezone         | start            | local            |
+      | America/New_York | 2027-03-10 02:00 | 2027-03-09 21:00 |
+      | Pacific/Auckland | 2027-03-09 14:00 | 2027-03-10 03:00 |
+      | Asia/Kolkata     | 2027-03-09 14:00 | 2027-03-09 19:30 |
+
+    Examples: Either side of the switch to summer time on 2027-03-28
+      | timezone     | start            | local            |
+      | Europe/Paris | 2027-03-27 09:00 | 2027-03-27 10:00 |
+      | Europe/Paris | 2027-03-28 09:00 | 2027-03-28 11:00 |
+
+  @TC-AC5-04 @P2 @error-guessing @open-question @OQ-10
+  Scenario: The clinic timezone is used when the patient has none
+    Given the patient's profile has no timezone
+    When the patient confirms the booking of slot "S-40"
+    Then the confirmation shows the date and time "2027-03-09 15:00" labelled "Europe/Paris"
+
+  @TC-AC5-05 @P1 @decision-table
+  Scenario: No confirmation is sent when the booking is refused
+    Given slot "S-40" has been booked by another patient
+    When a booking request for slot "S-40" is submitted by the patient
+    Then the booking is refused
+    And the patient receives no confirmation
+
+  @TC-AC5-06 @P2 @error-guessing @open-question @OQ-11
+  Scenario: The booking stands when the confirmation cannot be delivered
+    Given the message delivery service is unavailable
+    When the patient confirms the booking of slot "S-40"
+    Then the patient has 1 upcoming appointment on slot "S-40"
+    And the practitioner's name, the date and time and the connection link are displayed on screen
+
+
+@US-001 @AC6
+Feature: AC6 - Cancellation up to 4 hours before the start
+  A patient can cancel an upcoming appointment up to 4 hours before its start;
+  later cancellation is refused with an explanatory message.
+
+  Background:
+    Given the adult patient "Paula Reed" is signed in
+    And the patient holds the appointment "A-50" with "Dr. Alice Martin" starting at "2027-03-08 14:00:00" UTC
+
+  @TC-AC6-01 @P1 @boundary-value-analysis
+  Scenario Outline: Cancelling more than 4 hours before the start is accepted (<time left>)
+    Given the current time is "<now>" UTC
+    When the patient cancels the appointment "A-50"
+    Then the appointment "A-50" has the status "cancelled"
+    And the appointment "A-50" is no longer among the patient's upcoming appointments
+
+    Examples:
+      | now                 | time left |
+      | 2027-03-07 14:00:00 | 24:00:00  |
+      | 2027-03-08 09:59:59 | 04:00:01  |
+
+  @TC-AC6-02 @P1 @boundary-value-analysis @open-question @OQ-12
+  Scenario: Cancelling exactly 4 hours before the start is accepted
+    Given the current time is "2027-03-08 10:00:00" UTC
+    When the patient cancels the appointment "A-50"
+    Then the appointment "A-50" has the status "cancelled"
+
+  @TC-AC6-03 @P1 @boundary-value-analysis
+  Scenario Outline: Cancelling less than 4 hours before the start is refused (<time left>)
+    Given the current time is "<now>" UTC
+    When a cancellation request for the appointment "A-50" is submitted by the patient
+    Then the cancellation is refused with a message stating that cancellation is only possible up to 4 hours before the start
+    And the appointment "A-50" has the status "confirmed"
+
+    Examples:
+      | now                 | time left |
+      | 2027-03-08 10:00:01 | 03:59:59  |
+      | 2027-03-08 13:59:00 | 00:01:00  |
+
+  @TC-AC6-04 @P2 @equivalence-partitioning
+  Scenario: An appointment that has already started cannot be cancelled
+    Given the current time is "2027-03-08 14:05:00" UTC
+    When a cancellation request for the appointment "A-50" is submitted by the patient
+    Then the cancellation is refused with an explanatory message
+    And the status of the appointment "A-50" is unchanged
+
+  @TC-AC6-05 @P2 @state-transition
+  Scenario: The deadline is checked when the cancellation is confirmed
+    Given the current time is "2027-03-08 09:59:00" UTC
+    And the patient has opened the cancellation page of the appointment "A-50"
+    When the current time becomes "2027-03-08 10:01:00" UTC
+    And the patient confirms the cancellation
+    Then the cancellation is refused with a message stating that cancellation is only possible up to 4 hours before the start
+    And the appointment "A-50" has the status "confirmed"
+
+  @TC-AC6-06 @P2 @state-transition
+  Scenario: An appointment already cancelled cannot be cancelled again
+    Given the current time is "2027-03-07 14:00:00" UTC
+    And the patient has cancelled the appointment "A-50"
+    When a cancellation request for the appointment "A-50" is submitted by the patient
+    Then the request is refused with a message stating that the appointment is already cancelled
+    And the appointment "A-50" has the status "cancelled"
+
+  @TC-AC6-07 @P1 @error-guessing
+  Scenario: A patient cannot cancel another patient's appointment
+    Given the current time is "2027-03-07 14:00:00" UTC
+    And the adult patient "Omar Diaz" is signed in
+    When a cancellation request for the appointment "A-50" is submitted by "Omar Diaz"
+    Then the request is refused
+    And the appointment "A-50" has the status "confirmed"
+
+
+@US-001 @AC7
+Feature: AC7 - Bookings by patients flagged as minors
+  Patients flagged as minors can only book with practitioners authorized for minors,
+  and the confirmation is also sent to the legal guardian's contact.
+
+  Background:
+    Given the current time is "2027-03-08 10:00:00" UTC
+    And the following practitioners exist:
+      | practitioner     | specialties | authorized for minors |
+      | Dr. Alice Martin | Dermatology | yes                   |
+      | Dr. Lena Vogel   | Dermatology | no                    |
+    And the following slots are available:
+      | slot | practitioner     | start (UTC)      |
+      | S-60 | Dr. Alice Martin | 2027-03-10 09:00 |
+      | S-61 | Dr. Lena Vogel   | 2027-03-10 09:00 |
+    And the patient "Tom Reed" is flagged as a minor with the legal guardian contact "guardian.reed@example.test"
+    And the patient "Paula Reed" is not flagged as a minor
+
+  @TC-AC7-01 @P1 @decision-table
+  Scenario Outline: Booking is confirmed when the practitioner may see the patient (<patient>, <slot>)
+    Given "<patient>" is signed in
+    When "<patient>" confirms the booking of slot "<slot>"
+    Then the booking of slot "<slot>" by "<patient>" is confirmed
+
+    Examples:
+      | patient    | slot |
+      | Tom Reed   | S-60 |
+      | Paula Reed | S-60 |
+      | Paula Reed | S-61 |
+
+  @TC-AC7-02 @P1 @decision-table
+  Scenario: A minor's booking with a practitioner not authorized for minors is refused
+    Given "Tom Reed" is signed in
+    When a booking request for slot "S-61" is submitted by "Tom Reed"
+    Then the booking is refused with a message stating that the practitioner does not accept minors
+    And "Tom Reed" has 0 upcoming appointments
+    And slot "S-61" is still available to other patients
+
+  @TC-AC7-03 @P2 @decision-table @open-question @OQ-13
+  Scenario: Slots of practitioners not authorized for minors are not listed to a minor
+    Given "Tom Reed" is signed in
+    When "Tom Reed" selects the specialty filter "Dermatology"
+    Then the slot list contains exactly the slots "S-60"
+
+  @TC-AC7-04 @P1 @use-case-testing @open-question @OQ-14
+  Scenario: The confirmation is sent to both the minor and the legal guardian
+    Given "Tom Reed" is signed in with the timezone "Europe/Paris"
+    When "Tom Reed" confirms the booking of slot "S-60"
+    Then "Tom Reed" receives a confirmation
+    And a confirmation is sent to "guardian.reed@example.test"
+    And both confirmations contain the practitioner name "Dr. Alice Martin", the date and time "2027-03-10 10:00" and a connection link
+
+  @TC-AC7-05 @P1 @decision-table
+  Scenario: An adult's confirmation is sent to the patient only
+    Given "Paula Reed" is signed in
+    And the profile of "Paula Reed" still holds the former guardian contact "old.guardian@example.test"
+    When "Paula Reed" confirms the booking of slot "S-60"
+    Then "Paula Reed" receives a confirmation
+    And no confirmation is sent to "old.guardian@example.test"
+
+  @TC-AC7-06 @P1 @error-guessing @open-question @OQ-15
+  Scenario: A minor without a guardian contact cannot book
+    Given the patient "Nina Cole" is flagged as a minor with no legal guardian contact
+    And "Nina Cole" is signed in
+    When a booking request for slot "S-60" is submitted by "Nina Cole"
+    Then the booking is refused with a message stating that a legal guardian contact is required
+    And "Nina Cole" has 0 upcoming appointments
+
+  @TC-AC7-07 @P3 @boundary-value-analysis @open-question @OQ-16
+  Scenario: The minor flag at the time of booking applies even if the patient is an adult on the appointment date
+    Given the patient "Tom Reed" turns 18 on "2027-03-09"
+    And "Tom Reed" is signed in
+    When a booking request for slot "S-61" is submitted by "Tom Reed"
+    Then the booking is refused with a message stating that the practitioner does not accept minors
+
+
+@US-001 @AC8
+Feature: AC8 - Audit trail of booking and cancellation events
+  All booking and cancellation events are recorded in an audit trail (who, what, when).
+
+  Background:
+    Given the current time is "2027-03-08 10:00:00" UTC
+    And the adult patient "Paula Reed" is signed in with no upcoming appointment
+    And the slot "S-70" of "Dr. Alice Martin" starting at "2027-03-10 09:00:00" UTC is available
+
+  @TC-AC8-01 @P1 @use-case-testing
+  Scenario: A booking is recorded with who, what and when
+    When the patient confirms the booking of slot "S-70"
+    Then exactly 1 audit entry is added with:
+      | who        | what                 | when                    |
+      | Paula Reed | booking of slot S-70 | 2027-03-08 10:00:00 UTC |
+
+  @TC-AC8-02 @P1 @use-case-testing
+  Scenario: A cancellation is recorded with who, what and when
+    Given the patient has booked slot "S-70"
+    And the current time is "2027-03-08 11:30:00" UTC
+    When the patient cancels the appointment on slot "S-70"
+    Then exactly 1 audit entry is added with:
+      | who        | what                      | when                    |
+      | Paula Reed | cancellation of slot S-70 | 2027-03-08 11:30:00 UTC |
+
+  @TC-AC8-03 @P1 @state-transition
+  Scenario: A cancellation does not alter the audit entry of the booking
+    Given the patient has booked slot "S-70" at "2027-03-08 10:00:00" UTC
+    When the patient cancels the appointment on slot "S-70"
+    Then the audit trail still contains the entry "booking of slot S-70" by "Paula Reed" at "2027-03-08 10:00:00" UTC
+
+  @TC-AC8-04 @P2 @decision-table @open-question @OQ-17
+  Scenario: A refused booking attempt adds no booking event
+    Given slot "S-70" has been booked by another patient
+    When a booking request for slot "S-70" is submitted by the patient
+    Then the booking is refused
+    And no audit entry is added for "Paula Reed"
+
+  @TC-AC8-05 @P2 @decision-table @open-question @OQ-17
+  Scenario: A refused cancellation attempt adds no cancellation event
+    Given the patient holds an appointment starting at "2027-03-08 13:00:00" UTC
+    When a cancellation request for that appointment is submitted by the patient
+    Then the cancellation is refused
+    And no audit entry is added for "Paula Reed"
+
+  @TC-AC8-06 @P2 @error-guessing @open-question @OQ-18
+  Scenario: A booking that cannot be audited is not completed
+    Given the audit trail cannot be written
+    When the patient confirms the booking of slot "S-70"
+    Then the booking fails with a message inviting the patient to try again later
+    And slot "S-70" is still available
+    And the patient receives no confirmation
+
+
+@US-001 @cross-criteria
+Feature: Interactions between acceptance criteria
+  Behaviours that result from the combination of two or more criteria of US-001.
+
+  Background:
+    Given the current time is "2027-03-08 10:00:00" UTC
+    And the following practitioners exist:
+      | practitioner     | specialties | authorized for minors |
+      | Dr. Alice Martin | Dermatology | yes                   |
+      | Dr. Karim Haddad | Cardiology  | no                    |
+    And the adult patients "Paula Reed" and "Omar Diaz" are signed in
+
+  @TC-X-01 @AC3 @AC6 @P1 @state-transition
+  Scenario: Cancelling an appointment frees a place within the limit of 3
+    Given "Paula Reed" holds 3 upcoming teleconsultation appointments, all starting after "2027-03-09 00:00:00" UTC
+    And the slot "S-80" of "Dr. Alice Martin" starting at "2027-03-15 09:00:00" UTC is available
+    And "Paula Reed" has cancelled 1 of these appointments
+    When "Paula Reed" confirms the booking of slot "S-80"
+    Then the booking of slot "S-80" by "Paula Reed" is confirmed
+    And "Paula Reed" has 3 upcoming teleconsultation appointments
+
+  @TC-X-02 @AC3 @AC6 @P2 @state-transition
+  Scenario: A refused late cancellation does not free a place within the limit of 3
+    Given "Paula Reed" holds 3 upcoming teleconsultation appointments, one of them starting at "2027-03-08 13:00:00" UTC
+    And the slot "S-80" of "Dr. Alice Martin" starting at "2027-03-15 09:00:00" UTC is available
+    And the cancellation of the appointment starting at "2027-03-08 13:00:00" UTC has been refused
+    When "Paula Reed" confirms the booking of slot "S-80"
+    Then the booking is refused with a message stating that the limit of 3 upcoming appointments is reached
+
+  @TC-X-03 @AC4 @AC6 @P1 @state-transition @open-question @OQ-19
+  Scenario: A cancelled slot becomes bookable by another patient
+    Given "Paula Reed" has booked the slot "S-81" of "Dr. Alice Martin" starting at "2027-03-10 09:00:00" UTC
+    And "Paula Reed" has cancelled the appointment on slot "S-81"
+    When "Omar Diaz" confirms the booking of slot "S-81"
+    Then the booking of slot "S-81" by "Omar Diaz" is confirmed
+
+  @TC-X-04 @AC2 @AC6 @P1 @boundary-value-analysis @open-question @OQ-20
+  Scenario: An appointment booked less than 4 hours ahead cannot be cancelled
+    Given "Paula Reed" has just booked the slot "S-82" of "Dr. Alice Martin" starting at "2027-03-08 13:00:00" UTC
+    When a cancellation request for the appointment on slot "S-82" is submitted by "Paula Reed"
+    Then the cancellation is refused with a message stating that cancellation is only possible up to 4 hours before the start
+    And the appointment on slot "S-82" has the status "confirmed"
+
+  @TC-X-05 @AC5 @AC6 @P2 @state-transition @open-question @OQ-21
+  Scenario: The connection link no longer works after cancellation
+    Given "Paula Reed" has booked the slot "S-81" of "Dr. Alice Martin" starting at "2027-03-10 09:00:00" UTC
+    And "Paula Reed" has cancelled the appointment on slot "S-81"
+    When "Paula Reed" opens the connection link of the confirmation
+    Then access to the teleconsultation is denied with a message stating that the appointment is cancelled
+
+  @TC-X-06 @AC4 @AC5 @AC8 @P1 @error-guessing @open-question @OQ-17
+  Scenario: A contested slot yields a single confirmation and a single booking event
+    Given the slot "S-83" of "Dr. Alice Martin" starting at "2027-03-10 11:00:00" UTC is available
+    When "Paula Reed" and "Omar Diaz" confirm the booking of slot "S-83" simultaneously
+    Then exactly 1 confirmation is sent for slot "S-83", to the patient holding the appointment
+    And exactly 1 booking entry exists for slot "S-83" in the audit trail, in the name of that patient
+
+  @TC-X-07 @AC3 @AC7 @P2 @decision-table
+  Scenario: The limit of 3 also applies to a minor booking with an authorized practitioner
+    Given the patient "Tom Reed" is flagged as a minor with the legal guardian contact "guardian.reed@example.test"
+    And "Tom Reed" is signed in and holds 3 upcoming teleconsultation appointments
+    And the slot "S-80" of "Dr. Alice Martin" starting at "2027-03-15 09:00:00" UTC is available
+    When "Tom Reed" confirms the booking of slot "S-80"
+    Then the booking is refused with a message stating that the limit of 3 upcoming appointments is reached
+    And no confirmation is sent to "guardian.reed@example.test"
+
+  @TC-X-08 @AC1 @AC7 @P2 @decision-table @open-question @OQ-13
+  Scenario: A minor sees no slot when no practitioner of the specialty is authorized for minors
+    Given the patient "Tom Reed" is flagged as a minor with the legal guardian contact "guardian.reed@example.test"
+    And "Tom Reed" is signed in
+    And the slot "S-84" of "Dr. Karim Haddad" starting at "2027-03-10 09:00:00" UTC is available
+    When "Tom Reed" selects the specialty filter "Cardiology"
+    Then the slot list is empty
+
+  @TC-X-09 @AC6 @AC7 @P2 @use-case-testing @open-question @OQ-22
+  Scenario: The legal guardian is informed when a minor cancels
+    Given the patient "Tom Reed" is flagged as a minor with the legal guardian contact "guardian.reed@example.test"
+    And "Tom Reed" is signed in and has booked the slot "S-81" of "Dr. Alice Martin" starting at "2027-03-10 09:00:00" UTC
+    When "Tom Reed" cancels the appointment on slot "S-81"
+    Then a cancellation notice for the appointment on slot "S-81" is sent to "guardian.reed@example.test"
+
+  @TC-X-10 @AC2 @AC3 @P3 @decision-table @open-question @OQ-23
+  Scenario: A booking that breaks two rules is refused with both reasons
+    Given "Paula Reed" holds 3 upcoming teleconsultation appointments
+    And the slot "S-85" of "Dr. Alice Martin" starting at "2027-03-08 11:00:00" UTC is not booked
+    When a booking request for slot "S-85" is submitted by "Paula Reed"
+    Then the booking is refused
+    And the message states both the 2-hour minimum lead time and the limit of 3 upcoming appointments

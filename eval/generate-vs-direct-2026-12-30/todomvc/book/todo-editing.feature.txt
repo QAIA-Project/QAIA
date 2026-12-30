@@ -1,0 +1,111 @@
+Feature: Editing a todo
+
+  # condition: AC7-C1
+  @QAIA-US-TODO-021 @AC7 @P2 @e2e @state-transition
+  Scenario: Double-clicking the label starts editing
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    When I double-click the label of "Buy milk"
+    Then the list item of "Buy milk" has the class "editing"
+
+  # condition: AC7-C3
+  @QAIA-US-TODO-022 @AC7 @P2 @e2e @state-transition
+  Scenario: The edit input holds the current title
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    When I double-click the label of "Buy milk"
+    Then the edit input contains "Buy milk"
+
+  # condition: AC7-C4
+  @QAIA-US-TODO-023 @AC7 @P2 @e2e @state-transition
+  Scenario: The edit input has the focus
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    When I double-click the label of "Buy milk"
+    Then the edit input has the focus
+
+  # condition: AC9-C1
+  @QAIA-US-TODO-024 @AC9 @P1 @e2e @state-transition
+  Scenario Outline: Leaving the edit saves the new title
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    And the todo "Buy milk" is in editing mode
+    And the edit input contains "Buy bread"
+    When I leave the edit input with "<event>"
+    Then the list contains only the todo "Buy bread"
+
+    Examples:
+      | event |
+      | Enter |
+      | blur  |
+
+  # condition: AC9-C2
+  @QAIA-US-TODO-025 @AC9 @P2 @e2e @state-transition
+  Scenario Outline: Saving the edit ends editing mode
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    And the todo "Buy milk" is in editing mode
+    And the edit input contains "Buy bread"
+    When I leave the edit input with "<event>"
+    Then no list item has the class "editing"
+
+    Examples:
+      | event |
+      | Enter |
+      | blur  |
+
+  # condition: AC9-C4
+  @QAIA-US-TODO-026 @AC9 @P1 @e2e @decision-table
+  Scenario Outline: Saving a blank title destroys the todo
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+      | Pay rent | active |
+    And the todo "Buy milk" is in editing mode
+    And the edit input contains <content>
+    When I leave the edit input with "<event>"
+    Then the list contains only the todo "Pay rent"
+
+    Examples:
+      | content     | event |
+      | no text     | Enter |
+      | no text     | blur  |
+      | only spaces | Enter |
+      | only spaces | blur  |
+
+  # condition: AC10-C1
+  @QAIA-US-TODO-027 @AC10 @P1 @e2e @state-transition
+  Scenario: Escape discards the new title
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    And the todo "Buy milk" is in editing mode
+    And the edit input contains "Buy bread"
+    When I press Escape in the edit input
+    Then the list contains only the todo "Buy milk"
+
+  # condition: AC10-C2
+  @QAIA-US-TODO-028 @AC10 @P2 @e2e @state-transition
+  Scenario: Escape ends editing mode
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    And the todo "Buy milk" is in editing mode
+    When I press Escape in the edit input
+    Then no list item has the class "editing"
+
+  # condition: AC10-C3
+  @QAIA-US-TODO-029 @AC10 @P1 @e2e @state-transition
+  Scenario: Escape keeps a todo whose edit input was emptied
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    And the todo "Buy milk" is in editing mode
+    And the edit input contains no text
+    When I press Escape in the edit input
+    Then the list contains only the todo "Buy milk"

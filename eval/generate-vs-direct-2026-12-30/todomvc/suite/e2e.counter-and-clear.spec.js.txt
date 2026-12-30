@@ -1,0 +1,31 @@
+// Source: .qaia/testbooks/US-TODO/counter-and-clear-completed.feature
+const { test, expect, expectWholeList } = require('./fixtures');
+
+for (const [active, text] of [[0, '0 items left'], [1, '1 item left'], [2, '2 items left']]) {
+  // The book opens the application on an existing list. No list can be supplied before opening
+  // (see the testability gap in fixtures.js), so the list is built in the application once open.
+  test(`@QAIA-US-TODO-030 @AC11 @P2 the counter agrees with the number of active todos [${active}]`, async ({ todo, given }) => {
+    const activeTodos = ['Pay rent', 'Call Anna'].slice(0, active).map((title) => [title, 'active']);
+    await given.todos([['Buy milk', 'completed'], ...activeTodos]);
+    await expect(todo.counter).toHaveText(text);
+  });
+}
+
+test('@QAIA-US-TODO-031 @AC11 @P2 the counter ignores the filter', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'completed'], ['Pay rent', 'active']]);
+  await todo.openRoute('#/completed');
+  await expect(todo.counter).toHaveText('1 item left');
+});
+
+test('@QAIA-US-TODO-032 @AC12 @P1 Clear completed removes only the completed todos', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'completed'], ['Pay rent', 'active'], ['Call Anna', 'completed']]);
+  await todo.clearCompleted();
+  await expectWholeList(todo, [['Pay rent', 'active']]);
+});
+
+test('@QAIA-US-TODO-033 @AC12 @P1 Clear completed also removes the todos hidden by the filter', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'completed'], ['Pay rent', 'active']]);
+  await given.route('#/active');
+  await todo.clearCompleted();
+  await expectWholeList(todo, [['Pay rent', 'active']]);
+});

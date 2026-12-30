@@ -53,8 +53,11 @@ averaging them hides whichever is worse.
 
 ```bash
 python "${CLAUDE_PLUGIN_ROOT}/scripts/automation_score.py" \
-  --tests-dir <suite> --testbook <test book> [--profile universal|qaia] [--skip-mutation]
+  --tests-dir <suite> --testbook <test book> [--profile universal|qaia]
 ```
+
+This reads the suite and never runs it. The mutation track needs `--run-cmd "npx playwright test"`,
+which **executes the judged code with the user's rights**: ask first, and add it only on a yes.
 
 It prints JSON on stdout and exits 1 as soon as a finding is blocking. Standard library only.
 
@@ -95,8 +98,10 @@ foreign suite with fixed waits on the meter could display 100.0.
 **Findings that are blocking regardless of score:**
 
 - a test whose scenario has a `Then` but whose body contains **zero** assertions;
-- a tautological or contentless assertion (`expect(true).toBe(true)`, a literal compared to
-  itself);
+- a tautological or contentless assertion (`expect(true).toBe(true)`, a literal or a variable
+  compared to itself);
+- a web-first matcher without `await` (`expect(locator).toBeVisible();`): the test ends before the
+  verdict;
 - `.toBeDefined()` / `.not.toBeNull()` on a locator handle — always truthy, since locators are
   lazy;
 - **a scenario the test book flagged as resting on an open question (`@low-confidence`,
@@ -104,6 +109,11 @@ foreign suite with fixed waits on the meter could display 100.0.
   in what happens the day that test goes red: the reader cannot tell *the open question just got
   answered* from *the product regressed*, and the cheapest resolution is to align the expected
   value with the application — silently converting a finding into a specification.
+
+**What earns no credit.** An assertion inside a comment or a string is not one. An assertion whose
+failure is swallowed (an empty or log-only `catch`) is reported as `swallowed-assertion` and not
+counted: harmless around an optional banner, blocking through *zero assertions* when it is all the
+test has.
 
 **Findings reported but never blocking** — these are shape facts handed to a human or to the LLM
 rubric, because deciding whether they matter needs the specification, which a static pass has not

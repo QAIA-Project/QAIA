@@ -1,0 +1,80 @@
+const base = require('@playwright/test');
+const { TodoPage } = require('./pages/todo.page');
+
+const APP_URL = process.env.APP_URL || 'http://127.0.0.1:4601/backbone/';
+const { expect } = base;
+
+const matches = {
+  '#/': () => true,
+  '#/active': ([, status]) => status === 'active',
+  '#/completed': ([, status]) => status === 'completed',
+};
+
+// Preconditions, declared by the tests as data.
+//
+// TESTABILITY GAP: the application has no seed endpoint, and the requirement leaves the storage name
+// and layout to each implementation, so state cannot be written directly. This fixture therefore
+// builds it through the page, in the open application, once per test. It never runs again after the
+// test's action, and does not rely on persistence, so a persistence defect only reaches the tests
+// that reload.
+//
+// Each precondition is verified. A message starting with "PRECONDITION" means that the scenario
+// could not be set up: read it as blocked, not as a verdict on the behaviour under test.
+class Given {
+  constructor(todo) {
+    this.todo = todo;
+    this.seeded = [];
+  }
+
+  // Order is left out on purpose: it is what QAIA-US-TODO-004 tests.
+  async shows(expected, what) {
+    await expect
+      .poll(async () => (await this.todo.todos()).sort(), { message: `PRECONDITION: ${what}` })
+      .toEqual([...expected].sort());
+  }
+
+  async emptyList() {
+    await this.todo.open();
+    await this.shows([], 'the list is empty at the start');
+  }
+
+  async todos(list) {
+    await this.emptyList();
+    for (const [title] of list) await this.todo.add(title);
+    await this.shows(list.map(([title]) => [title, 'active']), 'the todos were added');
+    for (const [title, status] of list) if (status === 'completed') await this.todo.toggle(title);
+    await this.shows(list, 'the todos have the requested status');
+    this.seeded = list;
+  }
+
+  async route(route) {
+    await this.todo.openRoute(route);
+    await this.shows(this.seeded.filter(matches[route]), `the filter ${route} is applied`);
+  }
+
+  async editing(title, content) {
+    await this.todo.startEditing(title);
+    await expect(this.todo.editInput, 'PRECONDITION: the edit input is open').toBeVisible();
+    if (content !== undefined) {
+      await this.todo.typeInto(this.todo.editInput, content);
+      await expect(this.todo.editInput, 'PRECONDITION: the edit input is filled').toHaveValue(content);
+    }
+  }
+}
+
+const test = base.test.extend({
+  todo: async ({ page }, use) => use(new TodoPage(page, APP_URL)),
+  given: async ({ todo }, use) => use(new Given(todo)),
+});
+
+// The list as displayed, in order, with the status of each todo.
+const expectTodos = (todo, expected) =>
+  expect.poll(() => todo.todos(), { message: 'todos shown, in order' }).toEqual(expected);
+
+// The whole list: displayed under the route that filters nothing.
+const expectWholeList = async (todo, expected) => {
+  await todo.openRoute('#/');
+  await expectTodos(todo, expected);
+};
+
+module.exports = { test, expect, expectTodos, expectWholeList, TodoPage };

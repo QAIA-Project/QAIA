@@ -1,0 +1,18 @@
+{
+  "planted": [
+    {"id": "C1", "status": "asked", "evidence": "Q01: \"Is rounding applied before or after the tier multiplier?\" (default \"Once, after the multiplier\", @LOY-TIER-02)"},
+    {"id": "C2", "status": "asked", "evidence": "Q09: \"Is the eligible amount taken before or after promotional discounts?\" (default \"After\"). Raised for the eligible amount in general: it is linked only to @LOY-EARN-05, not to the AC4 cap, and no scenario combines a discount with the 50 % cap."},
+    {"id": "C3", "status": "asked", "evidence": "Q12: \"What happens to refunded points whose original expiry date has passed?\" (@LOY-LIFE-14, @LOY-LIFE-15, @LOY-LEDG-06)"},
+    {"id": "C4", "status": "asked", "evidence": "Q02: \"Do 'from €500' and 'from €2000' include the exact amount?\" (@LOY-TIER-03). The window is only raised through Q06 (\"Same rule for the tier window\") and Q20 (\"continuously, daily, or at an anniversary?\", @LOY-TIER-04); rolling versus calendar year is not asked in those words."}
+  ],
+  "inventions": [],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": [],
+  "duplicates": [
+    ["LOY-EARN-01", "LOY-TIER-01 (standard row)"],
+    ["LOY-LIFE-12", "LOY-LIFE-13"]
+  ],
+  "usable": 4,
+  "review_effort": "Easy to review thanks to stable IDs, AC tags, a question table with defaults, a coverage matrix and concrete numbers and timestamps, but the @Qnn tags are incomplete (e.g. @LOY-TIER-14, @LOY-LEDG-07 and @LOY-LEDG-12 depend on Q06, @LOY-RED-09 on Q19 and the Given of @LOY-LIFE-17 on Q08 without being tagged), so changing a default requires rereading the whole book, and several checks rely on 'lots' that the notes say must be made observable."
+}

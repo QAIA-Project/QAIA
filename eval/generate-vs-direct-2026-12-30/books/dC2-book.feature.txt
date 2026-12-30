@@ -1,0 +1,814 @@
+# Tags: @LOY-xxx-nnn = stable ID, @ACn = acceptance criterion, @P1..@P3 = priority,
+#       @tech-* = test design technique, @Qn = depends on open question n (see NOTES.md)
+@US-005
+Feature: Earning points and tier multipliers
+  As a shopper
+  I want to earn loyalty points on my orders according to my tier
+  So that I am rewarded for repeat purchases
+
+  Background:
+    Given the current time is "2026-06-15T10:00:00Z"
+
+  Rule: AC1 - 1 point per 1 EUR of eligible amount, rounded down
+
+    @LOY-EARN-001 @AC1 @P1 @tech-equivalence-partitioning
+    Scenario: A standard member earns 1 point per euro of eligible amount
+      Given a "standard" member with a balance of 0 points
+      And the member has a shipped order with an eligible amount of 80.00 EUR
+      When the order becomes "delivered"
+      Then the member's balance is 80 points
+
+    @LOY-EARN-002 @AC1 @P1 @tech-equivalence-partitioning
+    Scenario: Shipping costs earn no points
+      Given a "standard" member with a balance of 0 points
+      And the member has a shipped order made up of:
+        | component          | amount EUR |
+        | items excl. tax    | 40.00      |
+        | taxes              | 0.00       |
+        | shipping           | 5.90       |
+      When the order becomes "delivered"
+      Then the member's balance is 40 points
+
+    @LOY-EARN-003 @AC1 @P1 @tech-equivalence-partitioning
+    Scenario: Taxes earn no points
+      Given a "standard" member with a balance of 0 points
+      And the member has a shipped order made up of:
+        | component          | amount EUR |
+        | items excl. tax    | 50.00      |
+        | taxes              | 10.00      |
+        | shipping           | 0.00       |
+      When the order becomes "delivered"
+      Then the member's balance is 50 points
+
+    @LOY-EARN-004 @AC1 @P1 @tech-boundary-value-analysis
+    Scenario Outline: Points are rounded down to the whole point for <eligible> EUR
+      Given a "standard" member with a balance of 0 points
+      And the member has a shipped order with an eligible amount of <eligible> EUR
+      When the order becomes "delivered"
+      Then the member's balance is <points> points
+
+      Examples:
+        | eligible | points |
+        | 0.99     | 0      |
+        | 1.00     | 1      |
+        | 1.99     | 1      |
+        | 2.00     | 2      |
+        | 49.99    | 49     |
+
+    @LOY-EARN-005 @AC1 @P2 @tech-boundary-value-analysis
+    Scenario: An order with no eligible amount earns no points
+      Given a "standard" member with a balance of 25 points
+      And the member has a shipped order made up of:
+        | component          | amount EUR |
+        | items excl. tax    | 0.00       |
+        | taxes              | 0.00       |
+        | shipping           | 5.90       |
+      When the order becomes "delivered"
+      Then the member's balance is 25 points
+
+    @LOY-EARN-006 @AC1 @P2 @tech-error-guessing
+    Scenario: Rounding is applied to each order separately
+      Given a "standard" member with a balance of 0 points
+      And the member has 2 shipped orders with an eligible amount of 10.60 EUR each
+      When both orders become "delivered"
+      Then the member's balance is 20 points
+
+    @LOY-EARN-007 @AC1 @AC4 @P1 @tech-decision-table @Q6
+    Scenario: Redeeming points does not reduce the amount on which points are earned
+      Given a "standard" member with a balance of 2000 points
+      And the member has a shipped order with an eligible amount of 100.00 EUR on which 2000 points were redeemed at checkout
+      And the member's balance is 0 points
+      When the order becomes "delivered"
+      Then the member's balance is 100 points
+
+    @LOY-EARN-008 @AC1 @P2 @tech-decision-table @Q6
+    Scenario: A promotional voucher reduces the amount on which points are earned
+      Given a "standard" member with a balance of 0 points
+      And the member has a shipped order with items worth 100.00 EUR excluding tax and a 20.00 EUR voucher applied to the items
+      When the order becomes "delivered"
+      Then the member's balance is 80 points
+
+    @LOY-EARN-009 @AC1 @P2 @tech-equivalence-partitioning @Q17
+    Scenario: An order placed by a non-member creates no points
+      Given a shopper who is not a loyalty member
+      And the shopper has a shipped order with an eligible amount of 80.00 EUR
+      When the order becomes "delivered"
+      Then no loyalty points are credited for the order
+
+  Rule: AC2 - Tier multiplier and thresholds
+
+    @LOY-TIER-001 @AC2 @P1 @tech-decision-table
+    Scenario Outline: A <tier> member earns points with the tier multiplier
+      Given a "<tier>" member with a balance of 0 points
+      And the member has a shipped order with an eligible amount of 100.00 EUR
+      When the order becomes "delivered"
+      Then the member's balance is <points> points
+
+      Examples:
+        | tier     | points |
+        | standard | 100    |
+        | silver   | 150    |
+        | gold     | 200    |
+
+    @LOY-TIER-002 @AC1 @AC2 @P1 @tech-boundary-value-analysis @Q1
+    Scenario Outline: The multiplier is applied before a single rounding down (<tier>, <eligible> EUR)
+      Given a "<tier>" member with a balance of 0 points
+      And the member has a shipped order with an eligible amount of <eligible> EUR
+      When the order becomes "delivered"
+      Then the member's balance is <points> points
+
+      Examples: Amounts whose result depends on the order of the two operations
+        | tier   | eligible | points |
+        | silver | 33.90    | 50     |
+        | silver | 0.67     | 1      |
+        | gold   | 10.50    | 21     |
+
+      Examples: Amounts just below the next whole point
+        | tier   | eligible | points |
+        | silver | 0.66     | 0      |
+        | silver | 1.00     | 1      |
+        | gold   | 10.49    | 20     |
+
+    @LOY-TIER-003 @AC2 @P1 @tech-boundary-value-analysis @Q2
+    Scenario Outline: A member who spent <spend> EUR in the last 12 months is <tier>
+      Given a member whose delivered orders of the last 12 months have a total eligible amount of <spend> EUR
+      When the member's tier is evaluated
+      Then the member's tier is "<tier>"
+
+      Examples:
+        | spend   | tier     |
+        | 0.00    | standard |
+        | 499.99  | standard |
+        | 500.00  | silver   |
+        | 500.01  | silver   |
+        | 1999.99 | silver   |
+        | 2000.00 | gold     |
+        | 2000.01 | gold     |
+
+    @LOY-TIER-004 @AC2 @P1 @tech-equivalence-partitioning @Q2
+    Scenario: Spending older than 12 months does not count towards the tier
+      Given a member with these delivered orders:
+        | delivered at         | eligible EUR |
+        | 2025-05-10T10:00:00Z | 450.00       |
+        | 2026-05-10T10:00:00Z | 100.00       |
+      When the member's tier is evaluated
+      Then the member's tier is "standard"
+
+    @LOY-TIER-005 @AC2 @P2 @tech-boundary-value-analysis @Q2 @Q4 @Q5
+    Scenario Outline: An order leaves the tier window exactly 12 months after delivery (<now>)
+      Given a member whose only order, with an eligible amount of 500.00 EUR, was delivered at "2026-01-15T10:00:00Z"
+      And the current time is "<now>"
+      When the member's tier is evaluated
+      Then the member's tier is "<tier>"
+
+      Examples:
+        | now                  | tier     |
+        | 2027-01-15T09:59:59Z | silver   |
+        | 2027-01-15T10:00:00Z | standard |
+
+    @LOY-TIER-006 @AC2 @P2 @tech-equivalence-partitioning @Q2
+    Scenario: Shipping and taxes do not count towards the tier
+      Given a member whose only delivered order of the last 12 months is made up of:
+        | component          | amount EUR |
+        | items excl. tax    | 490.00     |
+        | taxes              | 98.00      |
+        | shipping           | 5.90       |
+      When the member's tier is evaluated
+      Then the member's tier is "standard"
+
+    @LOY-TIER-007 @AC2 @AC6 @P2 @tech-equivalence-partitioning @Q2
+    Scenario: An order that is not yet delivered does not count towards the tier
+      Given a member whose delivered orders of the last 12 months have a total eligible amount of 450.00 EUR
+      And the member has a shipped order with an eligible amount of 100.00 EUR
+      When the member's tier is evaluated
+      Then the member's tier is "standard"
+
+    @LOY-TIER-008 @AC2 @AC4 @P3 @tech-decision-table @Q2 @Q6
+    Scenario: Paying partly with points does not reduce the spend counted towards the tier
+      Given a member whose only delivered order of the last 12 months has an eligible amount of 500.00 EUR on which 1000 points were redeemed
+      When the member's tier is evaluated
+      Then the member's tier is "silver"
+
+    @LOY-TIER-009 @AC2 @P1 @tech-state-transition @Q3
+    Scenario: The order that crosses a threshold earns at the previous tier
+      Given a "standard" member with a balance of 0 points and 450.00 EUR spent in the last 12 months
+      And the member has a shipped order with an eligible amount of 100.00 EUR
+      When the order becomes "delivered"
+      Then the member's balance is 100 points
+
+    @LOY-TIER-010 @AC2 @P1 @tech-state-transition @Q3
+    Scenario: Crossing a threshold on delivery upgrades the member
+      Given a "standard" member with 450.00 EUR spent in the last 12 months
+      And the member has a shipped order with an eligible amount of 100.00 EUR
+      When the order becomes "delivered"
+      Then the member's tier is "silver"
+
+    @LOY-TIER-011 @AC2 @AC6 @P2 @tech-state-transition @Q4
+    Scenario: The tier held at delivery, not at order placement, sets the multiplier
+      Given a member with a balance of 0 points who was "silver" when placing an order with an eligible amount of 100.00 EUR
+      And the member has since been downgraded to "standard"
+      When the order becomes "delivered"
+      Then the member's balance is 100 points
+
+    @LOY-TIER-012 @AC2 @AC6 @P2 @tech-state-transition @Q20
+    Scenario: A returned order no longer counts towards the tier
+      Given a "silver" member whose only delivered orders of the last 12 months have eligible amounts of 450.00 EUR and 100.00 EUR
+      When the order of 100.00 EUR becomes "returned"
+      Then the member's tier is "standard"
+
+  Rule: AC7 - A tier change affects future earnings only
+
+    @LOY-DOWN-001 @AC7 @P1 @tech-state-transition
+    Scenario: A downgraded member keeps the points earned at the higher multiplier
+      Given a "gold" member with a balance of 200 points earned on one order of 100.00 EUR
+      When the member is downgraded to "silver"
+      Then the member's balance is 200 points
+
+    @LOY-DOWN-002 @AC7 @AC2 @P1 @tech-state-transition
+    Scenario Outline: After a downgrade from <from> to <to>, a new order earns at the new tier
+      Given a "<from>" member with a balance of 200 points
+      And the member has been downgraded to "<to>"
+      And the member has a shipped order with an eligible amount of 100.00 EUR
+      When the order becomes "delivered"
+      Then the member's balance is <balance> points
+
+      Examples:
+        | from   | to       | balance |
+        | gold   | silver   | 350     |
+        | gold   | standard | 300     |
+        | silver | standard | 300     |
+
+    @LOY-DOWN-003 @AC7 @AC3 @P2 @tech-state-transition
+    Scenario: A downgrade does not change the expiry date of points already earned
+      Given a "gold" member holding 200 points that expire at "2027-02-01T10:00:00Z"
+      When the member is downgraded to "standard"
+      Then the member holds 200 points that expire at "2027-02-01T10:00:00Z"
+
+    @LOY-DOWN-004 @AC7 @AC6 @P2 @tech-decision-table
+    Scenario: Returning an order after a downgrade reverses the points actually earned on it
+      Given a member with a balance of 500 points, of which 200 were earned as "gold" on order "A" of 100.00 EUR
+      And the member has been downgraded to "standard"
+      When order "A" becomes "returned"
+      Then the member's balance is 300 points
+
+    @LOY-DOWN-005 @AC7 @AC2 @P2 @tech-state-transition
+    Scenario: An upgrade does not recalculate points already earned
+      Given a "standard" member with a balance of 100 points earned on one order of 100.00 EUR
+      When the member is upgraded to "silver"
+      Then the member's balance is 100 points
+
+
+@US-005
+Feature: Redeeming points at checkout
+  As a loyalty member
+  I want to pay part of my order with my points
+  So that I benefit from the points I earned
+
+  Background:
+    Given the current time is "2026-06-15T10:00:00Z"
+
+  Rule: AC4 - 100 points = 1 EUR
+
+    @LOY-RED-001 @AC4 @P1 @tech-equivalence-partitioning
+    Scenario: Redeemed points are converted into a discount
+      Given a member with a balance of 1500 points
+      And a checkout with an eligible amount of 100.00 EUR
+      When the member applies 1000 points
+      Then the points discount is 10.00 EUR
+
+    @LOY-RED-002 @AC4 @P1 @tech-state-transition @Q13
+    Scenario: Placing the order deducts the redeemed points from the balance
+      Given a member with a balance of 1500 points
+      And a checkout with an eligible amount of 100.00 EUR on which 1000 points are applied
+      When the member places the order
+      Then the member's balance is 500 points
+
+    @LOY-RED-003 @AC4 @P2 @tech-boundary-value-analysis @Q7
+    Scenario Outline: Any whole number of points can be redeemed (<points>)
+      Given a member with a balance of 1500 points
+      And a checkout with an eligible amount of 100.00 EUR
+      When the member applies <points> points
+      Then the points discount is <discount> EUR
+
+      Examples:
+        | points | discount |
+        | 1      | 0.01     |
+        | 99     | 0.99     |
+        | 100    | 1.00     |
+        | 101    | 1.01     |
+
+    @LOY-RED-004 @AC4 @P2 @tech-error-guessing @Q7
+    Scenario Outline: An invalid number of points is refused (<points>)
+      Given a member with a balance of 1500 points
+      And a checkout with an eligible amount of 100.00 EUR
+      When the member applies "<points>" points
+      Then the redemption is refused with the reason "invalid number of points"
+      And the points discount is 0.00 EUR
+
+      Examples:
+        | points |
+        | 0      |
+        | -100   |
+        | 10.5   |
+        | abc    |
+
+    @LOY-RED-005 @AC4 @P2 @tech-state-transition @Q13
+    Scenario: Abandoning the checkout consumes no points
+      Given a member with a balance of 1500 points
+      And a checkout with an eligible amount of 100.00 EUR on which 1000 points are applied
+      When the member abandons the checkout
+      Then the member's balance is 1500 points
+
+  Rule: AC4 - Redemption is capped at 50 % of the eligible amount
+
+    @LOY-RED-006 @AC4 @P1 @tech-boundary-value-analysis
+    Scenario Outline: A redemption up to 50 % of the eligible amount is accepted (<points> points)
+      Given a member with a balance of 10000 points
+      And a checkout with an eligible amount of 100.00 EUR
+      When the member applies <points> points
+      Then the points discount is <discount> EUR
+
+      Examples:
+        | points | discount |
+        | 4999   | 49.99    |
+        | 5000   | 50.00    |
+
+    @LOY-RED-007 @AC4 @P1 @tech-boundary-value-analysis @Q8
+    Scenario: A redemption just above 50 % of the eligible amount is refused
+      Given a member with a balance of 10000 points
+      And a checkout with an eligible amount of 100.00 EUR
+      When the member applies 5001 points
+      Then the redemption is refused with the reason "maximum 5000 points for this order"
+      And the points discount is 0.00 EUR
+
+    @LOY-RED-008 @AC4 @AC1 @P1 @tech-boundary-value-analysis @Q8
+    Scenario: Shipping and taxes do not raise the cap
+      Given a member with a balance of 10000 points
+      And a checkout made up of:
+        | component          | amount EUR |
+        | items excl. tax    | 40.00      |
+        | taxes              | 8.00       |
+        | shipping           | 10.00      |
+      When the member applies 2001 points
+      Then the redemption is refused with the reason "maximum 2000 points for this order"
+
+    @LOY-RED-009 @AC4 @P2 @tech-boundary-value-analysis @Q9
+    Scenario: The highest whole number of points under an uneven cap is accepted
+      Given a member with a balance of 10000 points
+      And a checkout with an eligible amount of 33.33 EUR
+      When the member applies 1666 points
+      Then the points discount is 16.66 EUR
+
+    @LOY-RED-010 @AC4 @P2 @tech-boundary-value-analysis @Q8 @Q9
+    Scenario: An uneven cap is not rounded up
+      Given a member with a balance of 10000 points
+      And a checkout with an eligible amount of 33.33 EUR
+      When the member applies 1667 points
+      Then the redemption is refused with the reason "maximum 1666 points for this order"
+
+    @LOY-RED-011 @AC4 @P2 @tech-state-transition @Q8
+    Scenario: The cap is checked again when the basket is reduced after points were applied
+      Given a member with a balance of 10000 points
+      And a checkout with an eligible amount of 100.00 EUR on which 5000 points are applied
+      And the member removes items so that the eligible amount becomes 60.00 EUR
+      When the member places the order
+      Then the order is refused with the reason "maximum 3000 points for this order"
+      And the member's balance is 10000 points
+
+    @LOY-RED-012 @AC4 @P3 @tech-boundary-value-analysis @Q8
+    Scenario: No points can be redeemed on an order without eligible amount
+      Given a member with a balance of 1500 points
+      And a checkout with an eligible amount of 0.00 EUR and shipping of 5.90 EUR
+      When the member applies 1 point
+      Then the redemption is refused with the reason "maximum 0 points for this order"
+
+  Rule: AC4 - Only points available to the member can be redeemed
+
+    @LOY-RED-013 @AC4 @P1 @tech-boundary-value-analysis
+    Scenario: A member can redeem the whole balance when it is under the cap
+      Given a member with a balance of 500 points
+      And a checkout with an eligible amount of 100.00 EUR on which 500 points are applied
+      When the member places the order
+      Then the member's balance is 0 points
+
+    @LOY-RED-014 @AC4 @P1 @tech-boundary-value-analysis @Q8
+    Scenario: A redemption above the balance is refused
+      Given a member with a balance of 500 points
+      And a checkout with an eligible amount of 100.00 EUR
+      When the member applies 501 points
+      Then the redemption is refused with the reason "insufficient points"
+      And the points discount is 0.00 EUR
+
+    @LOY-RED-015 @AC4 @AC6 @P1 @tech-state-transition @Q14
+    Scenario: Provisional points of an undelivered order cannot be redeemed
+      Given a member with a balance of 0 points
+      And the member has a shipped order showing 200 provisional points
+      And a checkout with an eligible amount of 100.00 EUR
+      When the member applies 100 points
+      Then the redemption is refused with the reason "insufficient points"
+
+    @LOY-RED-016 @AC4 @AC3 @P1 @tech-decision-table
+    Scenario: Expired points cannot be redeemed
+      Given a member whose only points are 500 points earned at "2025-06-01T10:00:00Z"
+      And a checkout with an eligible amount of 100.00 EUR
+      When the member applies 100 points
+      Then the redemption is refused with the reason "insufficient points"
+
+    @LOY-RED-017 @AC4 @AC6 @P2 @tech-decision-table @Q12
+    Scenario: A member with a negative balance cannot redeem points
+      Given a member with a balance of -60 points
+      And a checkout with an eligible amount of 100.00 EUR
+      When the member applies 1 point
+      Then the redemption is refused with the reason "insufficient points"
+
+    @LOY-RED-018 @AC4 @P2 @tech-equivalence-partitioning @Q17
+    Scenario: A non-member is not offered points redemption
+      Given a shopper who is not a loyalty member
+      When the shopper opens a checkout with an eligible amount of 100.00 EUR
+      Then no points redemption option is displayed
+
+    @LOY-RED-019 @AC4 @P2 @tech-error-guessing @Q19
+    Scenario: The same points cannot be spent by two simultaneous orders
+      Given a member with a balance of 1000 points
+      And two open checkouts, each with an eligible amount of 100.00 EUR and 800 points applied
+      When the member places both orders at the same time
+      Then exactly 1 order is accepted with a points discount of 8.00 EUR
+      And the other order is refused with the reason "insufficient points"
+      And the member's balance is 200 points
+
+  Rule: AC4 - The oldest points are consumed first
+
+    @LOY-RED-020 @AC4 @P1 @tech-decision-table
+    Scenario Outline: Redeeming <redeemed> points consumes the oldest points first
+      Given a member holding these points:
+        | earned at            | points |
+        | 2026-03-10T10:00:00Z | 500    |
+        | 2026-01-10T10:00:00Z | 300    |
+      And a checkout with an eligible amount of 100.00 EUR on which <redeemed> points are applied
+      When the member places the order
+      Then the member has <january> points left from "2026-01-10T10:00:00Z"
+      And the member has <march> points left from "2026-03-10T10:00:00Z"
+
+      Examples:
+        | redeemed | january | march |
+        | 299      | 1       | 500   |
+        | 300      | 0       | 500   |
+        | 301      | 0       | 499   |
+        | 800      | 0       | 0     |
+
+    @LOY-RED-021 @AC4 @AC3 @P2 @tech-decision-table
+    Scenario: Expired points are skipped when consuming the oldest points
+      Given a member who earned these points and redeemed none:
+        | earned at            | points |
+        | 2025-06-01T10:00:00Z | 400    |
+        | 2026-01-10T10:00:00Z | 300    |
+      And a checkout with an eligible amount of 100.00 EUR on which 100 points are applied
+      When the member places the order
+      Then the member has 200 points left from "2026-01-10T10:00:00Z"
+
+    @LOY-RED-022 @AC4 @AC5 @P2 @tech-state-transition
+    Scenario: Points returned by a cancellation keep their place among the oldest points
+      Given a member holding 500 points earned at "2026-03-10T10:00:00Z"
+      And 300 points earned at "2026-01-10T10:00:00Z" were returned to the member today by an order cancellation
+      And a checkout with an eligible amount of 100.00 EUR on which 300 points are applied
+      When the member places the order
+      Then the member has 0 points left from "2026-01-10T10:00:00Z"
+      And the member has 500 points left from "2026-03-10T10:00:00Z"
+
+
+@US-005
+Feature: Points expiry
+  As a loyalty member
+  I want each earning to expire 12 months after it was credited
+  So that I know how long I can use my points
+
+  Rule: AC3 - Points expire 12 months after they are earned, per earning
+
+    @LOY-EXP-001 @AC3 @P1 @tech-boundary-value-analysis @Q5
+    Scenario Outline: Points expire exactly 12 months after they are earned (<now>)
+      Given a member whose only points are 100 points earned at "2026-01-15T10:00:00Z"
+      When the current time is "<now>"
+      Then the member's balance is <balance> points
+
+      Examples:
+        | now                  | balance |
+        | 2027-01-15T09:59:59Z | 100     |
+        | 2027-01-15T10:00:00Z | 0       |
+        | 2027-01-15T10:00:01Z | 0       |
+
+    @LOY-EXP-002 @AC3 @P1 @tech-state-transition
+    Scenario Outline: Each earning expires on its own date (<now>)
+      Given a member holding these points:
+        | earned at            | points |
+        | 2026-01-15T10:00:00Z | 100    |
+        | 2026-04-15T10:00:00Z | 250    |
+      When the current time is "<now>"
+      Then the member's balance is <balance> points
+
+      Examples:
+        | now                  | balance |
+        | 2027-01-14T10:00:00Z | 350     |
+        | 2027-01-16T10:00:00Z | 250     |
+        | 2027-04-16T10:00:00Z | 0       |
+
+    @LOY-EXP-003 @AC3 @P1 @tech-error-guessing
+    Scenario: A new earning does not extend the life of older points
+      Given a "standard" member holding 100 points earned at "2026-01-15T10:00:00Z"
+      And an order with an eligible amount of 50.00 EUR was delivered to the member at "2027-01-10T10:00:00Z"
+      When the current time is "2027-01-16T10:00:00Z"
+      Then the member's balance is 50 points
+
+    @LOY-EXP-004 @AC3 @AC6 @P2 @tech-state-transition
+    Scenario: The 12 months start at delivery, not at order placement
+      Given a "standard" member with a balance of 0 points
+      And the member placed an order with an eligible amount of 80.00 EUR at "2026-01-10T10:00:00Z"
+      When the order becomes "delivered" at "2026-01-20T10:00:00Z"
+      Then the member holds 80 points that expire at "2027-01-20T10:00:00Z"
+
+    @LOY-EXP-005 @AC3 @P3 @tech-boundary-value-analysis @Q5
+    Scenario: Points earned on 29 February expire on 28 February of the next year
+      Given a "standard" member with a balance of 0 points
+      And the member has a shipped order with an eligible amount of 80.00 EUR
+      When the order becomes "delivered" at "2028-02-29T10:00:00Z"
+      Then the member holds 80 points that expire at "2029-02-28T10:00:00Z"
+
+    @LOY-EXP-006 @AC3 @AC4 @P1 @tech-decision-table
+    Scenario: Only the unused part of an earning expires
+      Given a member holding these points:
+        | earned at            | points |
+        | 2026-01-15T10:00:00Z | 300    |
+        | 2026-04-15T10:00:00Z | 250    |
+      And the member redeemed 100 points at "2026-06-15T10:00:00Z"
+      When the current time is "2027-01-16T10:00:00Z"
+      Then the member's balance is 250 points
+
+    @LOY-EXP-007 @AC3 @AC4 @P2 @tech-state-transition @Q13
+    Scenario: Points redeemed before their expiry stay valid for an order delivered after it
+      Given a member who placed an order at "2027-01-14T10:00:00Z" redeeming 500 points earned at "2026-01-15T10:00:00Z"
+      When the order becomes "delivered" at "2027-01-20T10:00:00Z"
+      Then the points discount of the order is still 5.00 EUR
+
+
+@US-005
+Feature: Delivery, cancellation and return of orders
+  As the loyalty programme
+  I want points to follow the real outcome of each order
+  So that only completed purchases are rewarded and refunded points are not lost
+
+  Background:
+    Given the current time is "2026-06-15T10:00:00Z"
+
+  Rule: AC6 - Points are earned only when the order is delivered
+
+    @LOY-LIFE-001 @AC6 @P1 @tech-state-transition
+    Scenario Outline: An order in status <status> has not earned points
+      Given a "standard" member with a balance of 0 points
+      And the member has an order with an eligible amount of 80.00 EUR
+      When the order becomes "<status>"
+      Then the member's balance is 0 points
+
+      Examples:
+        | status  |
+        | placed  |
+        | paid    |
+        | shipped |
+
+    @LOY-LIFE-002 @AC6 @P2 @tech-state-transition @Q14
+    Scenario: Points of an undelivered order are shown as provisional
+      Given a "standard" member with a balance of 0 points
+      When the member places an order with an eligible amount of 80.00 EUR
+      Then the order shows 80 provisional points
+
+    @LOY-LIFE-003 @AC6 @P2 @tech-state-transition @Q14
+    Scenario: Provisional points are no longer shown once the order is delivered
+      Given a "standard" member with a shipped order showing 80 provisional points
+      When the order becomes "delivered"
+      Then the order shows 0 provisional points
+      And the order shows 80 earned points
+
+    @LOY-LIFE-004 @AC6 @P1 @tech-state-transition
+    Scenario: A cancelled order earns no points
+      Given a "standard" member with a balance of 40 points
+      And the member has a paid order with an eligible amount of 80.00 EUR
+      When the order becomes "cancelled"
+      Then the member's balance is 40 points
+
+    @LOY-LIFE-005 @AC6 @P1 @tech-state-transition @Q14
+    Scenario: Cancelling an order removes its provisional points
+      Given a "standard" member with a paid order showing 80 provisional points
+      When the order becomes "cancelled"
+      Then the order shows 0 provisional points
+
+    @LOY-LIFE-006 @AC6 @P2 @tech-error-guessing @Q19
+    Scenario: A delivery notified twice credits the points once
+      Given a "standard" member with a balance of 0 points
+      And the member has a shipped order with an eligible amount of 80.00 EUR
+      When the "delivered" notification of the order is received twice
+      Then the member's balance is 80 points
+
+  Rule: AC6 - A returned order earns no points
+
+    @LOY-LIFE-007 @AC6 @P1 @tech-state-transition
+    Scenario: Returning a delivered order reverses the points it earned
+      Given a member with a balance of 230 points, of which 80 were earned on order "A"
+      When order "A" becomes "returned"
+      Then the member's balance is 150 points
+
+    @LOY-LIFE-008 @AC6 @AC1 @P2 @tech-decision-table @Q15
+    Scenario: A partial return keeps the points of the items the member keeps
+      Given a "standard" member with a balance of 100 points, all earned on order "A" of 100.00 EUR eligible amount
+      When the member returns items of order "A" worth 30.50 EUR of eligible amount
+      Then the member's balance is 69 points
+
+    @LOY-LIFE-009 @AC6 @AC4 @P1 @tech-decision-table @Q12
+    Scenario: Returning an order whose points were already spent makes the balance negative
+      Given a member who earned 80 points on order "A" and has since redeemed 60 of them
+      And the member's balance is 20 points
+      When order "A" becomes "returned"
+      Then the member's balance is -60 points
+
+    @LOY-LIFE-010 @AC6 @AC3 @P2 @tech-decision-table @Q16
+    Scenario: Returning an order whose points have expired does not deduct them again
+      Given a member who earned 80 points on order "A" delivered at "2025-06-01T10:00:00Z" and redeemed none of them
+      And the member's balance is 150 points, all earned on other orders in 2026
+      When order "A" becomes "returned"
+      Then the member's balance is 150 points
+
+  Rule: AC5 - Redeemed points of a cancelled order come back with their original expiry date
+
+    @LOY-REF-001 @AC5 @P1 @tech-state-transition
+    Scenario: Cancelling an order returns the redeemed points
+      Given a member with a balance of 500 points
+      And the member has a paid order on which 1000 unexpired points were redeemed
+      When the order becomes "cancelled"
+      Then the member's balance is 1500 points
+
+    @LOY-REF-002 @AC5 @AC3 @P1 @tech-state-transition
+    Scenario: Returned points keep their original expiry date
+      Given a member with a balance of 0 points
+      And the member has a paid order on which 1000 points expiring at "2026-09-01T10:00:00Z" were redeemed
+      When the order becomes "cancelled"
+      Then the member holds 1000 points that expire at "2026-09-01T10:00:00Z"
+
+    @LOY-REF-003 @AC5 @AC4 @P1 @tech-decision-table
+    Scenario: Points taken from several earnings are each returned with their own expiry date
+      Given a member with a balance of 0 points
+      And the member has a paid order on which these points were redeemed:
+        | points | expires at           |
+        | 300    | 2026-09-01T10:00:00Z |
+        | 200    | 2026-12-01T10:00:00Z |
+      When the order becomes "cancelled"
+      Then the member holds exactly these points:
+        | points | expires at           |
+        | 300    | 2026-09-01T10:00:00Z |
+        | 200    | 2026-12-01T10:00:00Z |
+
+    @LOY-REF-004 @AC5 @AC3 @P1 @tech-state-transition
+    Scenario: Returned points expire at their original expiry date
+      Given a member whose only points are 1000 points returned by a cancellation and expiring at "2026-09-01T10:00:00Z"
+      When the current time is "2026-09-01T10:00:01Z"
+      Then the member's balance is 0 points
+
+    @LOY-REF-005 @AC5 @AC3 @P1 @tech-boundary-value-analysis @Q10
+    Scenario: Points whose original expiry date has passed are not usable after a cancellation
+      Given a member with a balance of 500 points
+      And the member has a paid order on which 1000 points expiring at "2026-06-14T10:00:00Z" were redeemed
+      When the order becomes "cancelled"
+      Then the member's balance is 500 points
+
+    @LOY-REF-006 @AC5 @P2 @tech-error-guessing @Q19
+    Scenario: A cancellation notified twice returns the points once
+      Given a member with a balance of 500 points
+      And the member has a paid order on which 1000 unexpired points were redeemed
+      When the "cancelled" notification of the order is received twice
+      Then the member's balance is 1500 points
+
+    @LOY-REF-007 @AC5 @AC6 @P1 @tech-decision-table @Q11
+    Scenario: A full return after delivery also gives back the redeemed points
+      Given a member with a balance of 100 points, all earned on order "A"
+      And 1000 unexpired points were redeemed on order "A"
+      When order "A" becomes "returned"
+      Then the member's balance is 1000 points
+
+    @LOY-REF-008 @AC5 @AC6 @P2 @tech-decision-table @Q15
+    Scenario: A partial return does not give back the redeemed points
+      Given a "standard" member with a balance of 100 points, all earned on order "A" of 100.00 EUR eligible amount
+      And 1000 unexpired points were redeemed on order "A"
+      When the member returns items of order "A" worth 30.00 EUR of eligible amount
+      Then the member's balance is 70 points
+
+
+@US-005
+Feature: Points history
+  As a loyalty member
+  I want every points movement to be recorded
+  So that my balance can be explained at any time
+
+  Rule: AC8 - Every movement is recorded with its timestamp and resulting balance
+
+    @LOY-HIST-001 @AC8 @AC6 @P1 @tech-equivalence-partitioning
+    Scenario: An earning is recorded
+      Given a "standard" member with a balance of 20 points
+      And the member has a shipped order with an eligible amount of 80.00 EUR
+      When the order becomes "delivered" at "2026-06-15T10:00:00Z"
+      Then the latest history entry is:
+        | type    | points | timestamp            | resulting balance |
+        | earning | +80    | 2026-06-15T10:00:00Z | 100               |
+
+    @LOY-HIST-002 @AC8 @AC4 @P1 @tech-equivalence-partitioning @Q13
+    Scenario: A redemption is recorded
+      Given a member with a balance of 1500 points
+      And a checkout with an eligible amount of 100.00 EUR on which 1000 points are applied
+      When the member places the order at "2026-06-15T10:00:00Z"
+      Then the latest history entry is:
+        | type       | points | timestamp            | resulting balance |
+        | redemption | -1000  | 2026-06-15T10:00:00Z | 500               |
+
+    @LOY-HIST-003 @AC8 @AC3 @P1 @tech-equivalence-partitioning @Q5
+    Scenario: An expiry is recorded
+      Given a member holding these points:
+        | earned at            | points |
+        | 2026-01-15T10:00:00Z | 100    |
+        | 2026-04-15T10:00:00Z | 250    |
+      When the current time is "2027-01-16T10:00:00Z"
+      Then the latest history entry is:
+        | type   | points | timestamp            | resulting balance |
+        | expiry | -100   | 2027-01-15T10:00:00Z | 250               |
+
+    @LOY-HIST-004 @AC8 @AC6 @P1 @tech-equivalence-partitioning
+    Scenario: The reversal of an earning is recorded
+      Given a member with a balance of 230 points, of which 80 were earned on order "A"
+      And no points were redeemed on order "A"
+      When order "A" becomes "returned" at "2026-06-15T10:00:00Z"
+      Then the latest history entry is:
+        | type     | points | timestamp            | resulting balance |
+        | reversal | -80    | 2026-06-15T10:00:00Z | 150               |
+
+    @LOY-HIST-005 @AC8 @AC5 @P1 @tech-equivalence-partitioning @Q14
+    Scenario: The return of redeemed points is recorded
+      Given a member with a balance of 500 points
+      And the member has a paid order on which 1000 unexpired points were redeemed
+      When the order becomes "cancelled" at "2026-06-15T10:00:00Z"
+      Then the history contains this entry for the order:
+        | type     | points | timestamp            | resulting balance |
+        | reversal | +1000  | 2026-06-15T10:00:00Z | 1500              |
+
+    @LOY-HIST-006 @AC8 @AC5 @AC3 @P2 @tech-decision-table @Q10
+    Scenario: Points returned after their expiry date are recorded as returned then expired
+      Given a member with a balance of 500 points
+      And the member has a paid order on which 1000 points expiring at "2026-06-14T10:00:00Z" were redeemed
+      When the order becomes "cancelled" at "2026-06-15T10:00:00Z"
+      Then the history contains these entries in this order:
+        | type     | points | timestamp            | resulting balance |
+        | reversal | +1000  | 2026-06-15T10:00:00Z | 1500              |
+        | expiry   | -1000  | 2026-06-15T10:00:00Z | 500               |
+
+    @LOY-HIST-007 @AC8 @AC6 @P2 @tech-decision-table @Q14
+    Scenario: The reversal of provisional points is recorded without changing the balance
+      Given a "standard" member with a balance of 40 points
+      And the member has a paid order showing 80 provisional points and no redeemed points
+      When the order becomes "cancelled" at "2026-06-15T10:00:00Z"
+      Then the latest history entry is:
+        | type                 | points | timestamp            | resulting balance |
+        | provisional reversal | 80     | 2026-06-15T10:00:00Z | 40                |
+
+    @LOY-HIST-008 @AC8 @AC4 @P2 @tech-decision-table @Q18
+    Scenario: A redemption that uses several earnings is recorded as one entry
+      Given a member holding these points:
+        | earned at            | points |
+        | 2026-01-10T10:00:00Z | 300    |
+        | 2026-03-10T10:00:00Z | 500    |
+      And a checkout with an eligible amount of 100.00 EUR on which 400 points are applied
+      When the member places the order at "2026-06-15T10:00:00Z"
+      Then the history contains exactly 1 "redemption" entry for the order
+      And that entry shows -400 points and a resulting balance of 400
+
+    @LOY-HIST-009 @AC8 @AC4 @P2 @tech-error-guessing @Q8
+    Scenario: A refused redemption is not recorded
+      Given a member with a balance of 500 points and 3 history entries
+      And a checkout with an eligible amount of 100.00 EUR
+      When the member applies 501 points
+      Then the history still contains 3 entries
+
+    @LOY-HIST-010 @AC8 @AC1 @P3 @tech-boundary-value-analysis @Q18
+    Scenario: A delivered order worth 0 points creates no history entry
+      Given a "standard" member with a balance of 0 points and an empty history
+      And the member has a shipped order with an eligible amount of 0.99 EUR
+      When the order becomes "delivered"
+      Then the history contains 0 entries
+
+    @LOY-HIST-011 @AC8 @AC3 @AC4 @AC6 @P1 @tech-use-case
+    Scenario: The history explains the balance over a full points life cycle
+      Given a new "standard" member with an empty history
+      And these events occurred for the member:
+        | at                   | event                                                        |
+        | 2026-01-10T10:00:00Z | order of 120.00 EUR eligible amount delivered                |
+        | 2026-03-10T10:00:00Z | order of 80.00 EUR eligible amount delivered                 |
+        | 2026-05-10T10:00:00Z | order of 20.00 EUR eligible amount placed with 150 points redeemed |
+      When the current time is "2027-03-11T10:00:00Z"
+      Then the history contains exactly these entries, the order of 20.00 EUR being still undelivered:
+        | type       | points | timestamp            | resulting balance |
+        | earning    | +120   | 2026-01-10T10:00:00Z | 120               |
+        | earning    | +80    | 2026-03-10T10:00:00Z | 200               |
+        | redemption | -150   | 2026-05-10T10:00:00Z | 50                |
+        | expiry     | -50    | 2027-03-10T10:00:00Z | 0                 |

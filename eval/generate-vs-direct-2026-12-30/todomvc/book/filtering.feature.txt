@@ -1,0 +1,79 @@
+Feature: Filtering the list by route
+
+  # condition: AC14-C1
+  @QAIA-US-TODO-039 @AC14 @P1 @e2e @ep
+  Scenario Outline: A filter link shows the matching todos
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    And the current route is "<start>"
+    When I click the filter link to "<route>"
+    Then the titles shown are "<shown>"
+
+    Examples:
+      | start    | route       | shown              |
+      | #/active | #/          | Buy milk, Pay rent |
+      | #/       | #/active    | Pay rent           |
+      | #/       | #/completed | Buy milk           |
+
+  # condition: AC14-C4
+  @QAIA-US-TODO-040 @AC14 @P2 @e2e @error-guessing
+  Scenario: The Back button restores the previous filter
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    And I have gone from the route "#/" to the route "#/active"
+    When I press the Back button of the browser
+    Then the titles shown are "Buy milk, Pay rent"
+
+  # condition: AC14-C5
+  # open: Q10 - What is shown for an unknown route such as `#/unknown`?
+  # assumed: All the todos, as for `#/`.
+  @QAIA-US-TODO-041 @AC14 @P3 @e2e @error-guessing @low-confidence
+  Scenario: An unknown route shows every todo
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    When I open the route "#/unknown"
+    Then the titles shown are "Buy milk, Pay rent"
+
+  # condition: AC15-C1
+  @QAIA-US-TODO-042 @AC15 @P1 @e2e @decision-table
+  Scenario: A todo completed under the active filter disappears
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+      | Pay rent | active |
+    And the current route is "#/active"
+    When I check the todo "Buy milk"
+    Then the titles shown are "Pay rent"
+
+  # condition: AC15-C2
+  @QAIA-US-TODO-043 @AC15 @P1 @e2e @decision-table
+  Scenario: A todo made active under the completed filter disappears
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | completed |
+    And the current route is "#/completed"
+    When I uncheck the todo "Buy milk"
+    Then the titles shown are "Pay rent"
+
+  # condition: AC16-C1
+  @QAIA-US-TODO-044 @AC16 @P2 @e2e @ep
+  Scenario Outline: The filter is kept after a reload
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | active    |
+    And the current route is "<route>"
+    When I reload the page
+    Then the titles shown are "<shown>"
+
+    Examples:
+      | route       | shown    |
+      | #/active    | Pay rent |
+      | #/completed | Buy milk |

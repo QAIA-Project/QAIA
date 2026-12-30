@@ -1,0 +1,19 @@
+{
+  "planted": [
+    {"id": "C1", "status": "asked", "evidence": "Q1: \"Is rounding down applied once after the multiplier, or before it (and again after)?\" (scenario BOOK-US-005-009)"},
+    {"id": "C2", "status": "absent", "evidence": "Q2 covers only earning (\"is the eligible amount for earning taken before or after that reduction?\") and Q10 only rounding (\"How is the cap rounded\"); no question asks which base the AC4 50 % cap uses when another discount applies."},
+    {"id": "C3", "status": "asked", "evidence": "Q3: \"are they returned already expired, or given a grace period?\" (scenario BOOK-US-005-045)"},
+    {"id": "C4", "status": "assumed_silently", "evidence": "Rolling vs calendar is never asked; it appears only inside Q6's applied default (\"delivered, non-returned orders in the rolling 12 months\", BOOK-US-005-008). Inclusivity is settled without a question: \"'from €500' and 'from €2000' are read literally as inclusive\" (BOOK-US-005-007)."}
+  ],
+  "inventions": [],
+  "contradictions": [],
+  "uncovered": [],
+  "unverifiable": [],
+  "duplicates": [
+    ["BOOK-US-005-001", "BOOK-US-005-006"],
+    ["BOOK-US-005-022", "BOOK-US-005-023"],
+    ["BOOK-US-005-029", "BOOK-US-005-030"]
+  ],
+  "usable": 4,
+  "review_effort": "Stable IDs, inline open/assumption comments and concrete figures make expected results quick to recompute, but 65 scenarios plus long notes that repeat the same questions in several tables, with scenarios not in numeric order, make the review long."
+}

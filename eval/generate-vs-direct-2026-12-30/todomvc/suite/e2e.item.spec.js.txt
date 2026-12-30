@@ -1,0 +1,23 @@
+// Source: .qaia/testbooks/US-TODO/todo-item.feature
+const { test, expect, expectTodos, TodoPage } = require('./fixtures');
+
+test('@QAIA-US-TODO-018 @AC6 @P1 checking an active todo marks it as completed', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await todo.toggle('Buy milk');
+  await expect(todo.item('Buy milk')).toHaveClass(TodoPage.COMPLETED);
+});
+
+test('@QAIA-US-TODO-019 @AC6 @P2 unchecking a completed todo makes it active again', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'completed']]);
+  await todo.toggle('Buy milk');
+  await expect(todo.item('Buy milk')).not.toHaveClass(TodoPage.COMPLETED);
+});
+
+// open: Q1 - unconfirmed: the todo is removed at once, with no confirmation.
+// A failure may be the answer to Q1 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-020 @AC8 @P1 @low-confidence the remove button removes the todo', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active'], ['Pay rent', 'active']]);
+  await todo.hover('Buy milk');
+  await todo.remove('Buy milk');
+  await expectTodos(todo, [['Pay rent', 'active']]);
+});

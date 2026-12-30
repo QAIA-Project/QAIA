@@ -1,0 +1,84 @@
+// Source: .qaia/testbooks/US-TODO/todo-creation.feature
+const { test, expect, expectTodos, expectWholeList } = require('./fixtures');
+
+test('@QAIA-US-TODO-001 @AC1 @P2 the list and the footer appear with the first todo', async ({ todo, given }) => {
+  await given.emptyList();
+  await todo.add('Buy milk');
+  await expect(todo.main, '#main, the id the requirement names').toBeVisible();
+  await expect(todo.footer, '#footer, the id the requirement names').toBeVisible();
+});
+
+test('@QAIA-US-TODO-002 @AC1 @P2 the list area and the footer disappear with the last todo', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'completed']]);
+  // Control: "hidden" is also true of an element that does not exist.
+  await expect(todo.main, 'control: #main is visible before').toBeVisible();
+  await expect(todo.footer, 'control: #footer is visible before').toBeVisible();
+  await todo.clearCompleted();
+  await expect(todo.main).toBeHidden();
+  await expect(todo.footer).toBeHidden();
+});
+
+// open: Q4 - unconfirmed: they stay visible when the filter matches nothing.
+// A failure may be the answer to Q4 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-003 @AC1 @P2 @low-confidence the list area and the footer stay when the filter matches nothing', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await todo.openRoute('#/completed');
+  await expect(todo.main, '#main, the id the requirement names').toBeVisible();
+  await expect(todo.footer, '#footer, the id the requirement names').toBeVisible();
+});
+
+test('@QAIA-US-TODO-004 @AC3 @P1 a new todo goes to the end of the list', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active'], ['Pay rent', 'active']]);
+  await todo.add('Call Anna');
+  await expect(todo.titles).toHaveText(['Buy milk', 'Pay rent', 'Call Anna']);
+});
+
+for (const [name, content] of [['no text', ''], ['only spaces', '   ']]) {
+  test(`@QAIA-US-TODO-005 @AC3 @P2 @negative a blank title creates no todo [${name}]`, async ({ todo, given }) => {
+    await given.todos([['Buy milk', 'active']]);
+    await todo.typeInto(todo.newTodo, content);
+    await expect(todo.newTodo, 'PRECONDITION: content of the input').toHaveValue(content);
+    await todo.newTodo.press('Enter');
+    await todo.settle();
+    await expectTodos(todo, [['Buy milk', 'active']]);
+  });
+}
+
+// open: Q7 - unconfirmed: the input keeps its content.
+// A failure may be the answer to Q7 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-006 @AC3 @P3 @low-confidence spaces that create no todo stay in the input', async ({ todo, given }) => {
+  await given.emptyList();
+  await todo.typeInto(todo.newTodo, '   ');
+  await expect(todo.newTodo, 'PRECONDITION: content of the input').toHaveValue('   ');
+  await todo.newTodo.press('Enter');
+  await todo.settle();
+  await expect(todo.newTodo).toHaveValue('   ');
+});
+
+// open: Q8 - unconfirmed: both todos are kept.
+// A failure may be the answer to Q8 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-007 @AC3 @P3 @low-confidence two todos can have the same title', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await todo.add('Buy milk');
+  await expect(todo.titles).toHaveText(['Buy milk', 'Buy milk']);
+});
+
+// open: Q9 - unconfirmed: markup is shown exactly as typed.
+// A failure may be the answer to Q9 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-008 @AC3 @P1 @low-confidence HTML markup in a title is shown as plain text', async ({ todo, given }) => {
+  await given.emptyList();
+  await todo.add('<b>Buy milk</b>');
+  await expect(todo.titles).toHaveText(['<b>Buy milk</b>']);
+});
+
+// open: Q5 - unconfirmed: the todo is created, but not shown until the filter changes.
+// A failure may be the answer to Q5 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-009 @AC3 @P3 @low-confidence a todo created under the completed filter is not shown', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'completed'], ['Pay rent', 'completed']]);
+  await given.route('#/completed');
+  await todo.add('Call Anna');
+  await todo.settle();
+  await expect(todo.titles).toHaveText(['Buy milk', 'Pay rent']);
+  // Second half of the book's assumption: it was created. Without it, a lost todo would pass.
+  await expectWholeList(todo, [['Buy milk', 'completed'], ['Pay rent', 'completed'], ['Call Anna', 'active']]);
+});

@@ -1,0 +1,4 @@
+C1: AC1 with AC2: is rounding down applied before or after the tier multiplier?
+C2: AC4: is the "eligible amount" of the 50 % cap taken before or after any other discount?
+C3: AC3 with AC5: points returned with an original expiry date that is already past: returned expired, or with a grace period?
+C4: AC2: is "in 12 months" rolling or calendar, and is the threshold inclusive at exactly 500 euros?

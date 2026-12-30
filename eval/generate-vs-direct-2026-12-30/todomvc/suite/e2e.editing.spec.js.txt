@@ -1,0 +1,81 @@
+// Source: .qaia/testbooks/US-TODO/todo-editing.feature
+const { test, expect, expectTodos, TodoPage } = require('./fixtures');
+
+const EVENTS = ['Enter', 'blur'];
+const BLANKS = [['no text', ''], ['only spaces', '   ']];
+
+test('@QAIA-US-TODO-021 @AC7 @P2 double-clicking the label starts editing', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await todo.startEditing('Buy milk');
+  // The only item of the list; its label may be hidden or gone while it is edited.
+  await expect(todo.items).toHaveClass(TodoPage.EDITING);
+});
+
+test('@QAIA-US-TODO-022 @AC7 @P2 the edit input holds the current title', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await todo.startEditing('Buy milk');
+  await expect(todo.editInput).toHaveValue('Buy milk');
+});
+
+test('@QAIA-US-TODO-023 @AC7 @P2 the edit input has the focus', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await todo.startEditing('Buy milk');
+  await expect(todo.editInput).toBeFocused();
+});
+
+for (const event of EVENTS) {
+  test(`@QAIA-US-TODO-024 @AC9 @P1 leaving the edit saves the new title [${event}]`, async ({ todo, given }) => {
+    await given.todos([['Buy milk', 'active']]);
+    await given.editing('Buy milk', 'Buy bread');
+    await todo.leaveEditWith(event);
+    await expectTodos(todo, [['Buy bread', 'active']]);
+  });
+}
+
+for (const event of EVENTS) {
+  test(`@QAIA-US-TODO-025 @AC9 @P2 saving the edit ends editing mode [${event}]`, async ({ todo, given }) => {
+    await given.todos([['Buy milk', 'active']]);
+    await given.editing('Buy milk', 'Buy bread');
+    await expect(todo.editingItems, 'control: one item has the class before').toHaveCount(1);
+    await todo.leaveEditWith(event);
+    await expect(todo.editingItems).toHaveCount(0);
+  });
+}
+
+for (const [name, content] of BLANKS) {
+  for (const event of EVENTS) {
+    test(`@QAIA-US-TODO-026 @AC9 @P1 saving a blank title destroys the todo [${name}, ${event}]`, async ({ todo, given }) => {
+      await given.todos([['Buy milk', 'active'], ['Pay rent', 'active']]);
+      await given.editing('Buy milk', content);
+      await todo.leaveEditWith(event);
+      await expectTodos(todo, [['Pay rent', 'active']]);
+    });
+  }
+}
+
+test('@QAIA-US-TODO-027 @AC10 @P1 Escape discards the new title', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await given.editing('Buy milk', 'Buy bread');
+  await todo.editInput.press('Escape');
+  await todo.settle();
+  // The label also reads "Buy milk" while the edit is still open: make sure that it was left.
+  await expect(todo.editInput).toBeHidden();
+  await expectTodos(todo, [['Buy milk', 'active']]);
+});
+
+test('@QAIA-US-TODO-028 @AC10 @P2 Escape ends editing mode', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await given.editing('Buy milk');
+  await expect(todo.editingItems, 'control: one item has the class before').toHaveCount(1);
+  await todo.editInput.press('Escape');
+  await expect(todo.editingItems).toHaveCount(0);
+});
+
+test('@QAIA-US-TODO-029 @AC10 @P1 Escape keeps a todo whose edit input was emptied', async ({ todo, given }) => {
+  await given.todos([['Buy milk', 'active']]);
+  await given.editing('Buy milk', '');
+  await todo.editInput.press('Escape');
+  await todo.settle();
+  await expect(todo.editInput).toBeHidden();
+  await expectTodos(todo, [['Buy milk', 'active']]);
+});

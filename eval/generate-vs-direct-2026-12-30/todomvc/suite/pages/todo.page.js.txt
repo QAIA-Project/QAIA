@@ -1,0 +1,171 @@
+// The single screen of the application. No assertion here: they live in the specs.
+//
+// Selectors rest on what the requirement fixes (<li>, <label>, `.destroy`, `.editing`, `completed`,
+// `#main`, `#footer`, the routes, "Clear completed") and on roles. Class names or placeholders that
+// the requirement does not mention are not used.
+const hasClass = (name) => new RegExp(`(^|\\s)${name}(\\s|$)`);
+const exactly = (text) =>
+  new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
+
+class TodoPage {
+  static COMPLETED = hasClass('completed');
+  static EDITING = hasClass('editing');
+
+  constructor(page, appUrl) {
+    this.page = page;
+    this.appUrl = appUrl;
+
+    this.main = page.locator('#main');
+    this.footer = page.locator('#footer');
+
+    // The inputs that belong to no list item: the new-todo input and "Mark all as complete".
+    this.newTodo = page.getByRole('textbox').and(page.locator(':not(li *)'));
+    this.markAll = page
+      .getByRole('checkbox', { includeHidden: true })
+      .and(page.locator(':not(li *)'));
+    this.markAllChecked = this.markAll.and(page.locator(':checked'));
+
+    // A todo is an <li> that holds an input; the filter links' <li>, if any, hold none.
+    this.items = page
+      .getByRole('listitem')
+      .filter({ has: page.locator('input') })
+      .filter({ visible: true });
+    this.titles = this.items.locator('label');
+    this.editingItems = page.locator('li.editing');
+    // By role, hence only while it is displayed.
+    this.editInput = this.items.getByRole('textbox');
+
+    this.counter = page.getByText(/\d+\s*items?\s+left/i);
+    this.clearCompletedButton = page.getByRole('button', { name: 'Clear completed' });
+  }
+
+  item(title) {
+    return this.items.filter({
+      has: this.page.locator('label').filter({ hasText: exactly(title) }),
+    });
+  }
+
+  // `#!/` is allowed by the requirement as well as `#/`.
+  filterLink(route) {
+    const path = route.replace(/^#/, '');
+    return this.page
+      .getByRole('link')
+      .and(this.page.locator(`a[href$="#${path}"], a[href$="#!${path}"]`));
+  }
+
+  async open() {
+    await this.page.goto(this.appUrl);
+    await this.newTodo.waitFor();
+  }
+
+  async reload() {
+    await this.settle();
+    await this.page.reload();
+    await this.newTodo.waitFor();
+  }
+
+  // Same effect as editing the address of the open page.
+  async openRoute(route) {
+    const bang = (await this.page.locator('a[href*="#!/"]').count()) > 0;
+    await this.page.evaluate((hash) => {
+      window.location.hash = hash;
+    }, bang ? route.replace(/^#/, '#!') : route);
+    await this.settle();
+  }
+
+  async goBack() {
+    await this.page.goBack();
+    await this.settle();
+  }
+
+  // Lets the page finish reacting before an absence or an unchanged state is read. There is no
+  // completion signal to wait for. 100 ms is an automation choice, not a requirement.
+  async settle() {
+    await this.page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100))),
+        ),
+    );
+  }
+
+  async typeInto(input, text) {
+    await input.press('ControlOrMeta+a');
+    await input.press('Delete');
+    if (text) await input.pressSequentially(text);
+  }
+
+  async add(title) {
+    await this.typeInto(this.newTodo, title);
+    await this.newTodo.press('Enter');
+  }
+
+  async toggle(title) {
+    await this.item(title).getByRole('checkbox').click();
+  }
+
+  // The native checkbox is often covered by its <label>: click what a person would click.
+  async toggleAll() {
+    const id = await this.markAll.getAttribute('id');
+    const label = this.page.locator(`label[for="${id}"]`);
+    const target = id && (await label.count()) && (await label.isVisible()) ? label : this.markAll;
+    await target.click();
+  }
+
+  async startEditing(title) {
+    await this.item(title).locator('label').dblclick();
+  }
+
+  async leaveEditWith(event) {
+    if (event === 'Enter') await this.editInput.press('Enter');
+    else await this.newTodo.click(); // blur: the focus really goes to another field
+  }
+
+  async hover(title) {
+    await this.item(title).hover();
+  }
+
+  async remove(title) {
+    await this.item(title).locator('.destroy').click();
+  }
+
+  async clearCompleted() {
+    await this.clearCompletedButton.click();
+  }
+
+  // What the list shows, in order: [title, 'active' | 'completed'].
+  async todos() {
+    return this.items.evaluateAll((items) =>
+      items.map((li) => [
+        li.querySelector('label')?.textContent.trim(),
+        li.classList.contains('completed') ? 'completed' : 'active',
+      ]),
+    );
+  }
+
+  // The first object in localStorage holding this title, whatever the entry's name and nesting.
+  async storedTodoKeys(title) {
+    return this.page.evaluate((wanted) => {
+      const find = (node) => {
+        if (!node || typeof node !== 'object') return null;
+        if (!Array.isArray(node) && Object.values(node).includes(wanted)) return Object.keys(node);
+        for (const child of Object.values(node)) {
+          const found = find(child);
+          if (found) return found;
+        }
+        return null;
+      };
+      for (let i = 0; i < localStorage.length; i++) {
+        try {
+          const found = find(JSON.parse(localStorage.getItem(localStorage.key(i))));
+          if (found) return found;
+        } catch {
+          // not JSON: not a todo
+        }
+      }
+      return null;
+    }, title);
+  }
+}
+
+module.exports = { TodoPage };

@@ -1,0 +1,35 @@
+const fs = require('fs');
+const { defineConfig, devices } = require('@playwright/test');
+
+// Use the browser Playwright installed; fall back to a system one only where that is missing.
+const { chromium } = require('@playwright/test');
+const fallback = '/opt/pw-browsers/chromium';
+const executablePath =
+  !fs.existsSync(chromium.executablePath()) && fs.existsSync(fallback) ? fallback : undefined;
+
+module.exports = defineConfig({
+  testDir: __dirname,
+  outputDir: 'results/artifacts',
+  // Retries stay at 0: an automatic retry hides exactly the instability a flakiness review looks for.
+  retries: 0,
+  // Every test has its own browser context, hence its own localStorage: nothing is shared.
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  timeout: 20_000, // automation choice, not a requirement
+  expect: { timeout: 3_000 }, // automation choice, not a requirement
+  reporter: [
+    ['list'],
+    ['junit', { outputFile: 'results/junit.xml' }],
+    ['json', { outputFile: 'results/results.json' }],
+    ['html', { outputFolder: 'results/html', open: 'never' }],
+  ],
+  use: { trace: 'off', screenshot: 'only-on-failure' },
+  // The book holds only @e2e scenarios, so there is no `api` project.
+  projects: [
+    {
+      name: 'e2e-desktop',
+      testMatch: /e2e\..*\.spec\.js/,
+      use: { ...devices['Desktop Chrome'], launchOptions: { executablePath } },
+    },
+  ],
+});

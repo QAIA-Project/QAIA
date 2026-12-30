@@ -1,0 +1,104 @@
+Feature: Creating todos and showing the list
+
+  # condition: AC1-C3
+  @QAIA-US-TODO-001 @AC1 @P2 @e2e @ep
+  Scenario: The list and the footer appear with the first todo
+    Given an empty todo list
+    When I add the todo "Buy milk"
+    Then "#main" is visible
+    And "#footer" is visible
+
+  # condition: AC1-C2
+  @QAIA-US-TODO-002 @AC1 @P2 @e2e @ep
+  Scenario: The list area and the footer disappear with the last todo
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+    When I click "Clear completed"
+    Then "#main" is hidden
+    And "#footer" is hidden
+
+  # condition: AC1-C4
+  # open: Q4 - Todos exist but the current filter shows none. Do `#main` and `#footer` stay visible?
+  # assumed: They stay visible: "no todos" means an empty list, not an empty view.
+  @QAIA-US-TODO-003 @AC1 @P2 @e2e @error-guessing @low-confidence
+  Scenario: The list area and the footer stay when the filter matches nothing
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    When I open the route "#/completed"
+    Then "#main" is visible
+    And "#footer" is visible
+
+  # condition: AC3-C1
+  @QAIA-US-TODO-004 @AC3 @P1 @e2e @ep
+  Scenario: A new todo goes to the end of the list
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+      | Pay rent | active |
+    When I type "Call Anna" in the new-todo input and press Enter
+    Then the list shows these titles in order:
+      | Buy milk  |
+      | Pay rent  |
+      | Call Anna |
+
+  # condition: AC3-C4, AC3-C5
+  @QAIA-US-TODO-005 @AC3 @P2 @negative @e2e @ep
+  Scenario Outline: A blank title creates no todo
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    And the new-todo input contains <content>
+    When I press Enter in the new-todo input
+    Then the list still contains only the todo "Buy milk"
+
+    Examples:
+      | content     |
+      | no text     |
+      | only spaces |
+
+  # condition: AC3-C6
+  # open: Q7 - Enter is pressed on an input holding only spaces. Is the input cleared?
+  # assumed: No, the input keeps its content.
+  @QAIA-US-TODO-006 @AC3 @P3 @e2e @error-guessing @low-confidence
+  Scenario: Spaces that create no todo stay in the input
+    Given an empty todo list
+    And the new-todo input contains "   "
+    When I press Enter in the new-todo input
+    Then the new-todo input contains "   "
+
+  # condition: AC3-C7
+  # open: Q8 - Can two todos have the same title?
+  # assumed: Yes, both are kept as separate todos.
+  @QAIA-US-TODO-007 @AC3 @P3 @e2e @error-guessing @low-confidence
+  Scenario: Two todos can have the same title
+    Given the todo list contains:
+      | title    | status |
+      | Buy milk | active |
+    When I add the todo "Buy milk"
+    Then the list shows these titles in order:
+      | Buy milk |
+      | Buy milk |
+
+  # condition: AC3-C8
+  # open: Q9 - How is a title containing HTML markup displayed?
+  # assumed: As plain text, exactly as typed.
+  @QAIA-US-TODO-008 @AC3 @P1 @e2e @error-guessing @low-confidence
+  Scenario: HTML markup in a title is shown as plain text
+    Given an empty todo list
+    When I add the todo "<b>Buy milk</b>"
+    Then the list shows the literal text "<b>Buy milk</b>"
+
+  # condition: AC3-C9
+  # open: Q5 - A todo is added while the filter is `#/completed`. Is it shown?
+  # assumed: It is created but not shown until the filter changes.
+  @QAIA-US-TODO-009 @AC3 @P3 @e2e @decision-table @low-confidence
+  Scenario: A todo created under the completed filter is not shown
+    Given the todo list contains:
+      | title    | status    |
+      | Buy milk | completed |
+      | Pay rent | completed |
+    And the current route is "#/completed"
+    When I add the todo "Call Anna"
+    Then the todo "Call Anna" is not shown

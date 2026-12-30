@@ -1,0 +1,66 @@
+// Source: .qaia/testbooks/US-TODO/mark-all-as-complete.feature
+const { test, expect, expectTodos, expectWholeList } = require('./fixtures');
+
+const BOTH_COMPLETED = [['Buy milk', 'completed'], ['Pay rent', 'completed']];
+const BOTH_ACTIVE = [['Buy milk', 'active'], ['Pay rent', 'active']];
+const MIXED = [['Buy milk', 'completed'], ['Pay rent', 'active']];
+
+test('@QAIA-US-TODO-010 @AC4 @P2 checking it completes a list of active todos', async ({ todo, given }) => {
+  await given.todos(BOTH_ACTIVE);
+  await todo.toggleAll();
+  await expectTodos(todo, BOTH_COMPLETED);
+});
+
+test('@QAIA-US-TODO-011 @AC4 @P1 checking it completes a mixed list', async ({ todo, given }) => {
+  await given.todos(MIXED);
+  await todo.toggleAll();
+  await expectTodos(todo, BOTH_COMPLETED);
+});
+
+test('@QAIA-US-TODO-012 @AC4 @P2 unchecking it makes every todo active', async ({ todo, given }) => {
+  await given.todos(BOTH_COMPLETED);
+  await expect(todo.markAll, 'control: checked before').toBeChecked();
+  await todo.toggleAll();
+  await expectTodos(todo, BOTH_ACTIVE);
+});
+
+// open: Q2 - unconfirmed: the todos hidden by the filter change too.
+// A failure may be the answer to Q2 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-013 @AC4 @P1 @low-confidence checking it also completes the todos hidden by the filter', async ({ todo, given }) => {
+  await given.todos(MIXED);
+  await given.route('#/completed');
+  await todo.toggleAll();
+  await expectWholeList(todo, BOTH_COMPLETED);
+});
+
+test('@QAIA-US-TODO-014 @AC5 @P2 it becomes checked when the last active todo is completed', async ({ todo, given }) => {
+  await given.todos(MIXED);
+  await expect(todo.markAll, 'control: unchecked before').not.toBeChecked();
+  await todo.toggle('Pay rent');
+  await expect(todo.markAll).toBeChecked();
+});
+
+test('@QAIA-US-TODO-015 @AC5 @P2 it becomes unchecked when one todo is made active again', async ({ todo, given }) => {
+  await given.todos(BOTH_COMPLETED);
+  await expect(todo.markAll, 'control: checked before').toBeChecked();
+  await todo.toggle('Pay rent');
+  await expect(todo.markAll).not.toBeChecked();
+});
+
+test('@QAIA-US-TODO-016 @AC5 @P1 it is cleared by the "Clear completed" button', async ({ todo, given }) => {
+  await given.todos(BOTH_COMPLETED);
+  await expect(todo.markAll, 'control: checked before').toBeChecked();
+  await todo.clearCompleted();
+  await expectTodos(todo, []);
+  // The list is now empty: the checkbox may be hidden or taken out of the page, but not checked.
+  await expect(todo.markAllChecked).toHaveCount(0);
+});
+
+// open: Q3 - unconfirmed: it becomes unchecked.
+// A failure may be the answer to Q3 rather than a defect: do not align the expected value with the app.
+test('@QAIA-US-TODO-017 @AC5 @P2 @low-confidence it becomes unchecked when an active todo is added', async ({ todo, given }) => {
+  await given.todos(BOTH_COMPLETED);
+  await expect(todo.markAll, 'control: checked before').toBeChecked();
+  await todo.add('Call Anna');
+  await expect(todo.markAll).not.toBeChecked();
+});

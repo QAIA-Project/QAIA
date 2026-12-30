@@ -1,0 +1,526 @@
+Feature: Loyalty points after a cancellation or a return
+
+  # condition: AC5-C1
+  @BOOK-US-005-043 @AC5 @P1 @e2e @state-transition
+  Scenario: A cancelled order returns the redeemed points with their original expiry date
+    Given a member who redeemed 500 points expiring on 2026-09-01 on an order
+    When the order is cancelled on 2026-03-10
+    Then the member has 500 points expiring on 2026-09-01
+
+  # condition: AC5-C2
+  @BOOK-US-005-044 @AC5 @P1 @e2e @state-transition
+  Scenario: Points redeemed from two earnings each recover their own expiry date
+    Given a member who redeemed 300 points expiring on 2026-09-01 and 200 points expiring on 2026-11-01 on one order
+    When the order is cancelled on 2026-03-10
+    Then the member has 300 points expiring on 2026-09-01
+    And the member has 200 points expiring on 2026-11-01
+
+  # condition: AC5-C3
+  @BOOK-US-005-045 @AC5 @P1 @e2e @state-transition @low-confidence
+  Scenario: Points refunded after their original expiry date are not usable
+    # open: Q7
+    Given a member with a balance of 0 points who redeemed 500 points expiring on 2026-03-01 on an order placed on 2026-02-20
+    When the order is cancelled on 2026-03-10
+    Then the member's balance is 0 points
+
+  # condition: AC5-C4
+  @BOOK-US-005-046 @AC5 @P2 @e2e @state-transition
+  Scenario: A second redemption and cancellation does not move the expiry date
+    Given a member whose 500 points expiring on 2026-09-01 were redeemed, refunded by a cancellation, then redeemed on a second order
+    When the second order is cancelled on 2026-03-10
+    Then the member has 500 points expiring on 2026-09-01
+
+  # condition: AC5-C5
+  @BOOK-US-005-047 @AC5 @P1 @e2e @state-transition @low-confidence
+  Scenario: A returned order restores the redeemed points
+    # open: Q6
+    Given a member who redeemed 500 points expiring on 2026-09-01 on a delivered order
+    When the whole order is returned on 2026-03-10
+    Then the member has 500 points expiring on 2026-09-01
+
+  # condition: AC6-C3
+  @BOOK-US-005-048 @AC6 @P2 @e2e @state-transition
+  Scenario: An order cancelled before delivery earns no points
+    Given a standard member with a balance of 200 points
+    And the member has an undelivered order with an eligible amount of €100.00
+    When the order is cancelled
+    Then the member's balance is 200 points
+
+  # condition: AC6-C4
+  @BOOK-US-005-049 @AC6 @P2 @e2e @state-transition @low-confidence
+  Scenario: Pending points disappear when the order is cancelled
+    # assumption: Q15
+    Given a member with an undelivered order showing 100 pending points
+    When the order is cancelled
+    Then the member has 0 pending points
+
+  # condition: AC6-C5
+  @BOOK-US-005-050 @AC6 @P1 @e2e @state-transition
+  Scenario: A returned order loses the points it earned
+    Given a member with a balance of 300 points, 100 of them earned by a delivered order
+    When the whole order is returned
+    Then the member's balance is 200 points
+
+  # condition: AC6-C6
+  @BOOK-US-005-051 @AC6 @P1 @e2e @state-transition @low-confidence
+  Scenario: A return after the points were spent makes the balance negative
+    # open: Q5
+    Given a member with a balance of 20 points, after spending 80 of the 100 points earned by a delivered order
+    When the whole order is returned
+    Then the member's balance is -80 points
+
+  # condition: AC6-C9
+  @BOOK-US-005-052 @AC6 @P1 @e2e @ep @low-confidence
+  Scenario: A partial return removes the points of the returned items only
+    # open: Q6
+    Given a standard member with a balance of 300 points
+    And 100 of these points were earned by a delivered order of two items at €60.00 and €40.00
+    When the €40.00 item is returned
+    Then the member's balance is 260 points
+
+
+Feature: Member tiers and multipliers
+
+  # condition: AC2-C1
+  @BOOK-US-005-008 @AC2 @P1 @e2e @decision-table
+  Scenario Outline: The tier multiplier applies to the earned points
+    Given a <tier> member with a balance of 0 points
+    And the member has an undelivered order with an eligible amount of €100.00
+    When the order is delivered
+    Then the member's balance is <points> points
+
+    Examples:
+      | tier     | points |
+      | standard | 100    |
+      | silver   | 150    |
+      | gold     | 200    |
+
+  # condition: AC2-C2
+  @BOOK-US-005-009 @AC2 @P1 @e2e @boundary
+  Scenario Outline: The tier follows the amount spent in 12 months
+    Given a member who spent €<spent> on goods in the last 12 months
+    When the member's tier is determined
+    Then the member's tier is <tier>
+
+    Examples:
+      | spent   | tier     |
+      | 499.99  | standard |
+      | 500.00  | silver   |
+      | 500.01  | silver   |
+      | 1999.99 | silver   |
+      | 2000.00 | gold     |
+      | 2000.01 | gold     |
+
+  # condition: AC2-C3
+  @BOOK-US-005-010 @AC2 @P2 @e2e @boundary
+  Scenario: A half point produced by the multiplier is rounded down
+    Given a silver member with a balance of 0 points
+    And the member has an undelivered order with an eligible amount of €33.00
+    When the order is delivered
+    Then the member's balance is 49 points
+
+  # condition: AC2-C4
+  @BOOK-US-005-011 @AC2 @P1 @e2e @boundary @low-confidence
+  Scenario: The multiplier is applied before rounding down
+    # open: Q1
+    Given a silver member with a balance of 0 points
+    And the member has an undelivered order with an eligible amount of €33.50
+    When the order is delivered
+    Then the member's balance is 50 points
+
+  # condition: AC2-C5
+  @BOOK-US-005-012 @AC2 @P2 @e2e @ep
+  Scenario: Spend older than 12 months does not count towards the tier
+    Given a member with a €600.00 order delivered 13 months ago
+    And a €100.00 order delivered 1 month ago
+    When the member's tier is determined
+    Then the member's tier is standard
+
+  # condition: AC2-C6
+  @BOOK-US-005-013 @AC2 @P2 @e2e @ep @low-confidence
+  Scenario: Spend from the previous calendar year counts while it is under 12 months old
+    # open: Q3
+    Given today is 2026-03-10
+    And a member whose only order, of €500.00, was delivered on 2025-10-10
+    When the member's tier is determined
+    Then the member's tier is silver
+
+  # condition: AC2-C7
+  @BOOK-US-005-014 @AC2 @P2 @e2e @ep @low-confidence
+  Scenario: Shipping does not count towards the tier
+    # open: Q3
+    Given a member who spent €490.00 on goods and €20.00 on shipping in the last 12 months
+    When the member's tier is determined
+    Then the member's tier is standard
+
+  # condition: AC2-C8
+  @BOOK-US-005-015 @AC2 @P1 @e2e @state-transition @low-confidence
+  Scenario: The order that crosses a threshold earns at the previous tier
+    # open: Q4
+    Given a standard member with a balance of 0 points who spent €450.00 on goods in the last 12 months
+    And the member has an undelivered order with an eligible amount of €100.00
+    When the order is delivered
+    Then the member's balance is 100 points
+
+  # condition: AC7-C1
+  @BOOK-US-005-016 @AC7 @P2 @e2e @state-transition
+  Scenario: A downgrade keeps the points earned at the higher multiplier
+    Given a gold member with a balance of 200 points earned on a €100.00 order
+    When the member is downgraded to silver
+    Then the member's balance is 200 points
+
+  # condition: AC7-C2
+  @BOOK-US-005-017 @AC7 @P2 @e2e @state-transition
+  Scenario: An order placed after a downgrade earns at the new tier
+    Given a member downgraded from gold to silver with a balance of 200 points
+    And the member placed an order with an eligible amount of €100.00 after the downgrade
+    When the order is delivered
+    Then the member's balance is 350 points
+
+  # condition: AC7-C3
+  @BOOK-US-005-018 @AC7 @P2 @e2e @state-transition @low-confidence
+  Scenario: An order placed before a downgrade and delivered after it earns at the new tier
+    # open: Q4
+    Given a member with a balance of 200 points who placed an order with an eligible amount of €100.00 as gold
+    And the member was then downgraded to silver
+    When the order is delivered
+    Then the member's balance is 350 points
+
+
+Feature: Loyalty points earning
+
+  # condition: AC1-C1
+  @BOOK-US-005-001 @AC1 @P1 @e2e @boundary
+  Scenario Outline: Points are rounded down to the whole euro
+    Given a standard member with a balance of 0 points
+    And the member has an undelivered order with an eligible amount of €<amount>
+    When the order is delivered
+    Then the member's balance is <points> points
+
+    Examples:
+      | amount | points |
+      | 0.99   | 0      |
+      | 1.00   | 1      |
+      | 33.00  | 33     |
+      | 33.01  | 33     |
+      | 33.99  | 33     |
+
+  # condition: AC1-C2
+  @BOOK-US-005-002 @AC1 @P1 @e2e @ep
+  Scenario Outline: Shipping and taxes earn no points
+    Given a standard member with a balance of 0 points
+    And the member has an undelivered order with €80.00 of goods, €<shipping> of shipping and €<taxes> of taxes
+    When the order is delivered
+    Then the member's balance is 80 points
+
+    Examples:
+      | shipping | taxes |
+      | 6.00     | 0.00  |
+      | 0.00     | 16.00 |
+
+  # condition: AC1-C3
+  @BOOK-US-005-003 @AC1 @P1 @e2e @decision-table @low-confidence
+  Scenario: An order partly paid with points earns on the amount left after the points discount
+    # open: Q2
+    Given a standard member with a balance of 0 points
+    And the member has an undelivered order with an eligible amount of €100.00, of which €20.00 was paid with points
+    When the order is delivered
+    Then the member's balance is 80 points
+
+  # condition: AC1-C4
+  @BOOK-US-005-004 @AC1 @P2 @e2e @ep @low-confidence
+  Scenario: A guest order earns no points
+    # open: Q11
+    Given a guest shopper with an undelivered order with an eligible amount of €100.00
+    When the order is delivered
+    Then the order shows no earned points
+
+  # condition: AC6-C1
+  @BOOK-US-005-005 @AC6 @P1 @e2e @state-transition
+  Scenario: Delivery credits the points of the order
+    Given a standard member with a balance of 200 points
+    And the member has an undelivered order with an eligible amount of €100.00
+    When the order is delivered
+    Then the member's balance is 300 points
+
+  # condition: AC6-C2
+  @BOOK-US-005-006 @AC6 @P1 @e2e @state-transition
+  Scenario: An order that is not delivered yet credits no points
+    Given a standard member with a balance of 200 points
+    When the member confirms an order with an eligible amount of €100.00
+    Then the member's balance is 200 points
+
+  # condition: AC6-C8
+  @BOOK-US-005-007 @AC6 @P1 @e2e @error-guessing
+  Scenario: A delivery reported twice credits the points once
+    Given a standard member with a balance of 300 points
+    And 100 of these points were earned by a delivered order
+    When the delivery of that order is reported a second time
+    Then the member's balance is 300 points
+
+
+Feature: Loyalty points expiry
+
+  # condition: AC3-C1
+  @BOOK-US-005-019 @AC3 @P1 @e2e @boundary
+  Scenario Outline: Points are usable until 12 months after they are earned
+    Given a member whose only points are 500 points earned on 2026-01-15
+    When the member views the balance on <date>
+    Then the member's balance is <points> points
+
+    Examples:
+      | date       | points |
+      | 2027-01-14 | 500    |
+      | 2027-01-16 | 0      |
+
+  # condition: AC3-C2
+  @BOOK-US-005-020 @AC3 @P1 @e2e @boundary @low-confidence
+  Scenario: Points are expired on the 12-month date itself
+    # open: Q10
+    Given a member whose only points are 500 points earned on 2026-01-15
+    When the member views the balance on 2027-01-15
+    Then the member's balance is 0 points
+
+  # condition: AC3-C3
+  @BOOK-US-005-021 @AC3 @P1 @e2e @ep
+  Scenario: Each earning expires on its own date
+    Given a member who earned 100 points on 2026-01-15 and 200 points on 2026-06-15
+    When the member views the balance on 2027-02-01
+    Then the member's balance is 200 points
+
+  # condition: AC3-C4
+  @BOOK-US-005-022 @AC3 @P2 @e2e @boundary
+  Scenario: The 12 months run from delivery, not from the order date
+    Given a member whose only points are 100 points from an order placed on 2026-01-10 and delivered on 2026-01-20
+    When the member views the balance on 2027-01-15
+    Then the member's balance is 100 points
+
+  # condition: AC3-C5
+  @BOOK-US-005-023 @AC3 @P2 @e2e @boundary @low-confidence
+  Scenario: Points earned on 29 February are still usable on 28 February of the next year
+    # open: Q10
+    Given a member whose only points are 500 points earned on 2028-02-29
+    When the member views the balance on 2029-02-28
+    Then the member's balance is 500 points
+
+  # condition: AC3-C6
+  @BOOK-US-005-024 @AC3 @P1 @e2e @negative @state-transition
+  Scenario: Expired points cannot be redeemed
+    Given a member whose only points are 500 points earned on 2026-01-15
+    And the member is at checkout on 2027-01-20 with an eligible amount of €100.00
+    When the member asks to redeem 500 points
+    Then the redemption is refused
+
+
+Feature: Loyalty points history
+
+  # condition: AC8-C1
+  @BOOK-US-005-053 @AC8 @P1 @e2e @ep
+  Scenario Outline: Every points operation is recorded with its timestamp and resulting balance
+    Given a standard member with a balance of 500 points
+    And <situation>
+    When <event>
+    Then the points history shows a new "<type>" entry of <change> points dated at the time of the operation
+    And the resulting balance of that entry is <balance> points
+
+    Examples:
+      | type       | situation                                               | event                                                | change | balance |
+      | earning    | an undelivered order with an eligible amount of €100.00 | the order is delivered                               | +100   | 600     |
+      | redemption | a checkout with an eligible amount of €100.00           | the member places the order with 200 points redeemed | -200   | 300     |
+      | expiry     | 150 of these points reach their expiry date today       | the expiry is processed                              | -150   | 350     |
+      | reversal   | 100 of these points were earned by a delivered order    | the whole order is returned                          | -100   | 400     |
+
+  # condition: AC8-C2
+  @BOOK-US-005-054 @AC8 @P2 @e2e @ep @low-confidence
+  Scenario: A refund of redeemed points is recorded as a reversal
+    # assumption: Q14
+    Given a member who redeemed 500 points on an order
+    When the order is cancelled
+    Then the points history shows a new "reversal" entry of +500 points
+
+  # condition: AC8-C3
+  @BOOK-US-005-055 @AC8 @P2 @e2e @ep @low-confidence
+  Scenario: A redemption over two earnings is recorded as one entry
+    # assumption: Q14
+    Given a member with 300 points earned on 2026-01-15 and 500 points earned on 2026-02-15
+    And the member is at checkout on 2026-03-10 with an eligible amount of €100.00
+    When the member places the order with 400 points redeemed
+    Then the points history shows one new "redemption" entry of -400 points
+
+  # condition: AC8-C4
+  @BOOK-US-005-056 @AC8 @P1 @e2e @error-guessing
+  Scenario: The last recorded balance matches the account balance
+    Given a member who earned 500 points, redeemed 200 points and then had 100 points expire
+    When the member views the points history
+    Then the resulting balance of the latest entry is 200 points
+    And the member's balance is 200 points
+
+
+Feature: Loyalty points redemption at checkout
+
+  # condition: AC4-C1
+  @BOOK-US-005-025 @AC4 @P2 @e2e @ep
+  Scenario Outline: 100 points are worth €1
+    Given a member at checkout with a balance of 2000 points and an eligible amount of €100.00
+    When the member redeems <points> points
+    Then the points discount is €<discount>
+
+    Examples:
+      | points | discount |
+      | 100    | 1.00     |
+      | 1000   | 10.00    |
+
+  # condition: AC4-C2
+  @BOOK-US-005-026 @AC4 @P1 @e2e @boundary
+  Scenario Outline: A redemption up to 50 % of the eligible amount is accepted
+    Given a member at checkout with a balance of 10000 points and an eligible amount of €100.00
+    When the member redeems <points> points
+    Then the points discount is €<discount>
+
+    Examples:
+      | points | discount |
+      | 4900   | 49.00    |
+      | 5000   | 50.00    |
+
+  # condition: AC4-C3
+  @BOOK-US-005-027 @AC4 @P1 @e2e @negative @boundary @low-confidence
+  Scenario: A redemption above 50 % of the eligible amount is refused
+    # open: Q9
+    Given a member at checkout with a balance of 10000 points and an eligible amount of €100.00
+    When the member asks to redeem 5100 points
+    Then the redemption is refused
+
+  # condition: AC4-C4
+  @BOOK-US-005-028 @AC4 @P1 @e2e @domain-analysis
+  Scenario Outline: Shipping and taxes do not raise the redemption cap
+    Given a member at checkout with a balance of 10000 points
+    And an order of €100.00 of goods, €<shipping> of shipping and €<taxes> of taxes
+    When the member asks to redeem 5500 points
+    Then the points discount does not exceed €50.00
+
+    Examples:
+      | shipping | taxes |
+      | 20.00    | 0.00  |
+      | 0.00     | 20.00 |
+      | 20.00    | 20.00 |
+
+  # condition: AC4-C5
+  @BOOK-US-005-029 @AC4 @P1 @e2e @ep
+  Scenario: The oldest points are consumed first
+    Given a member with 300 points earned on 2026-01-15 and 500 points earned on 2026-02-15
+    And the member is at checkout on 2026-03-10 with an eligible amount of €100.00
+    When the member places the order with 400 points redeemed
+    Then the member has 0 points left from 2026-01-15
+    And the member has 400 points left from 2026-02-15
+
+  # condition: AC4-C6
+  @BOOK-US-005-030 @AC4 @P2 @e2e @state-transition
+  Scenario: Expired points are skipped when the oldest points are consumed
+    Given a member with 300 points earned on 2025-01-15 and 500 points earned on 2026-02-15
+    And the member is at checkout on 2026-03-10 with an eligible amount of €100.00
+    When the member places the order with 400 points redeemed
+    Then the member has 100 points left from 2026-02-15
+
+  # condition: AC4-C8
+  @BOOK-US-005-031 @AC4 @P1 @e2e @negative @boundary
+  Scenario: A redemption above the balance is refused
+    Given a member at checkout with a balance of 300 points and an eligible amount of €100.00
+    When the member asks to redeem 400 points
+    Then the redemption is refused
+
+  # condition: AC4-C9
+  @BOOK-US-005-032 @AC4 @P2 @e2e @ep @low-confidence
+  Scenario: A quantity that is not a multiple of 100 can be redeemed
+    # open: Q8
+    Given a member at checkout with a balance of 500 points and an eligible amount of €100.00
+    When the member redeems 150 points
+    Then the points discount is €1.50
+
+  # condition: AC4-C10
+  @BOOK-US-005-033 @AC4 @P2 @e2e @boundary @low-confidence
+  Scenario: A cap falling on a fraction of a cent is rounded down
+    # open: Q8
+    Given a member at checkout with a balance of 5000 points and an eligible amount of €25.55
+    When the member asks to redeem 1278 points
+    Then the points discount does not exceed €12.77
+
+  # condition: AC4-C11
+  @BOOK-US-005-034 @AC4 @P1 @e2e @negative @ep @low-confidence
+  Scenario Outline: An invalid quantity of points is refused
+    # open: Q8
+    Given a member at checkout with a balance of 500 points and an eligible amount of €100.00
+    When the member asks to redeem <points> points
+    Then the redemption is refused
+
+    Examples:
+      | points |
+      | 0      |
+      | -100   |
+      | 100.5  |
+
+  # condition: AC4-C12
+  @BOOK-US-005-035 @AC4 @P2 @e2e @negative @ep @low-confidence
+  Scenario: A guest cannot redeem points
+    # open: Q11
+    Given a guest shopper at checkout with an eligible amount of €100.00
+    When the guest asks to redeem 100 points
+    Then the redemption is refused
+
+  # condition: AC4-C13
+  @BOOK-US-005-036 @AC4 @P1 @e2e @negative @error-guessing @low-confidence
+  Scenario: A member cannot redeem another member's points
+    # open: Q11
+    Given a member "A" with a balance of 500 points
+    And a member "B" at checkout with an eligible amount of €100.00
+    When member "B" asks to redeem 500 points of member "A"
+    Then the redemption is refused
+
+  # condition: AC4-C14
+  @BOOK-US-005-037 @AC4 @P2 @e2e @state-transition @low-confidence
+  Scenario: An abandoned checkout consumes no points
+    # assumption: Q12
+    Given a member with a balance of 500 points who applied 200 points at checkout
+    When the member leaves the checkout without confirming the order
+    Then the member's balance is 500 points
+
+  # condition: AC4-C15
+  @BOOK-US-005-038 @AC4 @P1 @e2e @negative @error-guessing @low-confidence
+  Scenario: The same points cannot be spent in two simultaneous checkouts
+    # assumption: Q12
+    Given a member with a balance of 500 points and two open checkouts, each with 500 points applied
+    And the order of the first checkout is confirmed
+    When the member confirms the order of the second checkout
+    Then the redemption is refused
+
+  # condition: AC4-C16
+  @BOOK-US-005-039 @AC4 @P1 @e2e @error-guessing @low-confidence
+  Scenario: A confirmation submitted twice consumes the points once
+    # assumption: Q12
+    Given a member with a balance of 500 points who applied 200 points at checkout
+    When the member submits the order confirmation twice in quick succession
+    Then the member's balance is 300 points
+
+  # condition: AC4-C17
+  @BOOK-US-005-040 @AC4 @P2 @e2e @ep @low-confidence
+  Scenario: Points earned the same day are consumed in order-reference order
+    # assumption: Q13
+    Given a member with 300 points from order "A-100" and 300 points from order "A-101", both earned on 2026-01-15
+    And the member is at checkout on 2026-03-10 with an eligible amount of €100.00
+    When the member places the order with 200 points redeemed
+    Then the member has 100 points left from order "A-100"
+
+  # condition: AC6-C7
+  @BOOK-US-005-041 @AC6 @P1 @e2e @negative @state-transition
+  Scenario: Points of an undelivered order cannot be redeemed
+    Given a member with a balance of 0 points and an undelivered order worth 500 points
+    And the member is at checkout with an eligible amount of €100.00
+    When the member asks to redeem 500 points
+    Then the redemption is refused
+
+  # condition: ALL-C1
+  @BOOK-US-005-042 @AC1 @AC4 @P1 @e2e @smoke
+  Scenario: A member earns points on one order and spends them on the next
+    Given a standard member whose first order, with an eligible amount of €400.00, was delivered
+    And the member is at checkout with a second order with an eligible amount of €100.00
+    When the member places the second order with all the earned points redeemed
+    Then the second order is placed with a points discount of €4.00
