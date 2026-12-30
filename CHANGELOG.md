@@ -12,6 +12,8 @@ the redesign of 2026-08-24 are summarised rather than itemised.
 
 ## 2026-12-30 — tag `v0.7.1-prealpha` · site and public pages, no plugin change
 
+The release also contains the five sections below, all merged the same day and not tagged separately.
+
 ### Fixed
 - The cost of `generate` is the one measured on 2026-12-30 everywhere it is quoted: 104k to 119k
   tokens against 64k to 72k for a direct prompt, about 1.6 times, with its limits. The July figure
@@ -27,7 +29,7 @@ the redesign of 2026-08-24 are summarised rather than itemised.
 - Every page fits a 375 px screen, code blocks take keyboard focus, and `site-qa` checks width, axe
   and excerpts in CI: 43 tests instead of 26 (#138).
 
-## 2026-12-30 — tag `v0.7.0-prealpha` · `qaia-core` 0.8.0
+## 2026-12-30 — `qaia-core` 0.8.0
 
 ### `qaia-core` 0.8.0: oracles corrected at their source
 
@@ -51,7 +53,7 @@ the redesign of 2026-08-24 are summarised rather than itemised.
 - The Xray page no longer says TestRail is not covered (#164), and the decision trail names the current
   steps (#175).
 
-## 2026-12-30 — tag `v0.6.0-prealpha` · `qaia-playwright` 0.4.0
+## 2026-12-30 — `qaia-playwright` 0.4.0
 
 ### `qaia-playwright` 0.4.0: CI templates
 
@@ -79,7 +81,7 @@ The GitHub commands were run with Playwright 1.66.1. The GitLab template ran in 
 ### Outside the plugins
 - The repository CI runs on Node 24, and `check_ci_templates.py` fails when a template falls behind it.
 
-## 2026-12-30 — tag `v0.5.0-prealpha` · `qaia-score` 0.7.0
+## 2026-12-30 — `qaia-score` 0.7.0
 
 ### `qaia-score` 0.7.0: spec against suite, on real OpenAPI files
 
@@ -111,7 +113,7 @@ file, and it uses none of these forms: the rules are proven on constructed cases
 - `check_shipped_pages.py` runs in `make check`: no note cutting a sentence, no link in a command
   block, no reference to a script that is not shipped.
 
-## 2026-12-30 — tag `v0.4.0-prealpha` · `qaia-score` 0.6.0
+## 2026-12-30 — `qaia-score` 0.6.0
 
 ### `qaia-score` 0.6.0: the Gherkin scorer explains every point it takes
 
@@ -142,9 +144,9 @@ and three scores do.
 - `structural-pass.md` promised to report near-duplicates; it now describes the exact-copy rule and
   what it lets through (#152).
 
-## 2026-12-30 — tag `v0.3.0-prealpha` · `qaia-core` 0.7.0 · `qaia-playwright` 0.3.3 · `qaia-score` 0.5.0
+## 2026-12-30 — `qaia-core` 0.7.0 · `qaia-playwright` 0.3.3 · `qaia-score` 0.5.0
 
-Also contains everything merged since `v0.2.0-prealpha`, listed under the three versions below.
+Everything merged since `v0.2.0-prealpha` before that day is listed under the three versions below.
 
 ### `qaia-score` 0.5.0: the Playwright scorer reads what Playwright runs
 
