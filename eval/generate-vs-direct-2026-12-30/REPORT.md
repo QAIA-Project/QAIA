@@ -11,7 +11,7 @@ Deux mesures de la relance (#96 et #89). Les échecs d'abord.
    chargement). Au moins 7 des 28 vérifications que les auteurs de TodoMVC jugent utiles tombent là.
 3. **Le parcours complet trouve de vrais défauts chez un tiers.** Le cahier écrit depuis la seule
    spécification, automatisé puis rejoué sur 43 implémentations, révèle des écarts réels, dont
-   trois revérifiés par un script indépendant.
+   quatre, dans cinq applications, revérifiés par un script indépendant.
 4. **Le scoreur structurel mentait encore deux fois.** Corrigé dans la même PR.
 
 ## Mesure 1 : 12 passages, 2 bras, 2 exigences
