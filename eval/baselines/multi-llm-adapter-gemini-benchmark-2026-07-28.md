@@ -86,7 +86,9 @@ mieux formulé aide sur la forme, pas sur ce fond-là.
 
 ## Fichiers
 
-- `prompts/adapters/gemini/testbook-generate.md` — l'adapter lui-même.
+- `prompts/adapters/gemini/testbook-generate.md` — l'adapter lui-même. **Retiré le 2026-12-31**
+  (#178) : il imposait un plancher de 40 % de négatifs que l'ADR 0001 a retiré, d'autres identifiants
+  et aucune étiquette de niveau. Son texte de l'époque reste dans `prompt.txt`, ci-dessous.
 - `eval/baselines/benchmark-58/prompt.txt` — prompt complet envoyé (adapter + AC US-004).
 - `eval/baselines/benchmark-58/{gemini,groq,mistral}.txt` — réponses brutes.
 - `eval/baselines/benchmark-58/gemini.feature` — bloc Gherkin extrait, scoré par

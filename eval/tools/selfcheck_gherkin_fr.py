@@ -40,9 +40,11 @@ EXPECTED = {
 # Un etat constate est un resultat attendu ; un jugement ne l'est pas.
 STATES = ["la réservation est refusée", "les comptes ont été créés", "le créneau n'est plus proposé",
           "un message apparaît", "le panier est vide", "l'accès est interdit",
+          "le bouton est grisé", "la case est grisée", "les boutons sont grisés",
+          "les options sont grisées", "the button is greyed out", "the button is grayed out",
           "the booking is refused", "the slot is no longer offered", "the loan is <status>"]
 NOT_STATES = ["l'écran est joli", "tout est correct", "le système fonctionne",
-              "la commande refusée", "the page is nice", "the refused order", "the <role> is happy", "I feel <mood>", "the system works for <user>", "the user is happy"]
+              "la commande refusée", "le bouton grisé", "le ciel est gris", "the page is nice", "the refused order", "the <role> is happy", "I feel <mood>", "the system works for <user>", "the user is happy"]
 
 
 def main():

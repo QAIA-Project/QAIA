@@ -17,7 +17,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCORERS = ("structural_score.py", "automation_score.py", "spec_suite_drift.py",
-           "validate_manifest.py")
+           "validate_manifest.py", "js_source.py")
 
 
 def main():

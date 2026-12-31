@@ -77,6 +77,19 @@ def gate_errors(score, gate):
     return errors
 
 
+def date_errors():
+    """Une heure lue ou la date seule ; jamais une forme bancale (#210)."""
+    failures = []
+    for at, refused in (("2026-07-23T10:04:00Z", False), ("2026-07-23T10:04:00+02:00", False),
+                        ("2026-07-23", False), ("2026-07-23T10:04", True), ("2026-07-23T", True),
+                        ("23/07/2026", True), ("", True)):
+        errors = []
+        V.check_datetime(at, "at", errors)
+        if bool(errors) != refused:
+            failures.append("date %r : %s" % (at, "acceptee" if refused else "refusee"))
+    return failures
+
+
 def call_errors():
     """Un argument oublie ou un manifeste illisible se dit, sans trace Python (#147)."""
     failures = []
@@ -97,7 +110,7 @@ def call_errors():
 
 
 def main():
-    failures = call_errors()
+    failures = call_errors() + date_errors()
     for score, gate, must_fail in GATES:
         if bool(gate_errors(score, gate)) != must_fail:
             failures.append("structural %d / %s : %s a tort"

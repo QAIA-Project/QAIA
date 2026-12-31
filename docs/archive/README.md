@@ -10,3 +10,6 @@ présent : [`../STATUS.md`](../STATUS.md) (deux nombres) et [`../ROADMAP.md`](..
 
 Le plus utile à relire : [`STATUS.md`](STATUS.md), le relevé chronologique complet de juillet à
 novembre 2026, et [`REVUE-2026-08-11.md`](REVUE-2026-08-11.md), la revue qui a le plus rapporté.
+
+[`us-002-journey-2026-08-10/`](us-002-journey-2026-08-10/README.md) est un parcours complet de
+`generate` 0.2.35, longtemps gardé à la racine du dépôt sous le nom `.qaia/`.

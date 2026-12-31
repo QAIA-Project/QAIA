@@ -39,7 +39,7 @@ producer — fix the source, re-project the manifest, never hand-edit the manife
   "usId": "US-001",                        // journey key (shared contract)
   "title": "Appointment booking",          // short, non-sensitive
   "status": "review",                       // draft | review | validated
-  "generatedAt": "2026-07-23T10:00:00Z",    // ISO 8601, last write
+  "generatedAt": "2026-07-23T10:00:00Z",    // last write, read from the clock (ISO 8601)
   "base": ".qaia",                          // configurable output root (shared rule 9)
 
   "producers": [                            // provenance chain, append-only
@@ -113,6 +113,11 @@ producer — fix the source, re-project the manifest, never hand-edit the manife
 
 ### Field rules
 
+- **`generatedAt` and every `at` are read from the system clock, never composed.** Run
+  `date -u +%Y-%m-%dT%H:%M:%SZ` just before writing. If no command can be run, write the date alone
+  (`2026-07-23`): the validator accepts it. A time nobody read, midnight included, is an invented value:
+  two runs once stamped `T00:00:00Z` four times, and the manifest could no longer say whether the
+  verdict came after the book (#210).
 - **`status`** is owned by the producing journey: `draft` while generating, `review` once a
   synthesis exists, `validated` only after a human sign-off is recorded. A gate verdict does
   **not** change `status` — a human does.

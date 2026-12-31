@@ -104,7 +104,7 @@ transparency, not as runtime code the plugin auto-executes.
 - **If a US-ID is given/confirmed**: merge into `.qaia/reports/<US-ID>/manifest.json` under a
   new `trafficReplay` section — same merge discipline as every producer (shared output
   contract, `../../OUTPUT-CONTRACT.md`, rule 2 — merge, never clobber):
-  merge only this section, append to `producers[]`, extend `artifacts[]`, never touch
+  merge only this section, append to `producers[]` (`at` read from the system clock, never composed), extend `artifacts[]`, never touch
   `design`/`execution`/`gate`/`status`. **If no US-ID applies** (traffic spans routes from
   several stories, or none in particular), skip the manifest merge and say so explicitly —
   forcing an arbitrary US-ID onto cross-cutting traffic would be a fabricated association, not

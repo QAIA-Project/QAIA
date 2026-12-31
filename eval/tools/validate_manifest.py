@@ -17,7 +17,8 @@ Usage: python3 validate_manifest.py <manifest.json> [<manifest2.json> ...]
 """
 import sys, os, json, glob, re
 
-ISO_DATETIME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$")
+# La date seule est admise : mieux vaut une heure absente qu'une heure inventee (#210).
+ISO_DATETIME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2}))?$")
 
 TOP_REQUIRED = ["contract", "usId", "title", "status", "generatedAt", "base", "producers", "artifacts"]
 STATUS_ENUM = {"draft", "review", "validated"}
@@ -64,7 +65,7 @@ def check_int(v, path, errors, minimum=None):
 def check_datetime(v, path, errors):
     check_str(v, path, errors)
     if isinstance(v, str) and not ISO_DATETIME_RE.match(v):
-        err(errors, path, f"expected ISO 8601 date-time, got {v!r}")
+        err(errors, path, f"expected an ISO 8601 date-time or date, got {v!r}")
 
 
 def check_enum(v, path, errors, allowed):

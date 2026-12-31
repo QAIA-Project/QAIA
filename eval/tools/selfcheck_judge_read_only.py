@@ -27,7 +27,8 @@ READERS = ("structural_score.py", "spec_suite_drift.py")
 ALLOWED = {"Read", "Glob"} | {
     'Bash(%s "${CLAUDE_PLUGIN_ROOT}/scripts/%s" *)' % (py, s)
     for py in ("python", "python3") for s in READERS}
-MODULES = {"argparse", "glob", "io", "json", "os", "re", "sys", "yaml", "__future__", "collections"}
+SHARED = ("js_source.py",)          # importe par un lecteur : tenu a la meme regle que lui
+MODULES = {"js_source","argparse", "glob", "io", "json", "os", "re", "sys", "yaml", "__future__", "collections"}
 OS_CALLS = {"path", "walk", "listdir", "sep", "linesep", "getcwd"}
 BUILTINS = {"exec", "eval", "compile", "__import__"}
 
@@ -78,7 +79,7 @@ def main():
     skill = read("skills", "judge", "SKILL.md")
     page = read("skills", "judge", "references", "scoring-automation.md")
     faults = permission_faults(skill) + command_faults(page)
-    for name in READERS:
+    for name in READERS + SHARED:
         faults += ["%s %s" % (name, f) for f in writer_faults(read("scripts", name))]
 
     # Contre-epreuve : chaque regle doit voir la faute qu'elle garde.

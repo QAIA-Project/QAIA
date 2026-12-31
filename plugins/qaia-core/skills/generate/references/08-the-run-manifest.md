@@ -17,7 +17,9 @@ No test book → say which step is missing, never guess counts.
    `artifacts[]`, leave `execution`, `gate` and a human-set `status` alone. On a first write, **omit
    `gate`** (not `null`): only `qaia-score` writes it.
 3. **`openArbitrations`** lists every pending ⚠ VALIDATION, with its `sourceCheckpoint`.
-4. **Tell the user** in one line: cases by priority and level, criteria covered, refusals covered,
+4. **Read the time, never compose it**: `date -u +%Y-%m-%dT%H:%M:%SZ` just before writing, for
+   `generatedAt` and your `producers[].at`. No command available → the date alone, never `T00:00:00Z`.
+5. **Tell the user** in one line: cases by priority and level, criteria covered, refusals covered,
    pending decisions.
 
 No secret, personal data or raw source in the manifest. If it disagrees with the files, the files

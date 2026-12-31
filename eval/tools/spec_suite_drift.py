@@ -74,6 +74,11 @@ import os
 import re
 import sys
 
+sys.dont_write_bytecode = True     # `judge` annonce une lecture seule : pas de `__pycache__` ici
+# Le dossier de ce fichier, que `python -I` retire du chemin d'import.
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from js_source import TEST_MODIFIERS, mask_js, read_tests  # noqa: E402  (livre a cote)
+
 NL = chr(10)
 METHODS = ("get", "post", "put", "delete", "patch", "head", "options")
 
@@ -108,7 +113,10 @@ def is_http_status(line, match_start):
     return not NUMERIC_API.search(line[:match_start])
 
 
-TEST_DECL = re.compile(r"^\s*(?:test|it)\s*(?:\.\s*\w+\s*)?\(\s*(['\"`])((?:\\.|(?!\1).)*)\1")
+# Ce lecteur accepte aussi Jest et Vitest, ou un test s'ecrit `it(` et porte d'autres modificateurs.
+TEST_CALL = re.compile(r"(?<![\w$.])(?:test|it)((?:\s*\.\s*\w+)*)\s*\(")
+MODIFIERS = TEST_MODIFIERS + ("concurrent", "sequential", "failing", "fails", "todo")
+GROUP_CALL = re.compile(r"(?<![\w$.])test\s*\.\s*describe(?:\s*\.\s*(?!configure\b)\w+)*\s*\(\s*")
 SPEC_GLOB = re.compile(r"\.(spec|test|e2e)\.(js|ts|mjs|cjs)$")
 
 
@@ -354,28 +362,34 @@ def coverage(status, codes):
 
 
 def collect_blocks(text):
-    """[(titre, debut, fin)] -- 1-indexe, fin exclue. Meme decoupage grossier qu'ailleurs."""
-    lines = text.split(NL)
-    starts = [(i + 1, m.group(2)) for i, line in enumerate(lines)
-              for m in [TEST_DECL.match(line)] if m]
-    out = []
-    for idx, (ln, title) in enumerate(starts):
-        end = starts[idx + 1][0] if idx + 1 < len(starts) else len(lines) + 1
-        out.append((title, ln, end))
-    return out
+    """([(titre, debut, fin)], lignes non lues) -- 1-indexe, fin exclue.
+
+    Les tests sont ceux que lit `automation_score.py` : le decoupage ligne par ligne d'avant perdait
+    un test ecrit dans une boucle ou au titre mis a la ligne, et rendait ses codes au test precedent
+    (#158). Un groupe ouvre aussi un bloc, pour que ses hooks n'aillent pas au test d'avant.
+    """
+    code, bare = mask_js(text)
+    tests, unread = read_tests(code, bare, TEST_CALL, MODIFIERS)
+    starts = {bare.count(NL, 0, m.start()) + 1: "<group>" for m in GROUP_CALL.finditer(bare)}
+    starts.update((t["line"], t["title"]) for t in tests)
+    lines = sorted(starts)
+    ends = lines[1:] + [text.count(NL) + 2]
+    return [(starts[ln], ln, end) for ln, end in zip(lines, ends)], unread
 
 
 def scan_suite(tests_dir):
-    """Retourne (paires, chemins_vus, codes_vus, fichiers_lus, fichiers_ignores).
+    """Retourne (paires, chemins_vus, codes_vus, fichiers_lus, fichiers_ignores, appels_non_lus).
 
     Une paire est (chemin, code, fichier, ligne, titre).
 
-    Les deux derniers comptes ont ete ajoutes le 2026-08-24 : sans eux, l'outil ne savait pas
+    `appels_non_lus` : les `test(` ou aucun test n'est reconnu, "fichier:ligne".
+
+    Les deux comptes de fichiers ont ete ajoutes le 2026-08-24 : sans eux, l'outil ne savait pas
     dire s'il n'avait rien trouve ou rien lu, et rendait des constats affirmatifs sur un
     repertoire VIDE (cf. la garde dans `compare_or_refuse`).
     """
     pairs, seen_paths, all_status = [], set(), set()
-    files_read, files_skipped = 0, 0
+    files_read, files_skipped, unread = 0, 0, []
     del UNREADABLE[:]
     for root, dirs, files in os.walk(tests_dir, onerror=lambda e: UNREADABLE.append((e.filename, str(e)))):
         dirs[:] = [d for d in dirs if d not in ("node_modules", ".git")]
@@ -397,7 +411,9 @@ def scan_suite(tests_dir):
             files_read += 1
             lines = text.split(NL)
             rel = os.path.relpath(path, tests_dir)
-            for title, start, end in collect_blocks(text):
+            blocks, missed = collect_blocks(text)
+            unread += ["%s:%d" % (rel, ln) for ln in missed]
+            for title, start, end in blocks:
                 body = lines[start - 1:end - 1]
                 here_paths, here_status = set(), []
                 for offset, line in enumerate(body):
@@ -420,7 +436,7 @@ def scan_suite(tests_dir):
                     only = next(iter(here_paths))
                     for status, ln in here_status:
                         pairs.append((only, status, rel, ln, title))
-    return pairs, seen_paths, all_status, files_read, files_skipped
+    return pairs, seen_paths, all_status, files_read, files_skipped, unread
 
 
 def compare(spec, pairs, seen_paths, all_status):
@@ -526,7 +542,7 @@ def main():
     spec = load_spec(args.spec)
     if spec is None:
         return 2
-    pairs, seen_paths, all_status, files_read, files_skipped = scan_suite(args.tests_dir)
+    pairs, seen_paths, all_status, files_read, files_skipped, unread = scan_suite(args.tests_dir)
 
     # --- refus de rendre un verdict sur un parse vide -----------------------------------------
     #
@@ -570,6 +586,10 @@ def main():
                       "exclus, dont la description n'a pas pu etre lue" % len(pairs))
 
     findings, notes = ([], []) if unreadable else compare(spec, pairs, seen_paths, all_status)
+    if unread:
+        notes.append({"rule": "unread-test-calls", "detail":
+                      "%d appel(s) `test(` ou aucun test n'est reconnu, dont les codes restent au "
+                      "bloc precedent : %s" % (len(unread), ", ".join(unread))})
 
     result = {
         "tool": "spec_suite_drift", "version": 1,

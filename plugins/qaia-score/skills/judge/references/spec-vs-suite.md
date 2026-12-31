@@ -64,6 +64,9 @@ How the specification is read:
 - **A test file that could not be opened** is listed under `unreadableFiles` and is not counted as
   read. An `unexercised-status` may be false while that list is not empty: say so.
 
+- **A `test(` call that could not be read as a test** is named in the `unread-test-calls` note: its
+  statuses stay with the block before it. Quote the note with the findings.
+
 ## Steps
 
 1. **Locate both inputs.** The specification (`.yml`, `.yaml` or `.json`) and the directory holding

@@ -19,7 +19,10 @@ un detecteur qui signale tout passerait la premiere et serait inutilisable.
   11. `test.only`, et les tests sautes par leur groupe ou dans leur corps, passaient a 100 ;
   12. un identifiant pose par l'option `tag` ne tracait rien ;
   13. le plafond de mutations n'eprouvait que les premiers fichiers ;
-  14. une faute d'appel donnait une trace Python.
+  14. une faute d'appel donnait une trace Python ;
+  15. un test ecrit dans une boucle, ou au titre calcule, disparaissait sans un mot ;
+  16. un test dont toutes les assertions sont sous un `if` n'etait pas signale ;
+  17. sous Windows, `--run-cmd` gardait les guillemets et la passe accusait la suite.
 
 Run: python eval/tools/selfcheck_false_verdicts.py
 """
@@ -627,6 +630,144 @@ check("aucun argument", (code, err.startswith("BROKEN: ")), (2, True))
 check("--help sort en 0", auto("--help")[0], 0)
 check("un appel correct passe toujours", auto("--tests-dir", d)[0], 0)
 shutil.rmtree(d, ignore_errors=True)
+
+# --- 15. chaque declaration est lue, ou annoncee comme non lue (#158) -----------------------------
+RUN = "async ({ page }) => {\n  await " + VISIBLE + ";\n});\n"
+
+
+def declared(text):
+    """(titres, lignes) des tests lus, lignes des `test(` non lus."""
+    tests, unread = A.read_tests(*A.mask_js(text))
+    return [(t["title"], t["line"]) for t in tests], unread
+
+
+for label, text, want in (
+    ("boucle, titre variable", "for (const c of cases) test(c.name, " + RUN, ([("<variable title: c.name>", 1)], [])),
+    ("boucle, titre a la ligne", "for (const c of cases) {\n  test(\n    c.name,\n    " + RUN + "}\n",
+     ([("<variable title: c.name>", 2)], [])),
+    ("forEach en une ligne", "cases.forEach(c => test(c.name, " + RUN, ([("<variable title: c.name>", 1)], [])),
+    ("titre litteral a la ligne", "test(\n  'un titre long',\n  " + RUN, ([("un titre long", 1)], [])),
+    ("titre concatene", "test('cas ' + c.id, " + RUN, ([("<variable title: 'cas ' + c.id>", 1)], [])),
+    ("titre appele avec une virgule", "test(name(a, 'b'), " + RUN, ([("<variable title: name(a, 'b')>", 1)], [])),
+    ("rappel nomme", "test(c.name, runCase);\n", ([("<variable title: c.name>", 1)], [])),
+    ("test.only variable", "test.only(c.name, " + RUN, ([("<variable title: c.name>", 1)], [])),
+    ("test.skip variable, declare", "test.skip(c.name, " + RUN, ([("<variable title: c.name>", 1)], [])),
+    ("test.skip(condition) : un saut, pas un test", "test.skip(isMobile, 'non');\n", ([], [])),
+    ("regex.test, methode et fonction : pas des tests",
+     "/x/.test(a, b);\nconst o = re.test(s, 1);\nfunction test(a, b) {}\n", ([], [])),
+    ("groupe et etape : pas des tests", "test.describe(g, () => {});\ntest.step(s, () => {});\n", ([], [])),
+    ("commentaire et chaine", "// test(a, b)\nconst s = 'test(a, b)';\n", ([], [])),
+    ("methode nommee test : pas un test", "class P {\n  async test(a, b) {\n  }\n  test(a: string, b): void {\n  }\n}\n",
+     ([], [])),
+    ("modificateur inconnu : non lu", "test.sequential('a', () => {});\n", ([], [1])),
+    ("arguments etales : non lu", "test(...args);\n", ([], [1])),
+    ("sans titre : non lu", "test(async ({ page }) => {});\n", ([], [1])),
+    ("deux sur une ligne : le second est annonce", "test('a', () => {}); test('b', () => {});\n", ([("a", 1)], [1])),
+):
+    check("declaration lue : " + label, declared(text), want)
+
+d = tree({"a.spec.ts": HEAD + "test('fixe', " + RUN + "for (const c of cases) test(c.name, " + RUN
+                       + "test(`cas ${c.id}`, " + RUN + "test(...args);\n"})
+try:
+    code, out, _ = auto("--tests-dir", d, "--profile", "qaia")
+    counts, notes = out["static"]["counts"], {n["kind"]: n["detail"] for n in out["static"]["notes"]}
+    check("les tests de boucle sont comptes, l'appel non lu aussi",
+          (counts["tests"], counts["tests_with_real_assertion"], counts["tests_unread"]), (3, 3, 1))
+    check("... l'appel non lu est nomme", "a.spec.ts:11" in notes.get("unread-test-calls", ""), True)
+    check("... et les titres calcules aussi", notes.get("variable-titles", "")[:16], "2 of 3 test(s) h")
+    check("un titre calcule sans reference n'est pas reproche",
+          [f["line"] for f in out["static"]["findings"] if f["kind"] == "untraceable-test"], [2])
+    # Le faux lanceur note ses arguments : filtrer sur un titre calcule ne selectionnerait rien.
+    probe = os.path.join(d, "probe.py")
+    with open(probe, "w", encoding="utf-8") as fh:
+        fh.write("import sys\nopen(%r, 'a').write(' '.join(sys.argv[1:]) + '|')\n" % os.path.join(d, "vus"))
+    A.mutation_track(A.find_spec_files(d)[0], d, d, [sys.executable, probe], 0, 30)
+    with open(os.path.join(d, "vus")) as fh:
+        check("seul un titre litteral filtre la mutation", fh.read().split("|")[:-1], ["", "--grep fixe", "", ""])
+finally:
+    shutil.rmtree(d, ignore_errors=True)
+d = tree({"a.spec.ts": HEAD + "test(...args);\n"})
+code, out, _ = auto("--tests-dir", d)
+check("rien de lu : pas de note, et l'appel est nomme", (out["static"]["score"], "unread-test-calls" in
+      [n["kind"] for n in out["static"]["notes"]]), (None, True))
+shutil.rmtree(d, ignore_errors=True)
+d = tree({"a.spec.ts": HEAD + "test(c.name, " + RUN})
+code, out, _ = auto("--tests-dir", d, "--profile", "qaia")
+check("tous les titres calcules : la tracabilite n'est pas evaluee, jamais zero",
+      ("traceability" in out["static"]["budget"], "traceability" in out["static"]["scoreScope"]["excluded"]), (False, True))
+shutil.rmtree(d, ignore_errors=True)
+
+d = tree({"a.spec.ts": HEAD + "test('JIRA-12 lu', " + RUN + "for (const c of cases) test(c.name, runCase);\n"
+                       "async function runCase({ page }) {\n  " + "await " + VISIBLE + ";\n}\n"})
+code, out, _ = auto("--tests-dir", d)
+check("un corps passe par son nom n'est ni credite ni reproche",
+      (code, out["static"]["score"], [n["detail"][:16] for n in out["static"]["notes"] if n["kind"] == "bodies-not-read"]),
+      (0, 100.0, ["1 of 2 test(s) p"]))
+shutil.rmtree(d, ignore_errors=True)
+d = tree({"a.spec.ts": HEAD + "import { a } from './x';\ntest('a', a);\n"})
+code, out, _ = auto("--tests-dir", d)
+check("aucun corps lu : pas de note, jamais 100", (code, out["static"]["score"], [n["kind"] for n in out["static"]["notes"]]),
+      (1, None, ["bodies-not-read"]))
+shutil.rmtree(d, ignore_errors=True)
+for title, want in (("TC1.title", False), ("`${TC1.id} x`", False), ("'TC-12 ' + c.name", True), ("`TC-12 ${c.name}`", True)):
+    d = tree({"a.spec.ts": HEAD + "test('y', " + RUN + "test(" + title + ", " + RUN})
+    check("reference dans un titre calcule : " + title,
+          "traceability" in auto("--tests-dir", d)[1]["static"]["budget"], want)
+    shutil.rmtree(d, ignore_errors=True)
+# Sans filtre, un rouge venu d'ailleurs n'est pas une mutation tuee.
+FLAKY = ("import os, sys\np = %r\nn = os.path.exists(p)\nopen(p, 'w').close()\n"
+         "red = 'toBeHidden' in open(%r).read()\n%s\n")
+for label, ending, want in (("suite rouge des la seconde passe", "sys.exit(1 if n else 0)", (0, 1)),
+                            ("rouge du seul mutant", "sys.exit(1 if red else 0)", (1, 0)),
+                            ("rouge d'ailleurs, dans un rapport qui nomme la ligne", "print('ok a.spec.ts:3:9'); sys.exit(1 if n else 0)", (0, 1))):
+    d = tree({"a.spec.ts": HEAD + "test(c.name, " + RUN})
+    probe = os.path.join(d, "probe.py")
+    with open(probe, "w", encoding="utf-8") as fh:
+        fh.write(FLAKY % (os.path.join(d, "deja"), os.path.join(d, "a.spec.ts"), ending))
+    m = A.mutation_track(A.find_spec_files(d)[0], d, d, [sys.executable, probe], 0, 30)
+    check("mutation sans filtre, " + label, (m["killed"], len(m["errored"])), want)
+    shutil.rmtree(d, ignore_errors=True)
+
+# --- 16. toutes les assertions sous condition (#157) ----------------------------------------------
+SEEN = "await " + VISIBLE + ";"
+for label, body, want in (
+    ("if", "if (await x.isVisible()) { %s }", True),
+    ("if sans accolades", "if (await x.isVisible())\n    %s", True),
+    ("if puis action", "if (a) { %s }\n  await page.click('b');", True),
+    ("if / else if sans else", "if (a) { %s } else if (b) { %s }", True),
+    ("else muet", "if (a) { %s } else { console.log('absent'); }", True),
+    ("if imbriques", "if (a) { if (b) { %s } else { %s } }", True),
+    ("a && expect", "a && (%s);", True),
+    ("assertion dehors aussi", "if (a) { %s }\n  %s", False),
+    ("if / else complet", "if (a) { %s } else { %s }", False),
+    ("else qui echoue", "if (a) { %s } else { throw new Error('absent'); }", False),
+    ("else qui saute le test", "if (a) { %s } else { test.skip(); }", False),
+    ("condition verifiee par throw", "if (!a) throw new Error('non');\n  if (b) { %s }", False),
+    ("if imbriques complets", "if (a) { if (b) { %s } else { %s } } else { %s }", False),
+    ("if sans assertion", "if (a) { await page.click('b'); }\n  %s", False),
+    ("boucle : hors de portee", "for (const l of links) { %s }", False),
+    ("attente qui leve, dans la condition", "if ((await page.waitForResponse('/x')).ok()) { %s }", False),
+    ("attente avalee, dans la condition", "if (await page.waitForSelector('#x').catch(() => null)) { %s }", True),
+    ("sonde booleenne dans la condition", "if (await checkVisible(page)) { %s }", True),
+    ("aide qui verifie", "if (a) { %s }\n  await expectHeading(page);", False),
+):
+    d = scratch("a.spec.ts", BODY % ("  " + body.replace("%s", SEEN if "&&" not in body else SEEN[:-1])))
+    r = A.static_track(A.find_spec_files(d)[0], [], d, set())
+    check("sous condition : " + label, [(f["line"], f["blocking"]) for f in r["findings"]
+                                        if f["kind"] == "conditional-assertion"], [(2, False)] if want else [])
+    shutil.rmtree(d, ignore_errors=True)
+
+# --- 17. `--run-cmd` se decoupe pareil des deux cotes, sauf l'antislash (#207) ---------------------
+for text, windows, want in (
+    ('python "dossier été/runner.py"', True, ["python", "dossier été/runner.py"]),
+    ('"C:\\Program Files\\node\\npx.cmd" playwright test', True,
+     ["C:\\Program Files\\node\\npx.cmd", "playwright", "test"]),
+    ('python runner.py --grep "deux mots"', True, ["python", "runner.py", "--grep", "deux mots"]),
+    ("C:\\outils\\py.exe a#b", True, ["C:\\outils\\py.exe", "a#b"]),
+    ('python "deux mots" a\\ b', False, ["python", "deux mots", "a b"]),
+    ("", True, []), ("", False, []),
+):
+    check("--run-cmd %r, windows=%s" % (text, windows), A.split_command(text, windows), want)
 
 if failures:
     print("selfcheck_false_verdicts: %d ECHEC(S)\n" % len(failures))

@@ -97,7 +97,7 @@ def run(suite_src):
             print("BROKEN: PyYAML absent -- selfcheck non concluant (pip install pyyaml)",
                   file=sys.stderr)
             sys.exit(2)
-        pairs, seen, all_status, files_read, files_skipped = D.scan_suite(tests)
+        pairs, seen, all_status, files_read, files_skipped, _unread = D.scan_suite(tests)
         run.last_counts = (files_read, files_skipped, len(all_status))
         return D.compare(declared, pairs, seen, all_status)[0]
     finally:
@@ -447,7 +447,24 @@ if hasattr(os, "symlink"):
 r = cli(spec(ITEMS), ("/items", 404))
 check("no unopened file, no announcement", (r.get("unreadableFiles"), "NON LU" in r["stderr"]), ([], False))
 
-# 6e. une option sans valeur (#147)
+# 6e. un test dans une boucle ou au titre a la ligne ouvre son propre bloc (#158)
+for label, text, want in (
+    ("boucle", "for (const c of cases) test(c.name, async () => {\n});\n", ["<variable title: c.name>"]),
+    ("titre a la ligne", "test(\n  'long',\n  async () => {\n});\n", ["long"]),
+    ("it, et modificateur de Jest", "it('a', () => {});\nit.concurrent('b', () => {});\n"
+     "it.sequential('c', () => {});\ntest.fails('d', () => {});\n", ["a", "b", "c", "d"]),
+    ("groupe", "test.describe('g', () => {\n  test('a', () => {});\n});\n", ["<group>", "a"]),
+    ("en commentaire", "/*\ntest('a', () => {});\n*/\n", []),
+):
+    check("block read: " + label, [t for t, _a, _b in D.collect_blocks(text)[0]], want)
+LOOPED = ("import { test } from '@playwright/test';\n"
+          "test('one', async ({ page }) => {\n  await mockApi(page, '/users', 422);\n});\n"
+          "for (const c of cases) test(c.name, async ({ page }) => {\n  await mockApi(page, '/articles/{slug}', 418);\n});\n")
+check("a looped test no longer makes its neighbour ambiguous",
+      sorted((f["status"], f["line"]) for f in run(LOOPED) if f["rule"] == "undeclared-status"), [("418", 6), ("422", 3)])
+check("an unread call is reported", D.collect_blocks("test(...args);\n"), ([], [1]))
+
+# 6f. une option sans valeur (#147)
 for argv in (["--spec"], ["--spec", "x.yml", "--tests-dir"], [], ["--nope"]):
     code, _, stderr = main_of(*argv)
     check("%r gives one BROKEN line and exit 2" % argv,

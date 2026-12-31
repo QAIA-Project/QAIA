@@ -1,13 +1,14 @@
 # Les scoreurs, livres
 
 Trois scoreurs figes, que la skill correspondante **lance** au lieu de les redecrire, et le
-validateur du manifeste.
+validateur du manifeste. Un cinquieme fichier est leur lecture commune du JavaScript.
 
 | Fichier | Ce qu'il note | Dependances |
 |---|---|---|
 | `structural_score.py` | la qualite d'un cahier de test Gherkin | bibliotheque standard seule |
-| `automation_score.py` | la substance d'une suite Playwright (piste statique + mutation) | bibliotheque standard, et `structural_score.py` a cote de lui |
-| `spec_suite_drift.py` | l'ecart entre une specification OpenAPI et la suite qui la teste | **PyYAML** |
+| `automation_score.py` | la substance d'une suite Playwright (piste statique + mutation) | bibliotheque standard, `structural_score.py` et `js_source.py` a cote de lui |
+| `spec_suite_drift.py` | l'ecart entre une specification OpenAPI et la suite qui la teste | **PyYAML**, et `js_source.py` a cote de lui |
+| `js_source.py` | rien, et ne se lance pas seul : il trouve les tests dans un fichier JavaScript ou TypeScript, pour les deux precedents | bibliotheque standard seule |
 | `validate_manifest.py` | rien : il verifie que `manifest.json` respecte `OUTPUT-CONTRACT.md` | bibliotheque standard seule |
 
 ## Pourquoi ils sont ici
