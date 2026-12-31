@@ -493,6 +493,9 @@ ELSE_NEXT = re.compile(r"\s*else\b\s*")
 LOUD_EXIT = re.compile(r"(?<![\w$.])throw\b|" + SKIP_CALL.pattern)
 
 
+THROWING_WAIT = re.compile(r"\.\s*waitFor(?:URL|Selector|Response|Request|Event|Function)\s*\(")
+
+
 def branch_end(bare, start, stop):
     """Fin de la branche commencee en `start` : son bloc, ou sa seule instruction."""
     if bare[start:start + 1] == "{":
@@ -519,8 +522,13 @@ def always_checks(bare, start, stop):
     for m in IF_OPEN.finditer(bare, start, stop):
         if m.start() < k:
             continue
-        # La premiere condition est evaluee sur tous les chemins : `if (await verifyLogin(page))`.
-        outside.append(bare[k:closing(bare, m.end() - 1) or stop])
+        outside.append(bare[k:m.start()])
+        # La premiere condition est evaluee sur tous les chemins, mais elle ne verifie que si elle peut
+        # lever : `checkVisible(page)` y rend un booleen, et `.catch(() => null)` avale le delai.
+        condition = bare[m.end():closing(bare, m.end() - 1) or stop]
+        if not re.search(r"\.\s*catch\s*\(", condition) and (
+                EXPECT_CALL.search(condition) or THROWING_WAIT.search(condition)):
+            return True
         branches, complete, k = [], False, m.start()
         while True:
             nested = IF_OPEN.match(bare, k)
@@ -1019,10 +1027,6 @@ def suite_budget(tally, profile, has_pages_dir, fixtures_path, pom_has_locators,
     # compteur : une seule dimension notee, parfaite, lue comme une suite parfaite (#112).
     applicable = {"substantive_assertions": True, "timing_discipline": True}
     excluded = {}
-    if len(tally.elsewhere) == tally.tests_total - len(tally.skipped):
-        del applicable["substantive_assertions"]
-        excluded["substantive_assertions"] = ("every test passes its body as a named function, which "
-                                              "is not read, NOT ASSESSED")
 
     # Selecteurs : notes seulement si la suite emploie des localisateurs par role QUELQUE PART.
     # Une suite qui n'en emploie aucun n'est PAS notee a la baisse : on ne peut pas distinguer
@@ -1187,15 +1191,20 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
                            "comparableWith": None},
         }
 
-    # Meme refus quand tout est saute : rien ne tourne, donc rien n'est note.
-    if tally.tests_total == len(tally.skipped):
+    # Meme refus quand tout est saute, ou que chaque corps est passe par son nom : rien n'est lu de ce
+    # qui tourne, donc rien n'est note.
+    if tally.tests_total == len(tally.skipped) + len(tally.elsewhere):
         return {
             "score": None, "gate": "UNSCORED", "budget": {},
             "counts": {"spec_files": len(spec_files), "tests": tally.tests_total,
-                       "tests_active": 0, "tests_skipped": tally.tests_total,
+                       "tests_active": len(tally.elsewhere), "tests_skipped": len(tally.skipped),
                        "tests_unread": len(tally.unread)},
             "findings": tally.findings,
-            "notes": [{"kind": "suite-skipped", "file": ".", "line": 0,
+            "notes": [{"kind": "bodies-not-read", "file": ".", "line": 0,
+                       "detail": "no test body could be read: each is passed as a named function, so no "
+                                 "score is emitted: " + ", ".join(tally.elsewhere)}
+                      if tally.elsewhere else
+                      {"kind": "suite-skipped", "file": ".", "line": 0,
                        "detail": "every test of this suite is skipped: nothing runs, so no score "
                                  "is emitted"}] + unread,
             "profile": profile,
@@ -1649,10 +1658,10 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
             if cand["grep"]:
                 cmd = list(base_cmd) + ["--grep", grep_pattern(cand["grep"])]
             rc, rout = run_cmd(cmd, run_cwd, timeout)
-            # Sans filtre, le rouge peut venir d'un autre test. Il ne vaut que s'il designe la ligne
-            # mutee, ou si la suite rendue a son etat d'origine repasse au vert.
-            if rc and not cand["grep"] and not re.search(
-                    r"%s:%d\b" % (re.escape(os.path.basename(path)), cand["line"]), rout or ""):
+            # Sans filtre, le rouge peut venir d'un autre test. Il ne vaut que si la suite rendue a son
+            # etat d'origine repasse au vert ; chercher la ligne dans la sortie ne prouve rien, le
+            # rapport de Playwright y nomme aussi les tests qui passent.
+            if rc and not cand["grep"]:
                 _restore_one(path)
                 if run_cmd(list(base_cmd), run_cwd, timeout)[0] != 0:
                     rc, rout = None, "the whole suite, run unfiltered, is red without the mutation too"

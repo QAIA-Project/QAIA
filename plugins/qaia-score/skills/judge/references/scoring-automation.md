@@ -109,7 +109,8 @@ counts as one test, shown as `<variable title: c.name>`. Its identifier may sit 
 scorer does not read: such a test is neither credited nor charged for traceability, and
 `variable-titles` lists it. A `test(` call the scorer cannot read as a test is counted in `tests_unread` and
 named in `unread-test-calls`: **quote that note**, the score leaves those calls out. A body passed by
-name, `test(c.name, runCase)`, is not read either: `bodies-not-read` lists it.
+name, `test(c.name, runCase)`, is not read either: `bodies-not-read` lists it, and
+a suite made only of those gets no score.
 
 **Tests that never run are counted apart.** `tests_skipped` holds those skipped by their declaration,
 their group, or an unconditional `test.skip()` in their body or a `beforeEach`; they are neither
@@ -170,8 +171,8 @@ nothing.
   track usable against any target — including public sites nobody owns — and keeps the score
   comparable between runs. Never mutate the SUT.
 - A test whose title is computed cannot be selected by name: its mutations run the whole suite.
-  A failure elsewhere is not a kill: unless the output names the mutated line, the original suite is run
-  again, and if it is red too the mutation goes to `mutation.errored`.
+  A failure elsewhere is not a kill: after each red the original suite is run again, and if it is red too
+  the mutation goes to `mutation.errored`.
 - **Survivors are blocking.** Report each with `file:line` and the inversion applied.
 - A spec file that is a symbolic link leading out of the suite is never mutated: it is listed in
   `mutation.outside_suite` and blocks, because its assertions were not tested.

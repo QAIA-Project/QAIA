@@ -704,6 +704,11 @@ check("un corps passe par son nom n'est ni credite ni reproche",
       (code, out["static"]["score"], [n["detail"][:16] for n in out["static"]["notes"] if n["kind"] == "bodies-not-read"]),
       (0, 100.0, ["1 of 2 test(s) p"]))
 shutil.rmtree(d, ignore_errors=True)
+d = tree({"a.spec.ts": HEAD + "import { a } from './x';\ntest('a', a);\n"})
+code, out, _ = auto("--tests-dir", d)
+check("aucun corps lu : pas de note, jamais 100", (code, out["static"]["score"], [n["kind"] for n in out["static"]["notes"]]),
+      (1, None, ["bodies-not-read"]))
+shutil.rmtree(d, ignore_errors=True)
 for title, want in (("TC1.title", False), ("`${TC1.id} x`", False), ("'TC-12 ' + c.name", True), ("`TC-12 ${c.name}`", True)):
     d = tree({"a.spec.ts": HEAD + "test('y', " + RUN + "test(" + title + ", " + RUN})
     check("reference dans un titre calcule : " + title,
@@ -714,7 +719,7 @@ FLAKY = ("import os, sys\np = %r\nn = os.path.exists(p)\nopen(p, 'w').close()\n"
          "red = 'toBeHidden' in open(%r).read()\n%s\n")
 for label, ending, want in (("suite rouge des la seconde passe", "sys.exit(1 if n else 0)", (0, 1)),
                             ("rouge du seul mutant", "sys.exit(1 if red else 0)", (1, 0)),
-                            ("rouge qui nomme la ligne", "print('at a.spec.ts:3:9'); sys.exit(1 if n else 0)", (1, 0))):
+                            ("rouge d'ailleurs, dans un rapport qui nomme la ligne", "print('ok a.spec.ts:3:9'); sys.exit(1 if n else 0)", (0, 1))):
     d = tree({"a.spec.ts": HEAD + "test(c.name, " + RUN})
     probe = os.path.join(d, "probe.py")
     with open(probe, "w", encoding="utf-8") as fh:
@@ -741,7 +746,9 @@ for label, body, want in (
     ("if imbriques complets", "if (a) { if (b) { %s } else { %s } } else { %s }", False),
     ("if sans assertion", "if (a) { await page.click('b'); }\n  %s", False),
     ("boucle : hors de portee", "for (const l of links) { %s }", False),
-    ("verification dans la condition", "if (await verifyLogin(page)) { %s }", False),
+    ("attente qui leve, dans la condition", "if ((await page.waitForResponse('/x')).ok()) { %s }", False),
+    ("attente avalee, dans la condition", "if (await page.waitForSelector('#x').catch(() => null)) { %s }", True),
+    ("sonde booleenne dans la condition", "if (await checkVisible(page)) { %s }", True),
     ("aide qui verifie", "if (a) { %s }\n  await expectHeading(page);", False),
 ):
     d = scratch("a.spec.ts", BODY % ("  " + body.replace("%s", SEEN if "&&" not in body else SEEN[:-1])))
