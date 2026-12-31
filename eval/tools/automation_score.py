@@ -53,9 +53,12 @@ import subprocess
 import sys
 import tempfile
 
+sys.dont_write_bytecode = True     # `judge` annonce une lecture seule : pas de `__pycache__` ici
 # Le dossier de ce fichier, que `python -I` retire du chemin d'import.
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import structural_score  # noqa: E402  (livre a cote, dans eval/tools/ comme dans le plugin)
+from js_source import (STRING_LITERAL, TEST_CALL, argument_end, closing, code_of,  # noqa: E402,F401
+                       mask_js, read_tests, unescape_js)
 
 # Le `testMatch` par defaut de Playwright. `.spec.*` seul laissait un `b.test.ts` hors du compte,
 # sans un mot, sous une note qui paraissait complete (#155).
@@ -227,15 +230,6 @@ def join_chains(body):
         # A chain may start either as `await expect` (head) or `expect(x)` continued by `.not`.
         anchor = len(out) - 1 if EXPECT_CALL.search(raw) or CHAIN_HEAD.search(raw) else None
     return out
-# `test(...)`, `test.only(...)`, `test.fixme(...)` — but never `test.describe(...)`, which is a
-# grouping block, not a test. Counting describe blocks as tests reported every suite as having a
-# "test without assertion" (found by running the tool on US-EVAL-001, not by reading it).
-#
-# Lu sur le texte entier, pas ligne a ligne : des que l'appel porte des options, un formateur met
-# le titre a la ligne, et un tel test n'etait pas compte du tout (#159).
-TEST_DECL = re.compile(
-    r"^[^\S\n]*(?P<call>test)\s*(?:\.\s*(?P<modifier>only|skip|fixme|fail|slow)\s*(?:\.\s*only\s*)?)?\(\s*(['\"`])(?P<title>(?:\\.|(?!\3).)*)\3", re.M)
-
 # `test.fixme('x', () => {})` and `test.skip(...)` are DECLARED placeholders: Playwright reports
 # them as skipped, not passed, which is exactly the remedy `empty-test-body` recommends. Firing on
 # them would have had this project file an issue against `solidcouch/solidcouch` for doing the
@@ -264,126 +258,6 @@ FEATURE_TAG = re.compile(r"@(QAIA[-A-Za-z0-9_]*-\d+)\b")
 # d'un cote et pas de l'autre, pour la meme notion, dans deux outils du meme noyau.
 REQ_REF = re.compile(r"@?\b(?:[A-Z]{2,}(?:[-_][A-Za-z0-9]+)*[-_]\d+"
                      r"|(?:AC|US|REQ|TC|FR|NFR|PBI|STORY|EPIC|BUG|ISSUE)\d+)\b")
-
-
-# A `//` line comment is prose, not code. Stripping it before pattern matching was added
-# 2026-08-08 after the assertion rules fired on `// Was: expect(true).toBe(true)` in a fixture
-# whose whole purpose is to document the defect it fixed. Any suite that explains its own
-# corrections was being penalised for the explanation. Block comments and `//` inside a string
-# literal are deliberately not handled: the cheap version is right far more often than not, and a
-# clever one that mis-parses a URL would be worse than none.
-COMMENT_TAIL = re.compile(r"(?<!:)//.*$")
-
-
-def code_of(line):
-    return COMMENT_TAIL.sub("", line)
-
-
-# --- lecture lexicale : ce qui est du code, et ce qui n'en est pas -----------------------------
-#
-# `code_of` ne retire que les `//`. Une assertion mise en commentaire de bloc, ou citee dans une
-# chaine, etait donc creditee comme une vraie : 100/100 pour un test qui ne verifie rien (audit
-# du 2026-12-30). Le bloc ci-dessous parcourt le fichier une fois et rend deux textes de MEME
-# longueur que l'original, pour que numeros de ligne et positions restent justes.
-REGEX_BEFORE = set("(,=:[!&|?{};+-*%~^<>")
-REGEX_AFTER_WORD = re.compile(r"\b(?:return|typeof|case|in|of|do|else|void|await|yield)$")
-
-
-def mask_js(text):
-    """(code, bare) : commentaires blanchis ; commentaires ET contenu des litteraux blanchis."""
-    code, bare = list(text), list(text)
-    n, i = len(text), 0
-    stack = []          # profondeur d'accolades de chaque `${` ouvert
-    last = ""           # dernier caractere significatif, pour distinguer regex et division
-
-    def blank(buf, a, b):
-        for k in range(a, min(b, n)):
-            if buf[k] not in "\r\n":
-                buf[k] = " "
-
-    def template(k):
-        """Avance dans un gabarit ; rend (position, True si on entre dans un `${`)."""
-        while k < n:
-            if text[k] == "\\":
-                k += 2
-            elif text[k] == "`":
-                return k + 1, False
-            elif text.startswith("${", k):
-                return k + 2, True
-            else:
-                k += 1
-        return None, False
-
-    while i < n:
-        c = text[i]
-        if text.startswith("//", i):
-            j = text.find("\n", i)
-            j = n if j < 0 else j
-            blank(code, i, j)
-            blank(bare, i, j)
-            i = j
-            continue
-        if text.startswith("/*", i):
-            j = text.find("*/", i + 2)
-            j = n if j < 0 else j + 2
-            blank(code, i, j)
-            blank(bare, i, j)
-            i = j
-            continue
-        if c in "'\"":
-            j = i + 1
-            while j < n and text[j] not in (c, "\n"):
-                j += 2 if text[j] == "\\" else 1
-            blank(bare, i + 1, j)
-            i, last = j + 1, c
-            continue
-        if c == "`" or (c == "}" and stack and stack[-1] == 0):
-            if c == "}":
-                stack.pop()
-            j, opened = template(i + 1)
-            if j is None:       # gabarit jamais ferme : lecture perdue, on revient au plus simple
-                plain = "\n".join(code_of(ln) for ln in text.split("\n"))
-                return plain, plain
-            blank(bare, i + 1, j - (2 if opened else 1))
-            if opened:
-                stack.append(0)
-            i, last = j, "{" if opened else "`"
-            continue
-        if c == "/" and (not last or last in REGEX_BEFORE
-                         or REGEX_AFTER_WORD.search(text[max(0, i - 12):i].rstrip())):
-            j, in_class = i + 1, False
-            while j < n and text[j] != "\n" and (in_class or text[j] != "/"):
-                if text[j] == "\\":
-                    j += 1
-                elif text[j] == "[":
-                    in_class = True
-                elif text[j] == "]":
-                    in_class = False
-                j += 1
-            if j < n and text[j] == "/":
-                blank(bare, i + 1, j)
-                i, last = j + 1, "/"
-                continue
-        if stack and c in "{}":
-            stack[-1] += 1 if c == "{" else -1
-        if not c.isspace():
-            last = c
-        i += 1
-    return "".join(code), "".join(bare)
-
-
-def closing(bare, start):
-    """Position juste apres la fermante de l'ouvrante situee en `start`, ou None."""
-    pairs = {"(": ")", "{": "}", "[": "]"}
-    depth, o, c = 0, bare[start], pairs[bare[start]]
-    for k in range(start, len(bare)):
-        if bare[k] == o:
-            depth += 1
-        elif bare[k] == c:
-            depth -= 1
-            if depth == 0:
-                return k + 1
-    return None
 
 
 # Les matchers « web-first » de Playwright rendent une promesse. Sans `await`, le test se termine
@@ -460,17 +334,14 @@ def powerless_assertions(code, bare):
 
 
 # --- ce que Playwright lance vraiment, et sous quelles etiquettes ----------------------------------
-TEST_CALL = re.compile(r"(?<![\w$.])test((?:\s*\.\s*\w+)*)\s*\(")
 SKIP_CALL = re.compile(r"(?<![\w$.])(?:test\s*\.\s*info\s*\(\s*\)|testInfo|test)"
                        r"\s*\.\s*(?:skip|fixme)\s*\(")
 CALLBACK_OPEN = re.compile(r"=>\s*\{?|\bfunction\b[^{]*\{")
-OPTIONS_OPEN = re.compile(r"\s*(?:(['\"`])(?:\\.|(?!\1).)*\1|[\w$.]+)\s*,\s*\{")
-STRING_LITERAL = re.compile(r"(['\"`])((?:\\.|(?!\1).)*)\1")
 
 
 def options_span(code, bare, opening):
     """L'objet d'options `{ tag: ... }` de l'appel ouvert en `opening`, ou None."""
-    m = OPTIONS_OPEN.match(code, opening + 1)
+    m = re.compile(r",\s*\{").match(bare, argument_end(bare, opening + 1))
     end = m and closing(bare, m.end() - 1)
     return (m.end() - 1, end) if end else None
 
@@ -518,6 +389,8 @@ def suite_shape(code, bare):
     avec zero argument ou `true` ; tout le reste depend de l'execution et le test reste actif.
     `focused` : les `.only`. `tags` : les etiquettes propres et heritees. `body` : la
     ligne et la colonne ou commence le corps. `dead` : les lignes des tests et des groupes sautes.
+    `checked` : faux si toutes les assertions du test sont sous condition.
+    `declared`, `unread` : ce que rend `read_tests`, le premier par ligne.
     """
     def line_of(pos):
         return bare.count("\n", 0, pos) + 1
@@ -543,21 +416,20 @@ def suite_shape(code, bare):
             focused.append((line_of(m.start()), "test." + ".".join(members)))
 
     tags, body = {}, {}
-    for m in TEST_DECL.finditer(code):
-        opening = code.index("(", m.end("call"))
-        ln = line_of(m.start("call"))
+    declared, unread = read_tests(code, bare)
+    for t in declared:
+        opening, ln = t["opening"], t["line"]
         tests[ln] = opening
         span = options_span(code, bare, opening)
         tags[ln] = option_tags(code, bare, span) + [
             t for a, b, _members, own in groups if a < opening < b for t in own]
-        cb = CALLBACK_OPEN.search(bare, span[1] if span else m.end(), closing(bare, opening) or len(bare))
+        cb = CALLBACK_OPEN.search(bare, span[1] if span else t["title_end"], closing(bare, opening) or len(bare))
         body[ln] = cb and (line_of(cb.end()), cb.end() - bare.rfind("\n", 0, cb.end()) - 1)
 
     def inside(a, b):
         return {ln for ln, pos in tests.items() if a <= pos < b}
 
-    skipped = {ln for m in TEST_DECL.finditer(code) if m.group("modifier") in NEVER_RUN
-               for ln in [line_of(m.start("call"))]}
+    skipped = {t["line"] for t in declared if t["modifier"] in NEVER_RUN}
     conditional, dead = set(), []
     for a, b, members, _own in groups:
         if members[-1] in NEVER_RUN:
@@ -575,8 +447,7 @@ def suite_shape(code, bare):
         if pos in jumps:
             args = bare[pos + 1:(closing(bare, pos) or pos + 2) - 1].strip()
             # `test.skip('titre', ...)` declare un test ; ce n'est pas un saut.
-            declares = args[:1] in tuple("'\"`") or re.search(
-                r",\s*(?:async\b|function\b|\([^()]*\)\s*=>)", args)
+            declares = args[:1] in tuple("'\"`") or pos in tests.values()
             at = next((k for k in range(len(stack) - 1, -1, -1)
                        if calls.get(stack[k], ("other",))[0] != "other"), None)
             if not declares and (at is not None or not stack):
@@ -602,8 +473,71 @@ def suite_shape(code, bare):
                     conditional |= reach
         stack.append(pos)
     dead += [(tests[ln], closing(bare, tests[ln]) or len(bare)) for ln in skipped]
-    return {"skipped": skipped, "conditional": conditional - skipped, "focused": focused,
-            "tags": tags, "body": body, "dead": [(line_of(a), line_of(b)) for a, b in dead]}
+    # Sans aucune assertion a lui, un test n'est pas « sous condition » : c'est une autre regle.
+    checked = {}
+    for ln, pos in tests.items():
+        end = closing(bare, pos) or len(bare)
+        checked[ln] = always_checks(bare, pos, end) or not (
+            EXPECT_CALL.search(bare, pos, end) or INDIRECT_ASSERTION.search(bare, pos, end))
+    return {"skipped": skipped, "checked": checked, "conditional": conditional - skipped, "focused": focused,
+            "tags": tags, "body": body, "unread": unread, "declared": {t["line"]: t for t in declared},
+            "dead": [(line_of(a), line_of(b)) for a, b in dead]}
+
+
+IF_OPEN = re.compile(r"(?<![\w$.])if\s*\(")
+ELSE_NEXT = re.compile(r"\s*else\b\s*")
+# Ce qui, dans une branche, empeche un vert muet : une erreur levee, ou un saut declare.
+LOUD_EXIT = re.compile(r"(?<![\w$.])throw\b|" + SKIP_CALL.pattern)
+
+
+def branch_end(bare, start, stop):
+    """Fin de la branche commencee en `start` : son bloc, ou sa seule instruction."""
+    if bare[start:start + 1] == "{":
+        return closing(bare, start) or stop
+    k = start
+    while k < stop:
+        if bare[k] in "([{":
+            k = closing(bare, k) or stop
+            continue
+        if bare[k] in ";}" or bare[k] == "\n" and not re.match(r"\s*[.?&|]", bare[k:stop]):
+            break
+        k += 1
+    return min(k + 1, stop)
+
+
+def always_checks(bare, start, stop):
+    """Vrai si une verification a lieu entre `start` et `stop` quelle que soit la branche prise.
+
+    `if (await x.isVisible()) { await expect(x)... }` reste vert quand l'element n'apparait jamais
+    (#157). Un `if` / `else` dont chaque branche verifie, leve ou saute n'est pas en cause. Une
+    boucle, un `return` avant l'assertion et un ternaire ne sont pas lus : le test passe pour sain.
+    """
+    outside, k = [], start
+    for m in IF_OPEN.finditer(bare, start, stop):
+        if m.start() < k:
+            continue
+        outside.append(bare[k:m.start()])
+        branches, complete, k = [], False, m.start()
+        while True:
+            nested = IF_OPEN.match(bare, k)
+            if nested:
+                k = closing(bare, nested.end() - 1) or stop
+            first = re.compile(r"\s*").match(bare, k).end()
+            k = branch_end(bare, first, stop)
+            branches.append((first, k))
+            complete = not nested
+            other = ELSE_NEXT.match(bare, k, stop)
+            if complete or not other:
+                break
+            k = other.end()
+        # `if (!pret) throw ...` verifie la condition elle-meme.
+        if any(re.search(r"(?<![\w$.])throw\b", bare[a:b]) for a, b in branches) or complete and all(
+                LOUD_EXIT.search(bare, a, b) or always_checks(bare, a, b) for a, b in branches):
+            return True
+    outside.append(bare[k:stop])
+    # `visible && (await expect(x)...)` : la meme condition, sans `if`.
+    text = re.sub(r"&&\s*\(?\s*(?:await\s+)?expect\b", " ", " ".join(outside))
+    return bool(EXPECT_CALL.search(text) or INDIRECT_ASSERTION.search(text))
 
 
 def first_match(rules, line):
@@ -699,28 +633,17 @@ def find_support_files(tests_dir, spec_files):
             and not os.path.basename(p).startswith("playwright.config")]
 
 
-def unescape_js(title):
-    """`test('a manager\\'s report', ...)` carries the source escape into the captured title. The
-    runner sees `a manager's report`, so grepping the escaped form matches nothing -- and Playwright
-    exits 1 on "No tests found", which the mutation track used to score as a kill. Eight assertions
-    across the two showcase suites were silently never run this way (2026-08-08)."""
-    return title.replace("\\'", "'").replace('\\"', '"').replace("\\\\", "\\")
-
-
-def split_tests(text):
+def split_tests(code, bare=None):
     """Return [(title, start_line, end_line)] — 1-indexed, end exclusive.
 
     A test block ends where the next test declaration begins (or at EOF). Coarse but
     sufficient: we only need to attribute a line to its owning test.
     """
-    lines = text.split("\n")
-    starts = [(text.count("\n", 0, m.start("call")) + 1, unescape_js(m.group("title")))
-              for m in TEST_DECL.finditer(text)]
-    blocks = []
-    for idx, (ln, title) in enumerate(starts):
-        end = starts[idx + 1][0] if idx + 1 < len(starts) else len(lines) + 1
-        blocks.append((title, ln, end))
-    return blocks
+    if bare is None:
+        code, bare = mask_js(code)
+    tests = read_tests(code, bare)[0]
+    ends = [t["line"] for t in tests[1:]] + [code.count("\n") + 2]
+    return [(t["title"], t["line"], end) for t, end in zip(tests, ends)]
 
 
 class SuiteTally:
@@ -741,6 +664,9 @@ class SuiteTally:
         # fil du balayage : l'applicabilite de la tracabilite ne se connait qu'a la fin.
         self.convention_findings = {"selector": [], "traceability": [], "pom": []}
         self.tagged_tests = 0
+        self.unread = []            # "fichier:ligne" des appels `test(` ou aucun test n'est reconnu
+        self.dynamic = []           # ... et des tests dont le titre est calcule
+        self.untitled = 0           # parmi eux, ceux ou rien de lisible ne porte de reference
         self.ids_per_test = []
         self.seen_ids = set()
 
@@ -840,8 +766,8 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids, shap
     # Found 2026-08-09 on `Jokimbe/ComfyUI-DrawThings-gRPC`: nine such tests, no
     # `test.fixme`/`test.skip` anywhere in the repository. Blocking — a green that means
     # nothing is worse than a red.
-    decl = TEST_DECL.match("\n".join(lines[start - 1:end - 1]))
-    declared_placeholder = skipped or (bool(decl) and decl.group("modifier") in DECLARED_PLACEHOLDER)
+    decl = shape["declared"][start]
+    declared_placeholder = skipped or decl["modifier"] in DECLARED_PLACEHOLDER
     # Le corps commence apres l'ouverture du rappel, ou qu'elle soit : ni les options ni les
     # parametres ecrits sur plusieurs lignes ne sont des instructions.
     first, col = shape["body"].get(start) or (start + 1, 0)
@@ -868,6 +794,12 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids, shap
     # `toBe(true)` sur un booleen. Une regle lexicale qui punit un idiome n'entre pas.
     if real_assertions and not skipped:
         tally.tests_with_real_assertion += 1
+        if not shape["checked"][start]:
+            tally.findings.append({"kind": "conditional-assertion", "file": rel, "line": start,
+                             "detail": "every assertion of this test sits under a condition: if the "
+                                       "condition is false, the test passes without checking "
+                                       "anything: " + title[:120],
+                             "blocking": False})
     elif declared_placeholder:
         # `test.fixme(...)` reports as SKIPPED, not passed. It has no assertion by
         # design and reproaching it is reproaching the remedy.
@@ -920,7 +852,12 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids, shap
                                        "carries no trace of it: a red here is "
                                        "indistinguishable from a regression",
                              "blocking": True})
-    if not ref:
+    if decl["dynamic"]:
+        tally.dynamic.append("%s:%d" % (rel, start))
+    if decl["dynamic"] and not ref:
+        # La reference est peut-etre dans les donnees du titre : ni creditee, ni reprochee.
+        tally.untitled += 1
+    elif not ref:
         # `else:` ici se serait raccroche a `if tag:` et aurait declare non tracable un
         # test parfaitement trace par une convention etrangere. La condition est donc
         # ecrite en toutes lettres plutot que deduite de la branche precedente.
@@ -940,13 +877,14 @@ def scan_spec(tally, path, tests_dir, flagged_ids, check_pom):
     powerless, bare = powerless_assertions(code, bare)
     lines, bare_lines = code.split("\n"), bare.split("\n")
     rel = os.path.relpath(path, tests_dir)
-    blocks = split_tests(code)
+    blocks = split_tests(code, bare)
     shape = suite_shape(code, bare)
     for ln, name in shape["focused"]:
         tally.findings.append({"kind": "focused-test", "file": rel, "line": ln,
                          "detail": name + ": every test that is not focused is left out of the run, "
                                           "and the report stays green",
                          "blocking": True})
+    tally.unread.extend("%s:%d" % (rel, ln) for ln in shape["unread"])
     wait_lines = []
     tally.findings.extend(dict(f, file=rel) for f in powerless)
 
@@ -1105,10 +1043,13 @@ def suite_budget(tally, profile, has_pages_dir, fixtures_path, pom_has_locators,
     # regle qu'un etage plus bas -- une suite qui ne trace pas n'est pas notee zero, elle est
     # declaree non evaluee. 128 des 428 constats de `realworld` reprochaient a ses tests de
     # n'etre pas traces vers un cahier de tests QUI N'EXISTE PAS.
-    if profile == "qaia" or tally.tagged_tests > 0:
+    titled = tally.tests_total - tally.untitled
+    if titled and (profile == "qaia" or tally.tagged_tests > 0):
         applicable["traceability"] = True
     else:
-        excluded["traceability"] = ("no test carries a requirement reference: this suite has no "
+        excluded["traceability"] = (
+            "every title is computed at run time and shows no reference in the code, NOT ASSESSED"
+            if not titled else "no test carries a requirement reference: this suite has no "
                                     "traceability convention to measure, NOT ASSESSED")
 
     # Un test saute n'est ni credite ni reproche : ses assertions ne s'executent pas (#156). La
@@ -1128,7 +1069,7 @@ def suite_budget(tally, profile, has_pages_dir, fixtures_path, pom_has_locators,
         # `tagged_tests` compte des TESTS, `dangling` comptait des IDENTIFIANTS distincts :
         # dix tests partageant un meme identifiant pendant n'etaient penalises qu'une fois.
         # On penalise les tests concernes (B14).
-        "traceability": pct(max(0, tally.tagged_tests - tests_with_dangling_id), tally.tests_total),
+        "traceability": pct(max(0, tally.tagged_tests - tests_with_dangling_id), titled),
         # Part des tests qu'aucune attente fixe ne touche, ni dans leur corps ni dans un hook.
         "timing_discipline": 1.0 - pct(tally.tests_with_forbidden_wait, active),
     }
@@ -1213,16 +1154,19 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
     # `structural_score.py` refuse deja cela (UNSCORED, #105) et `spec_suite_drift.py` depuis
     # ce matin (UNCOMPARABLE) ; l'outil frere du meme diff ne le faisait pas. Troisieme etage
     # du meme escalier, corrige au troisieme passage.
+    unread = [{"kind": "unread-test-calls", "file": ".", "line": 0,
+               "detail": "%d `test(` call(s) could not be read as a test and are NOT counted: %s"
+                         % (len(tally.unread), ", ".join(tally.unread))}] if tally.unread else []
     if tally.tests_total == 0:
         why = ("no test found: %d spec file(s) scanned" % len(spec_files) if spec_files
                else "no Playwright spec file found under this directory")
         return {
             "score": None, "gate": "UNSCORED", "budget": {},
-            "counts": {"spec_files": len(spec_files), "tests": 0},
+            "counts": {"spec_files": len(spec_files), "tests": 0, "tests_unread": len(tally.unread)},
             "findings": [], "notes": [{"kind": "suite-unreadable", "file": ".", "line": 0,
                                        "detail": why + " -- no score is emitted, a number here "
                                                  "would measure this tool's blindness, not the "
-                                                 "suite"}],
+                                                 "suite"}] + unread,
             "profile": profile,
             "scoreScope": {"assessed": [], "excluded": [], "narrow": True,
                            "comparableWith": None},
@@ -1233,11 +1177,12 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
         return {
             "score": None, "gate": "UNSCORED", "budget": {},
             "counts": {"spec_files": len(spec_files), "tests": tally.tests_total,
-                       "tests_active": 0, "tests_skipped": tally.tests_total},
+                       "tests_active": 0, "tests_skipped": tally.tests_total,
+                       "tests_unread": len(tally.unread)},
             "findings": tally.findings,
             "notes": [{"kind": "suite-skipped", "file": ".", "line": 0,
                        "detail": "every test of this suite is skipped: nothing runs, so no score "
-                                 "is emitted"}],
+                                 "is emitted"}] + unread,
             "profile": profile,
             "scoreScope": {"assessed": [], "excluded": [], "narrow": True,
                            "comparableWith": None},
@@ -1257,7 +1202,7 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
     # Une dimension non evaluee est un ETAT, pas un defaut : elle va dans `notes`. Mise dans
     # `findings`, elle rendait « nombre de constats » inutilisable comme mesure -- exactement la
     # faute commise puis corrigee le meme jour un etage plus bas, dans `structural_score.py`.
-    notes = []
+    notes = list(unread)
     for dim, why in sorted(excluded.items()):
         notes.append({"kind": "dimension-not-assessed", "file": ".", "line": 0,
                       "detail": "%s EXCLUDED from the budget, not scored zero -- %s. The "
@@ -1277,7 +1222,9 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
             ("skipped-tests", tally.skipped, "never run (skipped by their declaration, their group "
              "or their body) and are left out of the assertion and timing ratios"),
             ("conditionally-skipped-tests", tally.conditional, "can be skipped by a condition this "
-             "tool cannot evaluate, and are counted as active")):
+             "tool cannot evaluate, and are counted as active"),
+            ("variable-titles", tally.dynamic, "have a title computed at run time: a reference held in "
+             "its data is not read, and is neither credited nor reproached")):
         if where:
             notes.append({"kind": kind, "file": ".", "line": 0,
                           "detail": "%d of %d test(s) %s: %s" % (len(where), tally.tests_total,
@@ -1294,6 +1241,7 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
             "tests_active": tally.tests_total - len(tally.skipped),
             "tests_skipped": len(tally.skipped),
             "tests_conditionally_skipped": len(tally.conditional),
+            "tests_unread": len(tally.unread),
             "tests_with_real_assertion": tally.tests_with_real_assertion,
             "tests_with_forbidden_wait": tally.tests_with_forbidden_wait,
             "role_selectors": tally.selector_role,
@@ -1415,6 +1363,17 @@ def mutate_line(line):
                 "%s('%s') -> '...%s'" % (m.group(1), m.group(3)[:40], MUTANT_MARK))
 
     return None, None
+
+
+def split_command(text, windows=os.name == "nt"):
+    """`--run-cmd` en liste argv. Sous Windows l'antislash separe des dossiers et n'echappe rien ;
+    `posix=False`, employe pour cela, laissait les guillemets DANS les arguments : un chemin avec une
+    espace etait introuvable, et le verdict accusait la suite (#207)."""
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=False)
+    lexer.whitespace_split, lexer.commenters = True, ""
+    if windows:
+        lexer.escape = ""
+    return list(lexer)
 
 
 def run_cmd(cmd, cwd, timeout):
@@ -1600,8 +1559,9 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
             continue
         lines = text.split("\n")
         code, bare = mask_js(text)
-        blocks = split_tests(code)
-        never_run = suite_shape(code, bare)["skipped"]
+        blocks = split_tests(code, bare)
+        shape = suite_shape(code, bare)
+        never_run = shape["skipped"]
         bare_lines = bare.split("\n")
         for i, line in enumerate(lines, start=1):
             if not EXPECT_CALL.search(bare_lines[i - 1]):
@@ -1620,6 +1580,9 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
                 in_skipped += 1     # Playwright sort 0 sans la lancer : une fausse survivante
                 continue
             candidates.append({"file": path, "line": i, "test": owner,
+                               # Le lanceur affiche le titre calcule : le notre ne filtrerait rien,
+                               # et la mutation compterait comme jamais lancee. Toute la suite, donc.
+                               "grep": owner if first and not shape["declared"][first]["dynamic"] else None,
                                "original": line.strip()[:200], "mutation": desc,
                                "mutated_line": mutated})
 
@@ -1666,8 +1629,8 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
             with open(path, "wb") as fh:
                 fh.write(mutant)
             cmd = list(base_cmd)
-            if cand["test"]:
-                cmd = list(base_cmd) + ["--grep", grep_pattern(cand["test"])]
+            if cand["grep"]:
+                cmd = list(base_cmd) + ["--grep", grep_pattern(cand["grep"])]
             rc, rout = run_cmd(cmd, run_cwd, timeout)
         except OSError as exc:              # lecture seule, verrou, disque plein
             rc, rout = None, "OSError: %s" % exc
@@ -1803,7 +1766,7 @@ def main():
         ap.error("--max-mutations must be 0 (no cap) or more")
     try:
         # shlex des l'entree : `run_cmd` n'accepte plus qu'une liste argv (B8).
-        run_argv = shlex.split(args.run_cmd or "", posix=(os.name != "nt"))
+        run_argv = split_command(args.run_cmd or "")
     except ValueError as exc:
         ap.error("--run-cmd: %s" % exc)
 

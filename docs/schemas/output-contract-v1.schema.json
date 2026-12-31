@@ -39,7 +39,7 @@
     },
     "generatedAt": {
       "type": "string",
-      "format": "date-time"
+      "anyOf": [{ "format": "date-time" }, { "format": "date" }]
     },
     "base": {
       "type": "string",
@@ -72,7 +72,7 @@
           },
           "at": {
             "type": "string",
-            "format": "date-time"
+            "anyOf": [{ "format": "date-time" }, { "format": "date" }]
           }
         }
       }
@@ -411,7 +411,7 @@
         },
         "at": {
           "type": "string",
-          "format": "date-time"
+          "anyOf": [{ "format": "date-time" }, { "format": "date" }]
         },
         "dimensions": {
           "type": "array",
@@ -470,7 +470,7 @@
             },
             "at": {
               "type": "string",
-              "format": "date-time"
+              "anyOf": [{ "format": "date-time" }, { "format": "date" }]
             }
           }
         }
@@ -514,7 +514,7 @@
         },
         "at": {
           "type": "string",
-          "format": "date-time"
+          "anyOf": [{ "format": "date-time" }, { "format": "date" }]
         }
       }
     }

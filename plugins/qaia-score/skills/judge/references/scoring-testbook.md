@@ -88,6 +88,8 @@ in `../README.md`. It is the LLM-judge of the project, packaged as an installabl
      `{ score, max: 100, gate, forcedStop, findings, scoredBy, at }` — bands `PASS ≥80`,
      `CONCERNS ≥60`, `FAIL <60`, or `FAIL` outright on a forced stop, whatever the score. A
      truncated step caps the gate at `CONCERNS`: copy the scorer's `gate`, never recompute it.
+     `at` is read from the system clock (`date -u +%Y-%m-%dT%H:%M:%SZ`), never composed; without a
+     command, write the date alone.
      This block is separate from `gate` and the two are **never merged**: `structural` is the
      reproducible machine pass, `gate.score` is the /20 rubric below. A forced STOP caps the
      release verdict at FAIL no matter how good the LLM rubric looks — and because the verdict is
@@ -116,7 +118,7 @@ in `../README.md`. It is the LLM-judge of the project, packaged as an installabl
    `qaia-core` — name the fix, never apply it here.
 5. **Write the score into the manifest.** Merge into `gate` (contract rule 2 — never clobber
    `design`/`execution`/`status`): `score`, `max: 20`, `scoredBy: "qaia-score/testbook-score"`,
-   `at`, and `dimensions` listing **only** the dimensions scored below 2 (with `n`, `name`,
+   `at` (read from the clock again, as above), and `dimensions` listing **only** the dimensions scored below 2 (with `n`, `name`,
    `score`). Do **not** set `verdict` here — the PASS/CONCERNS/FAIL/WAIVED decision is
    `aptitude-gate`'s job; leave any existing verdict for it to recompute. If no manifest
    exists, emit the scorecard and offer to run `report`.

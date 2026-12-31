@@ -82,7 +82,7 @@ tranche pas :
 ## Options pour le fondateur
 
 1. **Ne pas construire (no-go).** QAIA reste Claude-Code-first ; la portabilité multi-LLM
-   continue par la voie déjà ouverte (#58, `prompts/adapters/` — reformuler le contenu du
+   continue par la voie déjà ouverte (#58, `prompts/adapters/`, retiré le 2026-12-31 (#178) — reformuler le contenu du
    prompt pour un autre modèle, sans protocole d'exécution partagé). Cohérent avec la
    discipline "pas de nouveau tier avant preuve de valeur du cœur".
 2. **Go, mais Option A seulement (tier opt-in, post-pilote).** Le serveur MCP passif le plus

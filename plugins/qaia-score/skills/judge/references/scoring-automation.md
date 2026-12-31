@@ -104,6 +104,12 @@ measured against it on seven foreign suites and refused: 8 of their 22 waits pro
 XSS fired, no layout shift), where a delay is the test itself. **Read the findings, not only the
 total**: a large suite dilutes its waits.
 
+**Tests in a loop are read, and what is not read is said.** `for (const c of cases) test(c.name, …)`
+counts as one test, shown as `<variable title: c.name>`. Its identifier may sit in the data, which the
+scorer does not read: such a test is neither credited nor charged for traceability, and
+`variable-titles` lists it. A `test(` call the scorer cannot read as a test is counted in `tests_unread` and
+named in `unread-test-calls`: **quote that note**, the score leaves those calls out.
+
 **Tests that never run are counted apart.** `tests_skipped` holds those skipped by their declaration,
 their group, or an unconditional `test.skip()` in their body or a `beforeEach`; they are neither
 credited nor charged in the two always-assessed dimensions, and a suite where everything is skipped
@@ -142,6 +148,11 @@ read:
   a test that asserts `not.toBe(200)` and then reads the error body has the attributable evidence.
 - **a comment or report citing a file that does not exist**: a citation looks authoritative
   precisely because nobody follows it.
+- **every assertion of a test sitting under a condition** (`conditional-assertion`):
+  `if (await x.isVisible()) { await expect(x)… }` stays green when the element never appears. An `if` /
+  `else` that checks, throws or skips on each side is not reported. Eleven foreign suites (2,803 tests)
+  contain none, so the rule has raised no false alarm there and has not been seen at work either: that
+  is why it does not block. A loop over an empty list, an early `return` and a ternary are not read.
 - **a fixed wait** (`waitForTimeout`, `networkidle`) standing in for a real condition. Not
   blocking — a suite can be correct and slow — but it weighs on *Timing discipline* above.
 
@@ -157,6 +168,7 @@ nothing.
 - **The mutation is applied to the TEST, never to the system under test.** This is what makes the
   track usable against any target — including public sites nobody owns — and keeps the score
   comparable between runs. Never mutate the SUT.
+- A test whose title is computed cannot be selected by name: its mutations run the whole suite.
 - **Survivors are blocking.** Report each with `file:line` and the inversion applied.
 - A spec file that is a symbolic link leading out of the suite is never mutated: it is listed in
   `mutation.outside_suite` and blocks, because its assertions were not tested.

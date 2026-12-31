@@ -10,6 +10,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## 2026-12-31 — `qaia-score` 0.8.0 · `qaia-core` 0.8.1 · `qaia-playwright` 0.4.1
+
+### `qaia-score` 0.8.0
+- **Tests written in a loop, or with a computed title, are read** by `automation_score.py` and
+  `spec_suite_drift.py`: `for (const c of cases) test(c.name, …)`. The title is shown as
+  `<variable title: …>`, and its traceability is neither credited nor charged. A `test(` call that is
+  still not read is counted in `tests_unread` and named in a note. Both tools now share one reader, the
+  new file `js_source.py` (#158).
+- Mutations of a test with a computed title run the whole suite. They used to be filtered on a title that
+  matched nothing, and were reported as never run.
+- **New finding `conditional-assertion`, not blocking**: every assertion of the test sits under an `if`
+  that may never be true. Measured on 11 foreign suites, 2,803 tests: no false alarm, and no real case
+  either, hence a finding and not a refusal
+  ([report](eval/conditional-assertions-2026-12-31/REPORT.md), #157).
+- On Windows, quotes in `--run-cmd` no longer reach the runner, and backslashes stay. A path with a space
+  made the mutation pass blame the suite. Checked by unit cases, not on a Windows machine (#207).
+- « grisé » and "greyed out" are an observable state. No score moves on the 1,042 `.feature` files of the
+  foreign repositories (#209).
+- Running a scorer no longer leaves a `__pycache__` folder in the plugin.
+
+### All three plugins
+- `generatedAt` and every `at` of the manifest are read from the system clock, never composed; the date
+  alone is accepted when no command can run. Two runs had stamped midnight everywhere (#210).
+
+### Repository
+- The Gemini adapter in `prompts/` is removed: it imposed the 40 % negative quota that ADR 0001 withdrew,
+  and its output did not follow the contract `judge` expects. The prompt sent in July is kept in
+  `eval/baselines/benchmark-58/` (#178).
+- The `.qaia/` folder at the root, a run of version 0.2.35, moves to
+  `docs/archive/us-002-journey-2026-08-10/` with its date and version (#183).
+
 ## Unreleased · demos, MCP bridge and repository checks, no plugin change
 
 ### Fixed

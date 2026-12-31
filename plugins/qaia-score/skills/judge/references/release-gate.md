@@ -115,7 +115,8 @@ human one.*
 
 4. **Write `gate`** into the manifest (merge, contract rule 2): `verdict`, keep `score`/
    `dimensions` from `testbook-score`, `reasons`, `waiver` (or `null`), `scoredBy:
-   "qaia-score/aptitude-gate"`, `at`. Do **not** touch `design`, `execution`, or the
+   "qaia-score/aptitude-gate"`, `at` — read from the system clock (`date -u +%Y-%m-%dT%H:%M:%SZ`),
+   or the date alone when no command can run; never a composed time. Do **not** touch `design`, `execution`, or the
    human-owned `status`. A gate verdict never flips `status` — only a human validation does.
 5. **Report** the verdict, the reasons, and the single most valuable next action (which fix
    clears the gate, or which arbitration to resolve) — then stop. The verdict is advice to a
