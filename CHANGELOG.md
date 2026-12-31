@@ -19,7 +19,8 @@ the redesign of 2026-08-24 are summarised rather than itemised.
   still not read is counted in `tests_unread` and named in a note. Both tools now share one reader, the
   new file `js_source.py` (#158).
 - Mutations of a test with a computed title run the whole suite. They used to be filtered on a title that
-  matched nothing, and were reported as never run.
+  matched nothing, and were reported as never run. A red that also shows without the mutation is not
+  counted as a kill.
 - **New finding `conditional-assertion`, not blocking**: every assertion of the test sits under an `if`
   that may never be true. Measured on 11 foreign suites, 2,803 tests: no false alarm, and no real case
   either, hence a finding and not a refusal

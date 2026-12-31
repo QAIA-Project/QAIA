@@ -21,7 +21,10 @@ statique seule. Suites clonées à leur dernier commit du jour.
 ## Lecture
 
 - **#158** : un test réel était invisible (`solidcouch`, `setup.spec.ts:78`, titre `testTitle ?? ...`).
-  Sa note passe de 92,0 à 92,1 ; les dix autres notes ne bougent pas.
+  Sa note passe de 92,0 à 92,1.
+- **Corps passé par son nom** : deux tests de `freeCodeCamp` (`certification.spec.ts:57` et `:65`)
+  étaient déclarés sans assertion, à tort. Ils sortent du ratio, et la note passe de 93,4 à 93,8. Les
+  neuf autres notes ne bougent pas.
 - **Les 52 titres calculés** étaient passés tels quels à `--grep`, où ils ne sélectionnaient rien : leurs
   mutations comptaient comme jamais lancées. Elles lancent maintenant toute la suite.
 - **#157** : la première version de la règle rendait un constat, faux (`formbricks`,

@@ -527,6 +527,14 @@ MUTATIONS = [
      'manifeste : la date seule est de nouveau refusee (#210)',
      '(Z|[+-]\\d{2}:\\d{2}))?$',
      '(Z|[+-]\\d{2}:\\d{2}))$'),
+    ("eval/tools/automation_score.py", "eval/tools/selfcheck_false_verdicts.py",
+     "mutation : un rouge venu d'ailleurs compte de nouveau comme tue",
+     '            if rc and not cand["grep"] and not',
+     '            if False and not'),
+    ("eval/tools/automation_score.py", "eval/tools/selfcheck_false_verdicts.py",
+     "corps nomme : de nouveau juge sur les lignes d'apres",
+     '            elsewhere.add(ln)',
+     '            pass'),
 ]
 
 

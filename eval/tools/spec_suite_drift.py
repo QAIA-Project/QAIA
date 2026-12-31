@@ -115,7 +115,7 @@ def is_http_status(line, match_start):
 
 # Ce lecteur accepte aussi Jest et Vitest, ou un test s'ecrit `it(` et porte d'autres modificateurs.
 TEST_CALL = re.compile(r"(?<![\w$.])(?:test|it)((?:\s*\.\s*\w+)*)\s*\(")
-MODIFIERS = TEST_MODIFIERS + ("concurrent", "failing", "todo")
+MODIFIERS = TEST_MODIFIERS + ("concurrent", "sequential", "failing", "fails", "todo")
 GROUP_CALL = re.compile(r"(?<![\w$.])test\s*\.\s*describe(?:\s*\.\s*(?!configure\b)\w+)*\s*\(\s*")
 SPEC_GLOB = re.compile(r"\.(spec|test|e2e)\.(js|ts|mjs|cjs)$")
 

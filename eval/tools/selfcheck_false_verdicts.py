@@ -657,6 +657,9 @@ for label, text, want in (
      "/x/.test(a, b);\nconst o = re.test(s, 1);\nfunction test(a, b) {}\n", ([], [])),
     ("groupe et etape : pas des tests", "test.describe(g, () => {});\ntest.step(s, () => {});\n", ([], [])),
     ("commentaire et chaine", "// test(a, b)\nconst s = 'test(a, b)';\n", ([], [])),
+    ("methode nommee test : pas un test", "class P {\n  async test(a, b) {\n  }\n  test(a: string, b): void {\n  }\n}\n",
+     ([], [])),
+    ("modificateur inconnu : non lu", "test.sequential('a', () => {});\n", ([], [1])),
     ("arguments etales : non lu", "test(...args);\n", ([], [1])),
     ("sans titre : non lu", "test(async ({ page }) => {});\n", ([], [1])),
     ("deux sur une ligne : le second est annonce", "test('a', () => {}); test('b', () => {});\n", ([("a", 1)], [1])),
@@ -694,6 +697,32 @@ check("tous les titres calcules : la tracabilite n'est pas evaluee, jamais zero"
       ("traceability" in out["static"]["budget"], "traceability" in out["static"]["scoreScope"]["excluded"]), (False, True))
 shutil.rmtree(d, ignore_errors=True)
 
+d = tree({"a.spec.ts": HEAD + "test('JIRA-12 lu', " + RUN + "for (const c of cases) test(c.name, runCase);\n"
+                       "async function runCase({ page }) {\n  " + "await " + VISIBLE + ";\n}\n"})
+code, out, _ = auto("--tests-dir", d)
+check("un corps passe par son nom n'est ni credite ni reproche",
+      (code, out["static"]["score"], [n["detail"][:16] for n in out["static"]["notes"] if n["kind"] == "bodies-not-read"]),
+      (0, 100.0, ["1 of 2 test(s) p"]))
+shutil.rmtree(d, ignore_errors=True)
+for title, want in (("TC1.title", False), ("`${TC1.id} x`", False), ("'TC-12 ' + c.name", True), ("`TC-12 ${c.name}`", True)):
+    d = tree({"a.spec.ts": HEAD + "test('y', " + RUN + "test(" + title + ", " + RUN})
+    check("reference dans un titre calcule : " + title,
+          "traceability" in auto("--tests-dir", d)[1]["static"]["budget"], want)
+    shutil.rmtree(d, ignore_errors=True)
+# Sans filtre, un rouge venu d'ailleurs n'est pas une mutation tuee.
+FLAKY = ("import os, sys\np = %r\nn = os.path.exists(p)\nopen(p, 'w').close()\n"
+         "red = 'toBeHidden' in open(%r).read()\n%s\n")
+for label, ending, want in (("suite rouge des la seconde passe", "sys.exit(1 if n else 0)", (0, 1)),
+                            ("rouge du seul mutant", "sys.exit(1 if red else 0)", (1, 0)),
+                            ("rouge qui nomme la ligne", "print('at a.spec.ts:3:9'); sys.exit(1 if n else 0)", (1, 0))):
+    d = tree({"a.spec.ts": HEAD + "test(c.name, " + RUN})
+    probe = os.path.join(d, "probe.py")
+    with open(probe, "w", encoding="utf-8") as fh:
+        fh.write(FLAKY % (os.path.join(d, "deja"), os.path.join(d, "a.spec.ts"), ending))
+    m = A.mutation_track(A.find_spec_files(d)[0], d, d, [sys.executable, probe], 0, 30)
+    check("mutation sans filtre, " + label, (m["killed"], len(m["errored"])), want)
+    shutil.rmtree(d, ignore_errors=True)
+
 # --- 16. toutes les assertions sous condition (#157) ----------------------------------------------
 SEEN = "await " + VISIBLE + ";"
 for label, body, want in (
@@ -712,6 +741,7 @@ for label, body, want in (
     ("if imbriques complets", "if (a) { if (b) { %s } else { %s } } else { %s }", False),
     ("if sans assertion", "if (a) { await page.click('b'); }\n  %s", False),
     ("boucle : hors de portee", "for (const l of links) { %s }", False),
+    ("verification dans la condition", "if (await verifyLogin(page)) { %s }", False),
     ("aide qui verifie", "if (a) { %s }\n  await expectHeading(page);", False),
 ):
     d = scratch("a.spec.ts", BODY % ("  " + body.replace("%s", SEEN if "&&" not in body else SEEN[:-1])))

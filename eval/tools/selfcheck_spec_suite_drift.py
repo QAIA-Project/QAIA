@@ -451,7 +451,8 @@ check("no unopened file, no announcement", (r.get("unreadableFiles"), "NON LU" i
 for label, text, want in (
     ("boucle", "for (const c of cases) test(c.name, async () => {\n});\n", ["<variable title: c.name>"]),
     ("titre a la ligne", "test(\n  'long',\n  async () => {\n});\n", ["long"]),
-    ("it, et modificateur de Jest", "it('a', () => {});\nit.concurrent('b', () => {});\n", ["a", "b"]),
+    ("it, et modificateur de Jest", "it('a', () => {});\nit.concurrent('b', () => {});\n"
+     "it.sequential('c', () => {});\ntest.fails('d', () => {});\n", ["a", "b", "c", "d"]),
     ("groupe", "test.describe('g', () => {\n  test('a', () => {});\n});\n", ["<group>", "a"]),
     ("en commentaire", "/*\ntest('a', () => {});\n*/\n", []),
 ):

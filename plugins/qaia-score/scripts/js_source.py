@@ -155,6 +155,11 @@ def argument_end(bare, start):
 
 # Une fonction en second argument ou plus loin : `test.skip(nom, async () => {})` declare un test,
 # `test.skip(condition, 'raison')` en saute un.
+# Les appels `test.xxx(` qui ne declarent pas de test, chez Playwright, Jest et Vitest.
+NOT_TESTS = ("describe", "step", "use", "extend", "info", "expect", "setTimeout", "configure",
+             "beforeEach", "beforeAll", "afterEach", "afterAll", "skip", "fixme", "slow", "fail")
+# Ce qui suit la fermante d'une methode `test(a, b) {` ou `test(a: string): void {`, jamais d'un appel.
+METHOD_BODY = re.compile(r"[^\S\n]*(?::[^\S\n]*[\w<>\[\]. |]+)?\{")
 LATER_CALLBACK = re.compile(r",\s*(?:async\b|function\b|\w+\s*=>|\([^()]*\)\s*=>)")
 
 
@@ -171,11 +176,15 @@ def read_tests(code, bare, call=TEST_CALL, modifiers=TEST_MODIFIERS):
     for m in call.finditer(bare):
         members = re.findall(r"\w+", m.group(1))
         modifier = members[0] if members else None
-        if re.search(r"\bfunction\s*$", bare[:m.start()][-20:]) or members and (
-                modifier not in modifiers or members[1:] not in ([], ["only"])):
-            continue
         line = bare.count("\n", 0, m.start()) + 1
         opening = m.end() - 1
+        if re.search(r"\bfunction\s*$", bare[:m.start()][-20:]):
+            continue
+        if members and (modifier not in modifiers or members[1:] not in ([], ["only"])):
+            # Un modificateur inconnu suivi d'un titre est sans doute un test d'un autre lanceur.
+            if modifier not in NOT_TESTS and re.match(r"\s*['\"`]", bare[m.end():]):
+                unread.append(line)
+            continue
         first = re.compile(r"\s*").match(bare, m.end()).end()
         end = argument_end(bare, first)
         literal = STRING_LITERAL.match(code, first)
@@ -184,7 +193,10 @@ def read_tests(code, bare, call=TEST_CALL, modifiers=TEST_MODIFIERS):
             title = unescape_js(literal.group(2))
             dynamic = literal.group(1) == "`" and "${" in title
         else:
-            rest = bare[end:closing(bare, opening) or len(bare)]
+            after = closing(bare, opening) or len(bare)
+            rest = bare[end:after]
+            if not literal and not members and METHOD_BODY.match(bare, after):
+                continue
             if not literal and modifier not in (None, "only") and not LATER_CALLBACK.search(rest):
                 continue
             source = " ".join(code[first:end].split())
@@ -198,5 +210,10 @@ def read_tests(code, bare, call=TEST_CALL, modifiers=TEST_MODIFIERS):
             continue
         seen.add(line)
         tests.append({"title": title, "line": line, "opening": opening, "title_end": end,
-                      "modifier": modifier, "dynamic": dynamic})
+                      "modifier": modifier, "dynamic": dynamic,
+                      # Le texte ou chercher une reference : `TC1.title` nomme une variable, pas une
+                      # exigence, donc seuls les litteraux d'un titre calcule comptent.
+                      "label": title if not dynamic else " ".join(
+                          re.sub(r"\$\{[^}]*\}", " ", s.group(2))
+                          for s in STRING_LITERAL.finditer(code[first:end]))})
     return tests, unread

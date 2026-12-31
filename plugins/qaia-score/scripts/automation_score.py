@@ -389,6 +389,7 @@ def suite_shape(code, bare):
     avec zero argument ou `true` ; tout le reste depend de l'execution et le test reste actif.
     `focused` : les `.only`. `tags` : les etiquettes propres et heritees. `body` : la
     ligne et la colonne ou commence le corps. `dead` : les lignes des tests et des groupes sautes.
+    `elsewhere` : les tests dont le rappel est passe par son nom, `test(c.name, runCase)`.
     `checked` : faux si toutes les assertions du test sont sous condition.
     `declared`, `unread` : ce que rend `read_tests`, le premier par ligne.
     """
@@ -415,7 +416,7 @@ def suite_shape(code, bare):
         if kind in ("group", "test") and members[-1:] == ["only"]:
             focused.append((line_of(m.start()), "test." + ".".join(members)))
 
-    tags, body = {}, {}
+    tags, body, elsewhere = {}, {}, set()
     declared, unread = read_tests(code, bare)
     for t in declared:
         opening, ln = t["opening"], t["line"]
@@ -424,6 +425,8 @@ def suite_shape(code, bare):
         tags[ln] = option_tags(code, bare, span) + [
             t for a, b, _members, own in groups if a < opening < b for t in own]
         cb = CALLBACK_OPEN.search(bare, span[1] if span else t["title_end"], closing(bare, opening) or len(bare))
+        if not cb and bare[t["title_end"]:t["title_end"] + 1] == ",":
+            elsewhere.add(ln)
         body[ln] = cb and (line_of(cb.end()), cb.end() - bare.rfind("\n", 0, cb.end()) - 1)
 
     def inside(a, b):
@@ -480,7 +483,7 @@ def suite_shape(code, bare):
         checked[ln] = always_checks(bare, pos, end) or not (
             EXPECT_CALL.search(bare, pos, end) or INDIRECT_ASSERTION.search(bare, pos, end))
     return {"skipped": skipped, "checked": checked, "conditional": conditional - skipped, "focused": focused,
-            "tags": tags, "body": body, "unread": unread, "declared": {t["line"]: t for t in declared},
+            "tags": tags, "body": body, "elsewhere": elsewhere, "unread": unread, "declared": {t["line"]: t for t in declared},
             "dead": [(line_of(a), line_of(b)) for a, b in dead]}
 
 
@@ -516,7 +519,8 @@ def always_checks(bare, start, stop):
     for m in IF_OPEN.finditer(bare, start, stop):
         if m.start() < k:
             continue
-        outside.append(bare[k:m.start()])
+        # La premiere condition est evaluee sur tous les chemins : `if (await verifyLogin(page))`.
+        outside.append(bare[k:closing(bare, m.end() - 1) or stop])
         branches, complete, k = [], False, m.start()
         while True:
             nested = IF_OPEN.match(bare, k)
@@ -666,6 +670,7 @@ class SuiteTally:
         self.tagged_tests = 0
         self.unread = []            # "fichier:ligne" des appels `test(` ou aucun test n'est reconnu
         self.dynamic = []           # ... et des tests dont le titre est calcule
+        self.elsewhere = []         # ... et des tests dont le corps est une fonction nommee
         self.untitled = 0           # parmi eux, ceux ou rien de lisible ne porte de reference
         self.ids_per_test = []
         self.seen_ids = set()
@@ -772,7 +777,11 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids, shap
     # parametres ecrits sur plusieurs lignes ne sont des instructions.
     first, col = shape["body"].get(start) or (start + 1, 0)
     inner = [ln[col if k == 0 else 0:] for k, ln in enumerate(lines[first - 1:end - 1])]
-    if not declared_placeholder and not [
+    # `test(c.name, runCase)` : le corps est ailleurs, ce qui suit la declaration n'est pas a lui.
+    elsewhere = start in shape["elsewhere"] and not skipped
+    if elsewhere:
+        tally.elsewhere.append("%s:%d" % (rel, start))
+    if not declared_placeholder and not elsewhere and not [
             ln for ln in inner if code_of(ln).strip() and not EMPTY_BODY_NOISE.match(code_of(ln))]:
         tally.findings.append({"kind": "empty-test-body", "file": rel, "line": start,
                          "detail": "no executable statement: " + title[:120],
@@ -792,7 +801,9 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids, shap
     # assertions sont faibles (`toBeTruthy()`...). Mesure sur les six suites etrangeres :
     # un seul cas, et c'est un faux positif -- `expect(response.ok()).toBeTruthy()` vaut
     # `toBe(true)` sur un booleen. Une regle lexicale qui punit un idiome n'entre pas.
-    if real_assertions and not skipped:
+    if elsewhere:
+        pass
+    elif real_assertions and not skipped:
         tally.tests_with_real_assertion += 1
         if not shape["checked"][start]:
             tally.findings.append({"kind": "conditional-assertion", "file": rel, "line": start,
@@ -819,7 +830,7 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids, shap
     # Whole-evidence check: fires only when EVERY assertion in the test is one-sided.
     # A test that asserts `not.toBe(200)` and then reads the error body is fine.
     assertion_lines = [ln for ln in body_lines if EXPECT_CALL.search(code_of(ln))]
-    if assertion_lines and all(first_match(SINGLE_SIDED, ln) for ln in assertion_lines):
+    if assertion_lines and not elsewhere and all(first_match(SINGLE_SIDED, ln) for ln in assertion_lines):
         tally.findings.append({"kind": "single-sided-evidence", "file": rel, "line": start,
                          "detail": "every assertion in this test is one-sided ("
                                    + first_match(SINGLE_SIDED, assertion_lines[0])
@@ -834,7 +845,7 @@ def scan_test(tally, rel, block, raw_lines, lines, bare_lines, flagged_ids, shap
     # cahier QAIA -- sans cette separation, noter une suite tierce en fournissant un
     # cahier aurait signale chacun de ses identifiants comme invente.
     # L'option `tag` de Playwright vaut le titre : `--grep` y trouve l'identifiant aussi (#159).
-    labels = [title] + shape["tags"].get(start, [])
+    labels = [decl["label"]] + shape["tags"].get(start, [])
     tag = [m.group(0).lstrip("@") for m in map(QAIA_TAG.search, labels) if m]
     ref = tag or any(REQ_REF.search(label) for label in labels)
     if ref:
@@ -1008,6 +1019,10 @@ def suite_budget(tally, profile, has_pages_dir, fixtures_path, pom_has_locators,
     # compteur : une seule dimension notee, parfaite, lue comme une suite parfaite (#112).
     applicable = {"substantive_assertions": True, "timing_discipline": True}
     excluded = {}
+    if len(tally.elsewhere) == tally.tests_total - len(tally.skipped):
+        del applicable["substantive_assertions"]
+        excluded["substantive_assertions"] = ("every test passes its body as a named function, which "
+                                              "is not read, NOT ASSESSED")
 
     # Selecteurs : notes seulement si la suite emploie des localisateurs par role QUELQUE PART.
     # Une suite qui n'en emploie aucun n'est PAS notee a la baisse : on ne peut pas distinguer
@@ -1056,7 +1071,7 @@ def suite_budget(tally, profile, has_pages_dir, fixtures_path, pom_has_locators,
     # tracabilite, elle, est une propriete du code ecrit et garde tous les tests.
     active = tally.tests_total - len(tally.skipped)
     raw_values = {
-        "substantive_assertions": pct(tally.tests_with_real_assertion, active),
+        "substantive_assertions": pct(tally.tests_with_real_assertion, active - len(tally.elsewhere)),
         # `robust_selectors` est deja une note sur 25 : on la ramene en fraction.
         "robust_selectors": (robust_selectors / 25.0) if selectors_applicable else 0.0,
         # Credite sur le CONTENU, pas sur l'existence de deux chemins : un `pages/` vide et un
@@ -1223,6 +1238,8 @@ def static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids=
              "or their body) and are left out of the assertion and timing ratios"),
             ("conditionally-skipped-tests", tally.conditional, "can be skipped by a condition this "
              "tool cannot evaluate, and are counted as active"),
+            ("bodies-not-read", tally.elsewhere, "pass their body as a named function: its assertions are "
+             "not read, and the test is left out of the assertion ratio"),
             ("variable-titles", tally.dynamic, "have a title computed at run time: a reference held in "
              "its data is not read, and is neither credited nor reproached")):
         if where:
@@ -1632,6 +1649,13 @@ def mutation_track(spec_files, tests_dir, run_cwd, base_cmd, max_mutations, time
             if cand["grep"]:
                 cmd = list(base_cmd) + ["--grep", grep_pattern(cand["grep"])]
             rc, rout = run_cmd(cmd, run_cwd, timeout)
+            # Sans filtre, le rouge peut venir d'un autre test. Il ne vaut que s'il designe la ligne
+            # mutee, ou si la suite rendue a son etat d'origine repasse au vert.
+            if rc and not cand["grep"] and not re.search(
+                    r"%s:%d\b" % (re.escape(os.path.basename(path)), cand["line"]), rout or ""):
+                _restore_one(path)
+                if run_cmd(list(base_cmd), run_cwd, timeout)[0] != 0:
+                    rc, rout = None, "the whole suite, run unfiltered, is red without the mutation too"
         except OSError as exc:              # lecture seule, verrou, disque plein
             rc, rout = None, "OSError: %s" % exc
         finally:
