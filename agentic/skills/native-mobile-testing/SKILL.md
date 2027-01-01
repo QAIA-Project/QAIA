@@ -29,7 +29,8 @@ The system interrupts, restricts and kills the app. Users update late. Test that
   not crash.
 - Phones too old for the new version keep the old one: the server must still serve them, for how long?
 - No way back once local data has changed: release by steps (1%, 10%, 50%), with the figures that stop it, and a repair version ready.
-- New permissions asked from people who already use the app.
+- A new permission or a feature that needs one: asked at a good moment from people who already use the app, accepted, refused, and on the system
+  versions that do not ask at all.
 
 ## Flows (Maestro, Appium and others)
 
