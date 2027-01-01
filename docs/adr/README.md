@@ -15,7 +15,7 @@ de la QA, sans couche déterministe, et qui peuvent être très longs.
 | [0003](0003-mcp-bridge-scoping.md) | Un pont MCP pour Cursor et Copilot | **Remplacée** par [0013](0013-packaging-and-hosts.md) | Le but : servir aussi les autres éditeurs. |
 | [0004](0004-test-level-boundary.md) | Jamais sous le niveau système | **Remplacée** par [0010](0010-all-qa-domains.md) | Le résultat attendu vient de l'exigence, jamais du code. |
 | [0005](0005-scope-discovery-and-run.md) | Viser Discovery et Run (annulée le jour même) | **Reste annulée**, mais [0010](0010-all-qa-domains.md) reprend son intention | Une exigence déduite est une proposition à arbitrer. |
-| [0006](0006-multi-agent-portability.md) | Tourner dans l'agent que l'utilisateur a déjà | **Confirmée**, précisée par [0013](0013-packaging-and-hosts.md) | Tout, dont : ne jamais déclarer un hôte non essayé. |
+| [0006](0006-multi-agent-portability.md) | Tourner dans l'agent que l'utilisateur a déjà | **Modifiée** par [0013](0013-packaging-and-hosts.md) : les agents deviennent permis | Tout le reste, dont : ne jamais déclarer un hôte non essayé. |
 | [0007](0007-scope-delivery-and-maintenance.md) | Delivery et Maintenance, Playwright seul, pas de FinOps | **Remplacée** par [0010](0010-all-qa-domains.md) | Le doute sur la valeur non prouvée, traité par [0012](0012-proof-by-evaluation.md). |
 | [0008](0008-test-level-is-a-design-property.md) | Le niveau de test se décide à la conception, `@e2e` ou `@api` | **Modifiée** par [0010](0010-all-qa-domains.md) | Le principe. La liste s'ouvre, le contrôle automatique part. |
 

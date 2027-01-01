@@ -36,6 +36,7 @@ par du code de QAIA.**
 | Outils de l'utilisateur (axe, k6, sa CI) lancés par un agent | **Gardés** : l'agent lit leur résultat |
 | Contrôles de dépôt : un plugin se charge, un lien n'est pas mort | **Gardés**, réduits au minimum |
 | Évaluations payantes | **Gardées** : voir [ADR 0012](0012-proof-by-evaluation.md) |
+| Contrôle de la clé Anthropic et de la dépense en CI (`check_skill_evals.py`) | **Gardé**, à séparer d'abord de sa partie qui lance un scoreur |
 
 **Ce qui remplace la porte.** La règle d'ADR 0001 devient une consigne : chaque règle qui peut
 refuser a son test, et la skill liste celles qui n'en ont pas. Le jugement est rendu par un agent
@@ -55,10 +56,12 @@ reste humaine.
 1. Poser un tag sur la dernière version avec scoreurs, pour qu'elle reste installable.
 2. Reprendre dans les nouvelles skills le savoir de `generate`, `automate`, `probe` et `judge`.
 3. Comparer ancien et nouveau sur les mêmes cas durs.
-4. Retirer le code et les trois anciens plugins, dans une PR à part.
+4. Essayer une skill dans Copilot sans le pont MCP, puis retirer le pont (ADR 0013). Il lit
+   `plugins/` et lance deux scripts de notation : il ne survit pas à l'étape suivante.
+5. Retirer le code et les trois anciens plugins, dans une PR à part.
 
 L'étape 2 compte : sur les tests d'API, l'ancien `generate` a eu 1,00 contre 0,89 pour la nouvelle
-skill ([mesure, PR 236](https://github.com/QAIA-Project/QAIA/pull/236)). Trois passages seulement,
+skill ([mesure](../../eval/agentic-evals-2027-01-01/REPORT.md)). Trois passages seulement,
 l'écart est à la limite du bruit, mais rien ne permet de jeter l'ancien contenu.
 
 ## Alternatives écartées

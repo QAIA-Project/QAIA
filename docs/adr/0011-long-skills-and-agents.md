@@ -7,7 +7,7 @@
 
 Les 22 skills d'`agentic/` font 32 ou 33 lignes. Elles disent surtout ce que Claude sait déjà :
 0,93 avec, 0,91 sans, en moyenne sur 22 cas durs
-([mesure, PR 236](https://github.com/QAIA-Project/QAIA/pull/236)). Le fondateur veut des skills et
+([mesure](../../eval/agentic-evals-2027-01-01/REPORT.md)). Le fondateur veut des skills et
 des agents « qui peuvent être très très longs ». « Long » est lu ici dans les deux sens : beaucoup
 de contenu, et un travail qui dure.
 
@@ -40,8 +40,10 @@ Claude Code pose des limites réelles ([skills](https://code.claude.com/docs/en/
 
 **Les commandes sont des skills.** Claude Code a fusionné les deux, et déconseille `commands/` pour
 un nouveau plugin. Chaque skill s'appelle donc déjà `/plugin:skill`. Les parcours entiers, comme
-une campagne complète ou un avis de livraison, sont des skills que seul l'utilisateur lance
-(`disable-model-invocation: true`). Elles n'encombrent pas le catalogue.
+une campagne complète, sont des skills que seul l'utilisateur lance (`disable-model-invocation:
+true`) et qui confient le travail aux agents. Elles n'encombrent pas le catalogue. Une skill dont un
+agent a besoin, comme `release-readiness`, ne porte jamais ce réglage : l'agent ne pourrait plus
+l'ouvrir.
 
 ## Ce que la décision coûte
 

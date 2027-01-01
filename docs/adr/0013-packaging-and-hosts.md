@@ -4,7 +4,7 @@
 - Date : 2027-01-01
 - Remplace : [ADR 0002](0002-code-and-optin-tier.md) pour les agents, et
   [ADR 0003](0003-mcp-bridge-scoping.md)
-- Précise : [ADR 0006](0006-multi-agent-portability.md)
+- Modifie : [ADR 0006](0006-multi-agent-portability.md), sur l'interdiction des agents seulement
 
 ## Contexte
 
@@ -20,8 +20,8 @@ Agent Skills est un [format ouvert](https://agentskills.io) que VS Code et Copil
 
 ## Décision
 
-1. **Un seul plugin, `qaia`**, avec toutes les skills, les commandes et les agents. Il part de
-   `agentic/`. Les trois anciens plugins sont retirés après reprise de leur contenu (ADR 0009).
+1. **Un seul plugin, `qaia`**, avec toutes les skills, les commandes et les agents. C'est
+   `qaia-agentic`, déjà au catalogue depuis la PR 236, qui est renommé. Les trois anciens plugins sont retirés après reprise de leur contenu (ADR 0009).
 2. **Les agents font partie du produit.** Un responsable QA répartit le travail entre des
    spécialistes. Celui qui juge n'est jamais celui qui a écrit.
 3. **Une seule source, plusieurs hôtes** : Claude Code d'abord, puis kagent, puis tout agent qui lit
@@ -47,9 +47,11 @@ k6 utilise ce que l'utilisateur a installé, et dit ce qui manque.
 
 - Ceux qui ont installé `qaia-core`, `qaia-playwright` ou `qaia-score` devront changer de plugin.
   Aucun utilisateur n'est connu à ce jour : c'est le bon moment.
+- Le nom `qaia-agentic` disparaît aussi : ses commandes `/qaia-agentic:...` et le préfixe écrit dans
+  `agentic/build_agents.py` changent. À faire avant d'en parler publiquement.
 - Un seul plugin charge tout le catalogue de descriptions (voir ADR 0011). Si la mesure montre que
   Claude choisit mal, on découpera par domaine.
-- `CONTRIBUTING.md` et `check_repo_structure.py` devront accepter `agents/`.
+- `CONTRIBUTING.md` et `check_repo_structure.py` devront accepter `agents/` dans le plugin.
 
 ## Alternatives écartées
 

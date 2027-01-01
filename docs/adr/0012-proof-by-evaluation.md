@@ -8,7 +8,7 @@
 Sans scoreur ([ADR 0009](0009-skills-and-agents-only.md)), il faut une autre réponse à « est-ce que
 ça marche ? ». Elle existe : `claude plugin eval` lance la même demande avec et sans le plugin.
 
-La première mesure est instructive ([PR 236](https://github.com/QAIA-Project/QAIA/pull/236)) :
+La première mesure est instructive ([rapport](../../eval/agentic-evals-2027-01-01/REPORT.md)) :
 apport net pour `test-strategy` (+0,39) et `api-testing` (+0,28), beaucoup de cas où Claude seul
 atteint déjà le maximum, et quelques skills en dessous de lui.
 
@@ -22,12 +22,17 @@ atteint déjà le maximum, et quelques skills en dessous de lui.
 
    | Étiquette | Condition |
    |---|---|
-   | **Prouvée** | Gain d'au moins 0,10 sur au moins trois cas, et skill déclenchée à chaque passage |
-   | **À l'essai** | Pas encore mesurée, ou cas trop faciles pour départager |
-   | **À revoir** | Égale ou inférieure à Claude seul sur des cas qui départagent |
+   | **Prouvée** | Gain moyen d'au moins 0,10 sur au moins trois cas |
+   | **À revoir** | Perte moyenne d'au moins 0,10 sur au moins trois cas |
+   | **À l'essai** | Tout le reste : pas mesurée, moins de trois cas, ou écart dans le bruit |
+
+   Une skill que Claude choisit seul doit en plus s'être déclenchée à chaque passage. Sinon la mesure
+   ne dit rien d'elle : on corrige sa description et on relance. Un agent, ou une skill que seul
+   l'utilisateur lance, est mesuré en l'appelant par son nom.
 
 3. **Une skill « à l'essai » peut être livrée.** C'est ce qui permet d'avancer vite sur tous les
-   domaines. Une skill « à revoir » après deux corrections mesurées est retirée.
+   domaines. Une skill « à revoir » après deux corrections mesurées est retirée. Une skill qui reste
+   « à l'essai » après trois cas durs est retirée ou fusionnée : elle n'apporte rien de visible.
 4. **Le coût en tokens est publié à côté du gain.**
 5. **Le juge n'est pas l'auteur.** Un second modèle juge, et un humain relit un échantillon. Pour
    `test-review` et `release-readiness`, on mesure aussi la stabilité : même entrée, cinq passages,
