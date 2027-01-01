@@ -295,11 +295,11 @@ def powerless_assertions(code, bare):
         if bare.startswith("expect", m.start()):
             erase(m.start(), m.end())
             add("tautological-assertion", m.start(),
-                "cette valeur est comparee a elle-meme : l'assertion ne peut pas echouer", True)
+                "this value is compared with itself: the assertion cannot fail", True)
 
     # Non bloquant en soi : un `try` autour d'un bandeau facultatif est un usage legitime. Ce qui
     # bloque, c'est le test qui n'a RIEN d'autre (`test-without-assertion`).
-    swallowed = "l'echec de cette assertion est avale : elle ne peut pas faire echouer le test"
+    swallowed = "the failure of this assertion is swallowed: it cannot make the test fail"
     for m in re.finditer(r"\btry\s*\{", bare):
         end = closing(bare, m.end() - 1)
         c = end and re.compile(r"\s*catch\s*(?:\([^()]*\))?\s*\{").match(bare, end)
@@ -329,7 +329,7 @@ def powerless_assertions(code, bare):
         if before[-1:] in (";", "{", "}") or "\n" in bare[len(before):m.start()]:
             erase(m.start(), stop)
             add("missing-await", m.start(),
-                "matcher asynchrone sans `await` : le test se termine avant son verdict", True)
+                "async matcher without `await`: the test ends before its verdict", True)
     return out, "".join(buf)
 
 
@@ -912,9 +912,9 @@ def scan_spec(tally, path, tests_dir, flagged_ids, check_pom):
             wait_lines.append(i)
         if TAUTOLOGICAL.search(code_of(line)):
             tally.findings.append({"kind": "tautological-assertion", "file": rel, "line": i,
-                             "detail": "le sujet de cette assertion est un litteral : sa "
-                                       "valeur est connue a l'ecriture et le SUT n'y "
-                                       "participe pas -- elle ne peut pas echouer",
+                             "detail": "the subject of this assertion is a literal: its "
+                                       "value is known when it is written and the SUT takes "
+                                       "no part in it -- it cannot fail",
                              "blocking": True})
         hollow = first_match(HOLLOW_ASSERTIONS, code_of(line))
         if hollow:
@@ -978,7 +978,7 @@ def cross_check_book(tally, feature_ids):
     tests_with_dangling_id = sum(1 for ids in tally.ids_per_test if _dangling & set(ids))
     for sid in dangling:
         tally.findings.append({"kind": "test-without-scenario", "file": "<suite>", "line": 0,
-                         "detail": sid + " — aucun scenario de ce nom dans le cahier de test",
+                         "detail": sid + " — no scenario of that name in the test book",
                          "blocking": True})
 
     orphan_scenarios = sorted(feature_ids - tally.seen_ids) if feature_ids else []
@@ -1482,8 +1482,8 @@ def _restore_one(path):
             raw = _undo_in_edited(current, path)
             if raw is None:
                 _EDITED.add(path)
-                sys.stderr.write("ATTENTION : %s a ete modifie pendant sa mutation et peut garder une "
-                                 "assertion INVERSEE ; votre version est laissee telle quelle\n" % path)
+                sys.stderr.write("WARNING: %s was edited during its mutation and may still hold an "
+                                 "INVERTED assertion; your version is left as it is\n" % path)
                 return
         if current != raw:                  # sinon le mutant n'a jamais pu etre ecrit
             with open(path, "wb") as fh:
@@ -1491,7 +1491,7 @@ def _restore_one(path):
         # Retire APRES l'ecriture : interrompue, elle est reprise par le `atexit`.
         _PENDING.pop(path, None)
     except Exception as exc:
-        sys.stderr.write("ATTENTION : %s est reste MUTE (restauration impossible : %s)\n"
+        sys.stderr.write("WARNING: %s is still MUTATED (could not be restored: %s)\n"
                          % (path, exc))
 
 
@@ -1775,20 +1775,19 @@ def main():
     ap.add_argument("--testbook", help="test book dir or .feature file, for traceability cross-check")
     ap.add_argument("--run-cwd", help="cwd for the Playwright run (defaults to --tests-dir)")
     ap.add_argument("--run-cmd",
-                    help="commande qui lance la suite, p. ex. \"npx playwright test\". Sans elle la "
-                         "piste mutation est sautee : lancer la suite jugee, c'est EXECUTER le code "
-                         "de quelqu'un d'autre, et cela ne se fait que sur demande. (decoupee par "
-                         "shlex, jamais passee a un shell)")
+                    help="command that runs the suite, e.g. \"npx playwright test\". Without it the "
+                         "mutation track is skipped: running the judged suite EXECUTES someone "
+                         "else's code, which is only done on request. (split by shlex, never "
+                         "passed to a shell)")
     ap.add_argument("--max-mutations", type=int, default=25, help="cap on mutations (0 = no cap)")
     ap.add_argument("--timeout", type=int, default=300, help="per-run timeout in seconds")
     ap.add_argument("--skip-mutation", action="store_true", help="static track only")
     ap.add_argument("--profile", choices=("universal", "qaia"), default="universal",
-                    help="`universal` (defaut) ne note qu'une dimension que la suite montre ; "
-                         "`qaia` rend les conventions de ce projet obligatoires (voir la "
-                         "docstring de static_track)")
+                    help="`universal` (default) only scores a dimension the suite shows; `qaia` "
+                         "makes the conventions of this project mandatory")
     ap.add_argument("--third-party", action="store_true",
-                    help="DEPRECIE : ce que ce drapeau demandait est devenu le defaut le "
-                         "2026-08-24. Sans effet, conserve pour ne pas casser les appelants.")
+                    help="DEPRECATED: what this flag asked for became the default on 2026-08-24. "
+                         "No effect, kept so as not to break callers.")
     ap.add_argument("--out", help="write JSON here instead of stdout")
     args = ap.parse_args()
     if args.testbook and not os.path.exists(args.testbook):
@@ -1828,8 +1827,8 @@ def main():
     if args.third_party:
         # Un drapeau devenu sans effet qui reste silencieux laisse croire a son lecteur qu'il
         # fait encore quelque chose. Il le dit.
-        print("NOTE: --third-party est deprecie -- le budget conditionnel est desormais le "
-              "defaut. Utilisez `--profile qaia` pour imposer les conventions de ce projet.",
+        print("NOTE: --third-party is deprecated -- the conditional budget is now the default. "
+              "Use `--profile qaia` to require the conventions of this project.",
               file=sys.stderr)
     static = static_track(spec_files, support_files, tests_dir, feature_ids, flagged_ids,
                           profile=profile)
@@ -1865,8 +1864,8 @@ def main():
         # n'a rien prouve, et la compter pour rien fait lire « aucun survivant » a une campagne
         # qui n'a rien mesure du tout.
         files = sorted(set(x["file"] for x in er))
-        blocking.append("mutation-errored: %d mutation(s) n'ont pas pu s'executer (%s) — elles ne "
-                        "comptent ni comme tuees ni comme survivantes, et le taux les exclut"
+        blocking.append("mutation-errored: %d mutation(s) could not run (%s) — they count neither as "
+                        "killed nor as survivors, and the rate excludes them"
                         % (len(er), ", ".join(files)))
 
     linked = mutation.get("outside_suite") or []

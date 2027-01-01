@@ -9,7 +9,11 @@ r"""Garde ce que `structural_score.py` lit et ce qu'il dit, dans les deux sens (
   5. une option sans valeur rend `BROKEN:` et 2, jamais une trace (#147) ;
   6. un point perdu nomme le scenario et le pas en cause (#150) ;
   7. deux scenarios qui ne different que par un docstring, ou par leur table `Examples:`, ne sont
-     pas des copies.
+     pas des copies ;
+  8. une URL entre guillemets se retrouve dans la source, `--acs` tolere les espaces, et un scenario
+     sans pas n'est la copie de personne (#203) ;
+  9. un scenario sans action est signale sans rien couter (#149) ;
+ 10. ce que le scoreur laisse passer par un chiffre ou des guillemets est connu et ecrit (#148).
 
 Run: python eval/tools/selfcheck_structural_score.py
 """
@@ -164,7 +168,7 @@ check("sous-dossiers notes, chemins relatifs", sorted(out),
 check("rien laisse de cote, rien annonce", err, "")
 code, out, err = rows({"a.feature": GOOD, "export/a.feature": GOOD, "node_modules/x/b.feature": GOOD})
 check("copie d'export et node_modules non notes", sorted(out), ["a.feature"])
-check("... et annonces", ("NOTE: 2 fichier(s)" in err, "export/a.feature" in err), (True, True))
+check("... et annonces", ("NOTE: 2 .feature file(s)" in err, "export/a.feature" in err), (True, True))
 code, out, err = rows({"a.feature": GOOD, "export/a.feature": OTHER, "export/b.feature": GOOD})
 check("un dossier export/ qui n'est pas une copie est note", sorted(out),
       ["a.feature", "export/a.feature", "export/b.feature"])
@@ -200,6 +204,8 @@ for args in (["a.feature", "--acs"], ["a.feature", "--profile"], ["a.feature", "
     code, out, err = run({"a.feature": GOOD}, *args)
     check("BROKEN et 2 : " + " ".join(args), (code, out, err.startswith("BROKEN: "), err.count("\n")),
           (2, "", True, 1))
+check("la valeur absente est dite, pas un fichier au nom vide",
+      run({"a.feature": GOOD}, "a.feature", "--source")[2], "BROKEN: --source expects a file\n")
 check("--batch se lit a toute place", run({"a.feature": GOOD}, "--profile", "qaia", "--batch", ".")[0], 0)
 check("--acs et --source s'appliquent a un cahier seul",
       [run({"a.feature": GOOD.replace('"milk"', '"milk" from http://x.test/1'), "s.md": src}, "a.feature", "--source",
@@ -291,6 +297,79 @@ check("deux Plans aux memes pas : copie seulement si leurs tables le sont",
        for n in ("2", "1", "  1 ")], [0, 6, 6])
 check("un troisieme test different ne blanchit pas deux copies",
       sent(("", "      x"), ("", "      x"), ("", "      y")), (6, 1))
+
+# --- 8. source, criteres, scenarios sans pas (#203) --------------------------------------------
+LINKS = """Feature: liens
+  Scenario: %s
+    When I open %s
+    Then the page shows "%s" and the address '%s'.
+"""
+URL = "https://shop.test/help"
+
+
+def sniffed(text, source):
+    code, out, err = run({"a.feature": text, "s.md": source}, "a.feature", "--source", "s.md")
+    r = json.loads(out)
+    return r["penalties"]["sniffer"], r["gate"]
+
+
+QUOTED = LINKS % ("aide", '"%s"' % URL, URL, URL)
+check("trois URL citees presentes dans la source : aucune inventee", sniffed(QUOTED, "See %s." % URL), (0, "PASS"))
+check("... absentes de la source : trois inventees, FAIL", sniffed(QUOTED, "See the help page."), (15, "FAIL"))
+for written in ("(%s)", "<%s>", "%s.", "%s,", "« %s »", "`%s`"):
+    check("URL ecrite " + written, sniffed(GOOD.replace('"milk"', '"milk" ' + written % URL), URL)[0], 0)
+check("une URL plus longue que celle de la source reste inventee",
+      sniffed(GOOD.replace('"milk"', '"milk" "%s/refund"' % URL), "See %s." % URL)[0] > 0, True)
+AC2 = "Feature: c\n  @AC1\n  Scenario: a\n    When I pay\n    Then the total is 5\n  @AC2\n  Scenario: b\n    When I leave\n    Then the total is 6\n"
+check("--acs accepte une espace apres la virgule", [score(AC2, "--acs", v)["completeness"]
+      for v in ("AC1,AC2", "AC1, AC2", "AC1,AC2,")], [30.0] * 3)
+check("--acs sans aucun critere : BROKEN et 2", run({"a.feature": AC2}, "a.feature", "--acs", " , ")[0], 2)
+EMPTY = "  Scenario: vide un\n  Scenario: vide deux\n"
+check("deux scenarios sans pas ne sont pas des copies", score(GOOD + EMPTY)["penalties"]["redundancy"], 0)
+check("... meme sous un Background",
+      score("Feature: b\n  Background:\n    Given a shop\n" + EMPTY)["penalties"]["redundancy"], 0)
+r = score("Feature: b\n  Background:\n    Given a shop\n    Then the page shows \"hi\"\n" + EMPTY)
+check("... et restent nommes quand le Background porte tout", (r["readability"], "vide deux" in " ".join(r["findings"])),
+      (0.0, True))
+check("un identifiant QAIA a plusieurs segments est un lien vers un critere",
+      ["no link to an acceptance" in " ".join(score(TAGGED.replace("@JIRA-12", tag), "--profile", "qaia")["findings"])
+       for tag in ("@QAIA-US-SITE-001-008", "@QAIA-004-009", "@JIRA-12")], [False, False, True])
+
+# --- 9. scenario sans action (#149) ------------------------------------------------------------
+STATE = "Feature: e\n%s  Scenario: etat\n%s    Then the user is redirected\n"
+
+
+def actionless(text):
+    r = score(text)
+    return r["score"], sum("no `When` step in 1 scenario(s)" in n and "etat" in n for n in r["notes"])
+
+
+check("sans action : une note, aucun point perdu", actionless(STATE % ("", "")), (100, 1))
+check("... un Given ne suffit pas", actionless(STATE % ("", "    Given a user\n")), (100, 1))
+check("une action dans le scenario : aucune note", actionless(STATE % ("", "    When I sign in\n")), (100, 0))
+check("... ou dans le Background", actionless(STATE % ("  Background:\n    When I sign in\n", "")), (100, 0))
+check("... ou peut-etre dans un pas `*`", actionless(STATE % ("", "    * I sign in\n")), (100, 0))
+check("sans resultat attendu : la faute est deja nommee", actionless(STATE.replace("    Then the user is redirected\n", "")
+      % ("", "    Given a user\n"))[1], 0)
+code, out, err = run({"a.feature": STATE % ("", ""), "b.feature": STATE % ("", "")}, "--batch", ".", "--format", "md")
+check("le rapport du lot nomme chaque fichier concerne", [out.count("- `%s`: no `When` step" % f)
+      for f in ("a.feature", "b.feature")], [1, 1])
+
+# --- 10. limite connue (#148) --------------------------------------------------------------------
+# Aucune regle mesuree ne separe ces trois phrases des vraies (eval/vague-literals-2027-01-01). Le jour
+# ou l'une d'elles est refusee, `structural-pass.md` est a corriger aussi.
+PAGE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "plugins", "qaia-score", "skills", "judge",
+                    "references", "structural-pass.md")
+with open(PAGE, encoding="utf-8") as fh:
+    page = " ".join(fh.read().split())
+for said in ("I like 3 kinds of tea", "step 2 begins", '"the thing" happens nicely'):
+    r = score(GOOD.replace('the cart contains "milk"', said))
+    check("limite connue, et ecrite : " + said, (r["score"], r["findings"], said in page), (100, [], True))
+check("« as expected » est vague", score(GOOD.replace('the cart contains "milk"', "the message is as expected"))["gate"],
+      "FAIL")
+for said in ('the system refuses with "Report already submitted"', "the outstanding balance increases by 25.00",
+             "the API responds 201", "il reste 1 exemplaire", 'le bouton porte le libelle "Remove"'):
+    check("resultat legitime : " + said, score(GOOD.replace('the cart contains "milk"', said))["score"], 100)
 
 if failures:
     print("selfcheck_structural_score: %d ECHEC(S)\n" % len(failures))

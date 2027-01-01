@@ -10,6 +10,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## 2027-01-01 — `qaia-score` 0.9.0 · `qaia-core` 0.8.2 · `qaia-playwright` 0.4.2
+
+### All three plugins
+- **Everything shipped is in English** (#167). Five whole pages were in French, and so were the Markdown
+  report, the messages and part of the `--help` of the scorers. JSON keys, finding kinds and exit codes do
+  not change; a script that matched a French sentence has to be updated. The comments inside the Python
+  files stay in French. `check_shipped_pages.py` now refuses a French sentence in a shipped file.
+
+### `qaia-score` 0.9.0
+- A scenario with an expected result and no `When`, `Background` included, is named in `notes`, at no cost.
+  265 of the 4,050 scenarios of the foreign repositories are in that case (#149).
+- In the Markdown report, a note that names scenarios now says which file it is about, under "Worth a
+  look, at no cost". It used to be printed once for the whole batch.
+- **A quoted URL is found in the source** given with `--source`. The closing quote or bracket was kept, so
+  three quoted URLs forced a FAIL (#203).
+- `--acs "AC1, AC2"` accepts the space; scenarios without any step are named as
+  incomplete, `Background` or not, and no longer charged as copies of each other; `@QAIA-US-SITE-001-008` counts as a link to a criterion under `--profile qaia` (#203).
+- `spec_suite_drift.py`: a server variable without a value still removes its prefix, and a specification
+  reached through a symbolic link can cite itself by name (#203).
+- The page on the structural pass now says what a digit or a quoted text lets through. The rule tried
+  against it refused 205 of 2,149 expected results on books it had not been tuned on, nearly all of them
+  legitimate, so none was enabled ([report](eval/vague-literals-2027-01-01/REPORT.md), #148).
+
 ## 2026-12-31 — `qaia-score` 0.8.0 · `qaia-core` 0.8.1 · `qaia-playwright` 0.4.1
 
 ### `qaia-score` 0.8.0

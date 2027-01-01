@@ -1,18 +1,17 @@
-<!-- Absorbé le 2026-08-24 : cette page était la skill `spec-suite-drift`.
-     Elle n'est plus une unité installable — elle est une étape de `judge`.
-     Le contenu est DÉPLACÉ, pas récrit : ce qui a été éprouvé le reste. -->
+<!-- Absorbed on 2026-08-24: this page was the skill `spec-suite-drift`.
+     It is no longer an installable unit: it is a step of `judge`.
+     The content was MOVED, not rewritten: what had been proven stays proven. -->
 
-> **Ce que cette étape fait.** Compare an OpenAPI specification against the test suite that claims to cover it - pure text, no running application. Reports status codes the suite uses that the spec never declares, error codes the spec promises that no test exercises, and endpoints the suite calls that the spec does not describe. Use when a project has both a formal API spec and an automated suite, and nobody has ever checked that they agree.
+> **What this step does.** Compare an OpenAPI specification against the test suite that claims to cover it - pure text, no running application. Reports status codes the suite uses that the spec never declares, error codes the spec promises that no test exercises, and endpoints the suite calls that the spec does not describe. Use when a project has both a formal API spec and an automated suite, and nobody has ever checked that they agree.
 
-> **Ce que cette skill promet, et depuis quand.** La note vient d'un **programme fige, livre
-> avec le plugin** (`scripts/`), pas d'un algorithme rejoue de memoire : deux passages sur le
-> meme fichier donnent le meme resultat, et la note est comparable d'une semaine a l'autre.
+> **What this step promises, and since when.** The score comes from a **pinned program, shipped
+> with the plugin** (`scripts/`), not from an algorithm replayed from memory: two runs on the same
+> file give the same result, and the score is comparable from one week to the next.
 >
-> Ce n'etait pas vrai avant le 2026-08-09. La skill demandait alors de materialiser l'algorithme
-> en session depuis sa propre prose -- ~300 lignes d'expressions regulieres re-derivees a chaque
-> invocation. Une revue independante l'a releve ; le prix a d'abord ete ecrit, puis supprime.
-> **Rien ne s'execute tout seul pour autant** : le fichier est lu et lance par Claude quand vous
-> invoquez la skill, avec vos droits, et vous pouvez le diffier, l'epingler ou refuser.
+> That was not true before 2026-08-09. The skill then asked you to materialise the algorithm in
+> session from its own prose: ~300 lines of regular expressions re-derived on every invocation.
+> **Nothing runs by itself for all that**: Claude reads and runs the file when you invoke the skill,
+> with your rights, and you can diff it, pin it or refuse it.
 
 # spec-suite-drift — the specification against the suite
 

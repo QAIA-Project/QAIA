@@ -48,5 +48,5 @@ d'un tiers ([#89](https://github.com/QAIA-Project/QAIA/issues/89)). Le kit pilot
 
 ## Ce que le produit est aujourd'hui
 
-**4 skills, 3 plugins** : `qaia-core` 0.8.1 (`generate`), `qaia-playwright` 0.4.1 (`automate`,
-`probe`), `qaia-score` 0.8.0 (`judge`). Pré-alpha.
+**4 skills, 3 plugins** : `qaia-core` 0.8.2 (`generate`), `qaia-playwright` 0.4.2 (`automate`,
+`probe`), `qaia-score` 0.9.0 (`judge`). Pré-alpha.

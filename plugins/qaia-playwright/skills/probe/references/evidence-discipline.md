@@ -1,54 +1,52 @@
-# La discipline de preuve d'un rapport d'anomalie
+# The evidence discipline of a defect report
 
-La règle : **chaque affirmation du rapport doit être lisible dans la preuve jointe.**
+The rule: **every statement in the report must be readable in the attached evidence.**
 
-Elle paraît évidente. Elle ne l'est pas, parce qu'un rapport d'anomalie est exactement le format
-où il est le plus tentant de compléter une observation par une déduction — et où la déduction se
-lit comme une observation.
+It looks obvious. It is not, because a defect report is exactly the format where completing an
+observation with a deduction is most tempting — and where the deduction reads like an observation.
 
-## Les quatre glissements, du plus fréquent au plus coûteux
+## The four slips, from the most frequent to the most costly
 
-**1. La cause déduite présentée comme constatée.**
+**1. The deduced cause presented as observed.**
 
-> ❌ « Le serveur ne valide pas le paramètre. »
-> ✅ « La requête `DELETE /posts/1?_dependent=comments` renvoie `200` et les deux commentaires
-> sont toujours présents dans `GET /comments`. Cause : non établie. »
+> ❌ "The server does not validate the parameter."
+> ✅ "The request `DELETE /posts/1?_dependent=comments` returns `200` and both comments are still
+> present in `GET /comments`. Cause: not established."
 
-La première phrase peut être vraie. Rien dans la trace ne le dit. Et si elle est fausse, le
-correcteur cherche au mauvais endroit — avec la confiance que lui donne un rapport affirmatif.
+The first sentence may be true. Nothing in the trace says so. And if it is false, whoever fixes the
+defect looks in the wrong place — with the confidence an assertive report gives them.
 
-**2. La généralisation à partir d'un cas.**
+**2. Generalising from one case.**
 
-> ❌ « La suppression en cascade est cassée. »
-> ✅ « `_dependent=comments` sur `/posts/1` ne supprime pas les commentaires. Non vérifié sur
-> d'autres ressources. »
+> ❌ "Cascade deletion is broken."
+> ✅ "`_dependent=comments` on `/posts/1` does not delete the comments. Not checked on other
+> resources."
 
-Un cas observé est un cas. La ligne `Scope` du rapport existe pour dire jusqu'où on a regardé,
-donc aussi où on n'a pas regardé.
+One observed case is one case. The `Scope` line of the report exists to say how far you looked, and
+therefore also where you did not look.
 
-**3. La sévérité sans conséquence lisible.**
+**3. Severity without a readable consequence.**
 
-Une sévérité est une affirmation sur les conséquences. « Critique » demande qu'on puisse lire,
-dans la preuve, la donnée perdue ou la frontière d'autorisation franchie. Sinon c'est une opinion
-avec un mot fort.
+A severity is a statement about consequences. "Critical" requires that the lost data, or the
+authorisation boundary that was crossed, can be read in the evidence. Otherwise it is an opinion
+with a strong word.
 
-**4. Le correctif suggéré.**
+**4. The suggested fix.**
 
-Suggérer un correctif, c'est affirmer une cause. Si la cause n'est pas observée, il n'y a pas de
-correctif à suggérer — et un correctif proposé par une machine qui n'a pas lu le code est une
-invitation à casser autre chose.
+Suggesting a fix is asserting a cause. If the cause was not observed, there is no fix to suggest —
+and a fix proposed by a machine that has not read the code is an invitation to break something else.
 
-## Ce que la règle n'interdit pas
+## What the rule does not forbid
 
-Elle interdit de **deviner**, pas de **regarder**. Ouvrir le code, lire la ligne fautive et la
-citer, c'est observer : le rapport peut alors nommer la cause, et il doit citer la ligne.
+It forbids **guessing**, not **looking**. Opening the code, reading the faulty line and quoting it
+is observing: the report may then name the cause, and it must quote the line.
 
-C'est exactement ce qui sépare le ticket humain #1551 du rapport QAIA sur le même défaut
-(`verified-against-1551.md`) : l'humain a ouvert `src/app.ts`, donc il avait le droit de nommer
-la cause, et il l'a nommée juste. La campagne QAIA s'interdisait de lire le code pour des raisons
-de protocole, donc elle a écrit « non établie ». Les deux respectent la règle.
+That is exactly what separates human ticket #1551 from the QAIA report on the same defect
+(`verified-against-1551.md`): the human opened `src/app.ts`, so they were entitled to name the
+cause, and they named it correctly. The QAIA campaign forbade itself to read the code, for protocol
+reasons, so it wrote "not established". Both respect the rule.
 
-## Le test à s'appliquer avant d'envoyer
+## The test to apply before sending
 
-Pour chaque phrase du rapport : **quel fichier joint la contient ?** Si aucun, deux issues, et
-seulement deux — supprimer la phrase, ou aller chercher la preuve.
+For each sentence of the report: **which attached file contains it?** If none, there are two ways
+out, and only two — delete the sentence, or go and get the evidence.

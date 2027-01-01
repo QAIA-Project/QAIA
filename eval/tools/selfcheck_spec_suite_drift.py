@@ -187,7 +187,7 @@ try:
     # « Il n'y a pas de suite » et « la suite parle une langue que je ne lis pas » appellent deux
     # actions differentes chez le lecteur ; les confondre vide le refus de son utilite.
     check("...et le motif dit qu'il n'y avait AUCUN fichier lisible",
-          bool(data and "aucun fichier de test lisible" in (data["uncomparableReason"] or "")),
+          bool(data and "no test file this tool can read" in (data["uncomparableReason"] or "")),
           True)
 
     # (b) des fichiers de test que ce lecteur ne sait pas lire (Go, Python)
@@ -215,7 +215,7 @@ try:
     check("...et le compte de fichiers LUS le prouve",
           bool(data and data["counts"]["suite_files_read"]), True)
     check("...et le motif dit que c'est la FACON D'AFFIRMER qui n'est pas reconnue",
-          bool(data and "AUCUN code HTTP reconnu" in (data["uncomparableReason"] or "")), True)
+          bool(data and "NO HTTP code recognised" in (data["uncomparableReason"] or "")), True)
 
     # (d) contre-epreuve : une suite lisible doit toujours etre comparee, sinon la garde a
     # simplement eteint l'outil au lieu de le rendre honnete.
@@ -349,6 +349,19 @@ check("a variable quoting another is not expanded again", D.server_bases(
     {"servers": [{"url": "/{a}", "variables": {"a": {"default": "{b}{b}"}, "b": {"default": "z"}}}]}),
     {"/{}{}"})
 
+# Une variable sans valeur connue laisse un segment libre, essaye en dernier (#203).
+FREE = "servers: [{url: 'https://a/{env}/v1', variables: {env: {description: x}}}]\n"
+r = cli(spec(ITEMS, FREE), ("/staging/v1/items", 404))
+check("a server variable without a value still removes its prefix", (r["exit"], r["found"]), (0, []))
+r = cli(spec(ITEMS, FREE), ("/staging/v2/items", 404), ("/items", 404))
+check("...but not a prefix that differs elsewhere", r["found"], [("path-not-in-spec", "/staging/v2/items", "")])
+r = cli(spec(ITEMS + item("/shop/v1/items", "200", "409"), FREE), ("/shop/v1/items", 409), ("/items", 404))
+check("...and a path the specification declares in full wins", (r["exit"], r["found"]), (0, []))
+
+_both = {"declared": {"/items": {"404"}, "/{}/items": {"409"}}, "excluded": {}}
+check("...and the longest free prefix wins, whatever the order", [D.locate("/staging/v1/items", dict(_both, bases=b))
+      for b in (["/{}", "/{}/v1"], ["/{}/v1", "/{}"])], ["/items"] * 2)
+
 # 6c. chemins decrits par `$ref` (#163)
 OK = item("/ok", "200", "404")
 GET = "get:\n  responses:\n    '200': {description: x}\n    '404': {description: x}\n"
@@ -381,14 +394,14 @@ r = cli({"specs/openapi.yml": "openapi: 3.0.0\npaths: {$ref: all.yml}\n", "specs
 check("a `paths` block held by $ref is read", (r["exit"], r["found"]), (0, []))
 
 for label, target, why in (
-        ("remote", "https://example.invalid/items.yml", "distante"),
-        ("remote without a scheme", "//example.invalid/items.yml", "distante"),
-        ("file: URL", "file:///etc/hostname", "distante"),
-        ("missing file", "./nowhere.yml", "introuvable"),
-        ("missing pointer", "#/components/pathItems/none", "introuvable"),
-        ("parent folder", "../outside.yml", "hors du dossier"),
-        ("parent folder, escaped", "%2e%2e/outside.yml", "hors du dossier"),
-        ("circular", "#/paths/~1items", "circulaire")):
+        ("remote", "https://example.invalid/items.yml", "remote reference"),
+        ("remote without a scheme", "//example.invalid/items.yml", "remote reference"),
+        ("file: URL", "file:///etc/hostname", "remote reference"),
+        ("missing file", "./nowhere.yml", "not found"),
+        ("missing pointer", "#/components/pathItems/none", "not found"),
+        ("parent folder", "../outside.yml", "outside the folder"),
+        ("parent folder, escaped", "%2e%2e/outside.yml", "outside the folder"),
+        ("circular", "#/paths/~1items", "circular reference")):
     r = cli(dict(spec(ref("/items", target) + OK), **{"outside.yml": GET}), ("/items", 409), ("/ok", 404))
     check("%s reference: excluded, not reported absent" % label,
           (r["exit"], r["found"], r["excluded"]), (0, [], ["/items"]))
@@ -414,7 +427,19 @@ if hasattr(os, "symlink"):
         else:
             got = D.load_spec(os.path.join(_tmp6, "s", "o.yml"))
             check("a link leaving the folder is not followed",
-                  "hors du dossier" in got.get("excluded", {}).get("/items", ""), True)
+                  "outside the folder" in got.get("excluded", {}).get("/items", ""), True)
+        # Une specification passee par un lien, et qui se cite par son nom, reste elle-meme (#203).
+        os.makedirs(os.path.join(_tmp6, "l"))
+        io.open(os.path.join(_tmp6, "real.yml"), "w", encoding="utf-8").write(
+            "openapi: 3.0.0\npaths:\n" + ref("/items", "o.yml#/x") + "x:\n  " + GET.replace("\n", "\n  ").rstrip() + "\n")
+        try:
+            os.symlink(os.path.join(_tmp6, "real.yml"), os.path.join(_tmp6, "l", "o.yml"))
+        except OSError:
+            pass
+        else:
+            got = D.load_spec(os.path.join(_tmp6, "l", "o.yml"))
+            check("a linked specification can cite itself by name",
+                  (got["excluded"], sorted(got["declared"].get("/items", ()))), ({}, ["200", "404"]))
     finally:
         shutil.rmtree(_tmp6, ignore_errors=True)
 
@@ -445,7 +470,7 @@ if hasattr(os, "symlink"):
         finally:
             shutil.rmtree(_tmp7, ignore_errors=True)
 r = cli(spec(ITEMS), ("/items", 404))
-check("no unopened file, no announcement", (r.get("unreadableFiles"), "NON LU" in r["stderr"]), ([], False))
+check("no unopened file, no announcement", (r.get("unreadableFiles"), "NOT READ" in r["stderr"]), ([], False))
 
 # 6e. un test dans une boucle ou au titre a la ligne ouvre son propre bloc (#158)
 for label, text, want in (
