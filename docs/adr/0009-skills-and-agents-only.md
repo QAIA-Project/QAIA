@@ -3,7 +3,8 @@
 - Statut : **Proposé**
 - Date : 2027-01-01
 - Demandé par : le fondateur (« en enlevant toutes les couches déterministes, uniquement avec des
-  skills et des agents »)
+  skills et des agents », puis « uniquement du texte, afin de se décharger de toute maintenance
+  technique »)
 - Remplace : [ADR 0002](0002-code-and-optin-tier.md) pour la notation, et la thèse de la
   [refonte du 2026-08-24](../superpowers/specs/2026-08-24-qaia-refonte-design.md)
 - Modifie : [ADR 0001](0001-negative-coverage-gate.md)
@@ -23,7 +24,7 @@ le même jour, est de les retirer. Cette ADR suit la plus récente.
 ## Décision
 
 **QAIA livre des instructions et des agents. Aucun score, aucune porte, aucun verdict n'est calculé
-par du code de QAIA.**
+par du code de QAIA. Ce que le projet entretient est du texte.**
 
 | Couche | Sort |
 |---|---|
@@ -34,9 +35,10 @@ par du code de QAIA.**
 | Bibliothèque d'oracles (Luhn, ISO 8601...), techniques ISTQB | **Gardées** : ce sont des pages de connaissance |
 | Tests Playwright, k6, Maestro écrits pour l'utilisateur | **Gardés** : c'est le livrable, pas une couche de QAIA |
 | Outils de l'utilisateur (axe, k6, sa CI) lancés par un agent | **Gardés** : l'agent lit leur résultat |
-| Contrôles de dépôt : un plugin se charge, un lien n'est pas mort | **Gardés**, réduits au minimum |
+| Scripts de contrôle du dépôt (`eval/tools/`, `make check`) | Retirés. `claude plugin validate`, entretenu par Anthropic, vérifie que le plugin se charge |
 | Évaluations payantes | **Gardées** : voir [ADR 0012](0012-proof-by-evaluation.md) |
-| Contrôle de la clé Anthropic et de la dépense en CI (`check_skill_evals.py`) | **Gardé**, à séparer d'abord de sa partie qui lance un scoreur |
+| Protection de la clé Anthropic en CI (`check_skill_evals.py`) | Remplacée **avant** son retrait par un environnement GitHub à approbation obligatoire |
+| Démos et leurs applications | Gardées seulement si elles servent de cas d'évaluation |
 
 **Ce qui remplace la porte.** La règle d'ADR 0001 devient une consigne : chaque règle qui peut
 refuser a son test, et la skill liste celles qui n'en ont pas. Le jugement est rendu par un agent
@@ -56,9 +58,9 @@ reste humaine.
 1. Poser un tag sur la dernière version avec scoreurs, pour qu'elle reste installable.
 2. Reprendre dans les nouvelles skills le savoir de `generate`, `automate`, `probe` et `judge`.
 3. Comparer ancien et nouveau sur les mêmes cas durs.
-4. Essayer une skill dans Copilot sans le pont MCP, puis retirer le pont (ADR 0013). Il lit
-   `plugins/` et lance deux scripts de notation : il ne survit pas à l'étape suivante.
-5. Retirer le code et les trois anciens plugins, dans une PR à part.
+4. Mettre la clé Anthropic derrière un environnement GitHub à approbation obligatoire.
+5. Retirer le code, le pont MCP (il dépend des scoreurs) et les trois anciens plugins, dans une PR
+   à part.
 
 L'étape 2 compte : sur les tests d'API, l'ancien `generate` a eu 1,00 contre 0,89 pour la nouvelle
 skill ([mesure](../../eval/agentic-evals-2027-01-01/REPORT.md)). Trois passages seulement,
@@ -67,8 +69,9 @@ l'écart est à la limite du bruit, mais rien ne permet de jeter l'ancien conten
 ## Alternatives écartées
 
 - **Garder les scoreurs à côté.** Deux produits aux promesses contraires, et un entretien double.
-- **Tout retirer, contrôles de dépôt compris.** Un plugin qui ne se charge plus ne serait vu que par
-  celui qui l'installe.
+- **Garder une partie des contrôles du dépôt.** Un lien mort ou un chiffre périmé ne sera plus vu
+  automatiquement, c'est vrai. Mais ces scripts sont la maintenance technique à supprimer ; la
+  relecture du texte prend le relais.
 
 ## Ce qui ferait rouvrir
 

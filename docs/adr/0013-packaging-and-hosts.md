@@ -1,10 +1,10 @@
-# ADR 0013 — Un seul plugin, avec ses agents, et les mêmes sources partout
+# ADR 0013 — Un seul plugin, avec ses agents, pour Claude d'abord
 
 - Statut : **Proposé**
 - Date : 2027-01-01
 - Remplace : [ADR 0002](0002-code-and-optin-tier.md) pour les agents, et
   [ADR 0003](0003-mcp-bridge-scoping.md)
-- Modifie : [ADR 0006](0006-multi-agent-portability.md), sur l'interdiction des agents seulement
+- Modifie : [ADR 0006](0006-multi-agent-portability.md), qui est mise en attente et dont l'interdiction des agents tombe
 
 ## Contexte
 
@@ -18,17 +18,24 @@ L'ADR 0003 a fait construire un pont MCP pour que Cursor et Copilot lisent nos s
 Agent Skills est un [format ouvert](https://agentskills.io) que VS Code et Copilot
 [lisent directement](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference).
 
+Le fondateur a précisé le 2027-01-01 : « On restera sur Claude et uniquement sur Claude dans un
+premier temps. » Le matin même, il visait aussi kagent.
+
 ## Décision
 
 1. **Un seul plugin, `qaia`**, avec toutes les skills, les commandes et les agents. C'est
-   `qaia-agentic`, déjà au catalogue depuis la PR 236, qui est renommé. Les trois anciens plugins sont retirés après reprise de leur contenu (ADR 0009).
+   `qaia-agentic`, déjà au catalogue depuis la PR 236, qui est renommé. Les trois anciens plugins sont retirés
+   après reprise de leur contenu (ADR 0009).
 2. **Les agents font partie du produit.** Un responsable QA répartit le travail entre des
    spécialistes. Celui qui juge n'est jamais celui qui a écrit.
-3. **Une seule source, plusieurs hôtes** : Claude Code d'abord, puis kagent, puis tout agent qui lit
-   `SKILL.md`. Les fichiers propres à un hôte sont générés.
-4. **Un hôte n'est annoncé qu'après un essai réel.** À ce jour, seul Claude Code remplit cette
-   condition : les manifestes kagent n'ont jamais tourné sur un cluster.
-5. **Le pont MCP est retiré** quand un essai a montré qu'une skill tourne dans Copilot sans lui.
+3. **Claude seulement, pour l'instant.** On écrit, on teste et on annonce pour Claude Code.
+4. **Les agents s'écrivent à la main dans `agents/`.** Aujourd'hui un script Python les génère depuis
+   les fichiers kagent ; le script part, et les fichiers kagent sont mis de côté sans être entretenus
+   (ils n'ont jamais tourné sur un cluster).
+5. **Le pont MCP est retiré.** Il sert d'autres éditeurs et lance des scoreurs.
+
+Les autres hôtes reviendront après Claude. Le format des skills est ouvert : rien de ce qui est écrit
+ne sera perdu. La règle d'ADR 0006 tient : un hôte n'est annoncé qu'après un essai réel.
 
 ## Ce qui reste interdit
 
@@ -47,11 +54,12 @@ k6 utilise ce que l'utilisateur a installé, et dit ce qui manque.
 
 - Ceux qui ont installé `qaia-core`, `qaia-playwright` ou `qaia-score` devront changer de plugin.
   Aucun utilisateur n'est connu à ce jour : c'est le bon moment.
-- Le nom `qaia-agentic` disparaît aussi : ses commandes `/qaia-agentic:...` et le préfixe écrit dans
-  `agentic/build_agents.py` changent. À faire avant d'en parler publiquement.
+- Le nom `qaia-agentic` disparaît aussi, et ses commandes `/qaia-agentic:...` avec lui. À faire avant
+  d'en parler publiquement.
 - Un seul plugin charge tout le catalogue de descriptions (voir ADR 0011). Si la mesure montre que
   Claude choisit mal, on découpera par domaine.
-- `CONTRIBUTING.md` et `check_repo_structure.py` devront accepter `agents/` dans le plugin.
+- Cursor, Copilot et kagent ne sont plus servis pendant ce temps.
+- `CONTRIBUTING.md` doit être réécrit : il interdit aujourd'hui les agents.
 
 ## Alternatives écartées
 
