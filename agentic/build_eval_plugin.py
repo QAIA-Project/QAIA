@@ -3,7 +3,9 @@
 
 Usage: build_eval_plugin.py <empty output folder>
 An agent case gets the agent's own instructions in the main session, and the agents stay plugin
-subagents so that `qa-lead` can delegate.
+subagents so that `qa-lead` can delegate. Both arms get these instructions: the gap of an agent case
+measures the skills alone. To compare an agent with plain Claude, run its case once from a copy
+where the loop below is removed, and use the arm without the plugin.
 """
 import pathlib
 import shutil

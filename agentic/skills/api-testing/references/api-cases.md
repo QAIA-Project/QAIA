@@ -20,7 +20,8 @@
 ```python
 with ThreadPoolExecutor(2) as pool:
     answers = list(pool.map(lambda _: post_transfer(key, body), range(2)))
-assert {a.json()["id"] for a in answers if a.ok} == {answers[0].json()["id"]}
+accepted = [a for a in answers if a.ok]                    # the other may be told to retry
+assert len({a.json()["id"] for a in accepted}) == 1       # at least one accepted, one object
 assert balance(sender) == start - body["amount"]          # debited once
 ```
 Repeat it: one green run of a race proves little. Say so in the report.

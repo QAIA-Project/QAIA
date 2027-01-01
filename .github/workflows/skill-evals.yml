@@ -37,7 +37,7 @@ on:
         type: string
         default: ''
       max_cost_usd:
-        description: "Plafond en dollars. judge, generate, triggers : du lancement. agentic : par element (x30). compare : par tache et par version (x10)"
+        description: "Plafond en dollars. judge, generate, triggers : du lancement. agentic : par cas (82 cas, sauf filtre only). compare : par tache et par version (x10)"
         type: choice
         options: ['1', '2', '3', '5', '10']
         default: '5'
@@ -57,11 +57,12 @@ jobs:
     # Y mettre une approbation obligatoire suffit a bloquer chaque depense
     # (Settings > Environments > skill-evals > Required reviewers).
     environment: skill-evals
-    # `agentic` : 30 elements en dix lots (trois par lot, sous la limite de l'etape) ; `compare` en cinq.
+    # `agentic` : 82 cas en 21 lots (quatre par lot au plus, soit 240 min au pire, sous la limite de l'etape) ;
+    # ajouter des lots si `agentic/evals` depasse 84 cas. `compare` : cinq lots.
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.suite == 'agentic' && '[0,1,2,3,4,5,6,7,8,9]' || inputs.suite == 'compare' && '[0,1,2,3,4]' || '[0]') }}
+        shard: ${{ fromJSON(inputs.suite == 'agentic' && '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]' || inputs.suite == 'compare' && '[0,1,2,3,4]' || '[0]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

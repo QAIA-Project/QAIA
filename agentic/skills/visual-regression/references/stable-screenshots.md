@@ -10,7 +10,7 @@ use: { viewport: { width: 1280, height: 800 }, locale: 'en-GB', timezoneId: 'Eur
 
 ```ts
 test('basket summary', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2027-01-15T10:00:00'))
+  await page.clock.setFixedTime(new Date('2027-01-15T10:00:00+01:00'))
   await page.goto('/basket?fixture=two-items')
   await page.evaluate(() => document.fonts.ready)
   const box = page.getByRole('region', { name: 'Summary' })

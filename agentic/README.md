@@ -18,8 +18,10 @@ Status: **experimental**. What is measured, and what is not, is in the
 | Delivery | `ci-quality-gate`, `failure-analysis`, `flaky-test-triage`, `regression-selection`, `defect-reporting` |
 | Release | `release-readiness`, `test-reporting` |
 
-**Proven** (at least 0.10 better than Claude alone, on three hard cases): `api-testing`, `performance-testing`, `security-testing`, `test-data`, `test-reporting`, `test-strategy`, `visual-regression`, `web-ui-testing`.
-All other skills and all agents are **on trial**.
+**All skills and agents are on trial.** Eight skills did at least 0.10 better than Claude alone on three hard cases:
+`api-testing`, `performance-testing`, `security-testing`, `test-data`, `test-reporting`, `test-strategy`, `visual-regression`,
+`web-ui-testing`. They are not called "proven" yet: the same author wrote the cases and then the skills, and no case of theirs
+comes from a real project.
 
 Each skill is a `SKILL.md` with the method, and one page in `references/` that Claude opens when it needs the depth.
 
