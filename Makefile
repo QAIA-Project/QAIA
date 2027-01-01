@@ -52,7 +52,6 @@ check: ## Lance tous les controles que la CI lance (skills, provenance, outillag
 	python eval/tools/check_ci_templates.py
 	python eval/tools/selfcheck_ci_templates.py
 	python eval/tools/check_skill_evals.py
-	python agentic/build_agents.py --check
 	python eval/tools/lint_skills.py agentic/skills/*/SKILL.md
 	python eval/tools/selfcheck_skill_evals.py
 	python eval/tools/check_site_preview.py

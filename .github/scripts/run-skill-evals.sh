@@ -3,7 +3,7 @@
 # `.github/workflows/skill-evals.yml`, utilisable aussi a la main (il faut une cle API, et
 # `bubblewrap` et `socat` pour la suite `judge`, qui lance le scoreur).
 #
-# Usage : SUITE=judge|generate|agentic|compare MODEL=... RUNS=n BASELINE=true|false MAX_COST_USD=n \
+# Usage : SUITE=judge|generate|agentic|triggers|compare MODEL=... RUNS=n BASELINE=true|false MAX_COST_USD=n \
 #         bash .github/scripts/run-skill-evals.sh <dossier-de-sortie>
 #
 # Code de sortie : celui de `claude plugin eval` (0 seuil tenu, 1 sous le seuil ou erreur,
@@ -31,6 +31,11 @@ case "${SUITE:?}" in
     grants=(Write Edit) ;;
   agentic)
     # Reponses en texte seul : aucun droit au-dela de la lecture.
+    plugin="$(mktemp -d)/qaia-agentic"
+    python3 agentic/build_eval_plugin.py "$plugin"
+    grants=() ;;
+  triggers)
+    # Quelle skill Claude choisit, sans la nommer. Un seul lancement, un seul plafond, pas de juge.
     plugin="$(mktemp -d)/qaia-agentic"
     python3 agentic/build_eval_plugin.py "$plugin"
     grants=() ;;
@@ -129,6 +134,9 @@ elif [ "$SUITE" = agentic ]; then
     echo "== $name"
     measure "$out/$name" --case "$name" || worst
   done
+elif [ "$SUITE" = triggers ]; then
+  ablation=none
+  measure "$out" --eval-dir triggers || worst
 else
   measure "$out" || worst
 fi

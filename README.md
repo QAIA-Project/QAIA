@@ -160,7 +160,7 @@ Honest state: [`docs/STATUS-en.md`](docs/STATUS-en.md) (two numbers that do not 
 | Path | Content |
 |---|---|
 | [`plugins/`](plugins/) | The three plugins — core, playwright, score |
-| [`agentic/`](agentic/) | Experimental `qaia-agentic` plugin: 22 model-driven skills and 8 agents, also for kagent |
+| [`agentic/`](agentic/) | Experimental `qaia-agentic` plugin: 22 model-driven skills and 8 agents, text only |
 | [`examples/`](examples/) | Three demo applications with their test suites (`expense-demo`, `medibook`, `booking-api-demo`) and five illustrations of one step each (`jira-demo`, `oracle-demo`, `rag-demo`, `scoring-demo`, `carpool-demo`) |
 | [`eval/`](eval/) | Evaluation harness: gold set, rubric, scored baselines, robustness campaigns |
 | [`docs/STATUS.md`](docs/STATUS.md) | **Dashboard** — PASS rate on foreign test books, number of real users |

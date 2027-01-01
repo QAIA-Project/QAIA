@@ -169,7 +169,7 @@ de 15 minutes sur une histoire toute prête, et la seule chose demandée en reto
 | Chemin | Contenu |
 |---|---|
 | [`plugins/`](plugins/) | Les trois plugins — core, playwright, score |
-| [`agentic/`](agentic/) | Plugin expérimental `qaia-agentic` : 22 skills et 8 agents sans rien de déterministe, aussi pour kagent |
+| [`agentic/`](agentic/) | Plugin expérimental `qaia-agentic` : 22 skills et 8 agents en texte seul |
 | [`examples/`](examples/) | Trois applications de démonstration avec leurs suites de tests (`expense-demo`, `medibook`, `booking-api-demo`) et cinq illustrations d'une seule étape (`jira-demo`, `oracle-demo`, `rag-demo`, `scoring-demo`, `carpool-demo`) |
 | [`eval/`](eval/) | Harnais d'évaluation : gold set, rubrique, baselines notées, campagnes |
 | [`docs/STATUS.md`](docs/STATUS.md) | **Tableau de bord** — taux de PASS sur cahiers étrangers, nombre d'utilisateurs réels |
