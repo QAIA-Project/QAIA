@@ -3,8 +3,9 @@
 QA skills and agents that are **model-driven only**: no scorer, no script, no gate in code.
 Two runs can give different answers. The plugins under [`plugins/`](../plugins) are unchanged.
 
-Status: **experimental**. The manifests are checked against the kagent schemas. They have not been
-run on a cluster, and the skills have not been evaluated.
+Status: **experimental**. The manifests are checked against the kagent schemas but have not been
+run on a cluster. A [first measurement](../eval/agentic-evals-2027-01-01/REPORT.md) shows a clear gain
+on few tasks, and several skills that often do not trigger.
 
 ## Skills
 

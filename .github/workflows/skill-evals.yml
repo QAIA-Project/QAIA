@@ -37,7 +37,7 @@ on:
         type: string
         default: ''
       max_cost_usd:
-        description: Plafond de depense de ce lancement, en dollars (agentic, par element)
+        description: "Plafond en dollars. judge, generate : du lancement. agentic : par element (x30). compare : par tache et par version (x10)"
         type: choice
         options: ['1', '2', '3', '5', '10']
         default: '5'
@@ -57,11 +57,11 @@ jobs:
     # Y mettre une approbation obligatoire suffit a bloquer chaque depense
     # (Settings > Environments > skill-evals > Required reviewers).
     environment: skill-evals
-    # `agentic` compte 30 elements : cinq lots en parallele, chacun garde son plafond.
+    # `agentic` : 30 elements en dix lots (trois par lot, sous la limite de l'etape) ; `compare` en cinq.
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON((inputs.suite == 'agentic' || inputs.suite == 'compare') && '[0,1,2,3,4]' || '[0]') }}
+        shard: ${{ fromJSON(inputs.suite == 'agentic' && '[0,1,2,3,4,5,6,7,8,9]' || inputs.suite == 'compare' && '[0,1,2,3,4]' || '[0]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,7 +95,7 @@ jobs:
           sudo apparmor_parser -r /etc/apparmor.d/bwrap
           bwrap --ro-bind / / --proc /proc --dev /dev --unshare-all true
 
-      # Seule etape qui voit la cle. Sa limite est plus courte que celle du job, et au-dessus du pire
+      # Avec la verification qui suit, seules etapes qui voient la cle. Sa limite est plus courte que celle du job, et au-dessus du pire
       # cas des suites (270 min) : une mesure payee est toujours resumee et publiee.
       - name: Run the evals
         timeout-minutes: 300
@@ -117,6 +117,13 @@ jobs:
           fi
           bash .github/scripts/run-skill-evals.sh "$RUNNER_TEMP/skill-evals"
 
+      - name: Check the results for the key
+        id: scan
+        if: ${{ !cancelled() }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: bash .github/scripts/scan-skill-evals.sh "$RUNNER_TEMP/skill-evals"
+
       - name: Summary with the cost
         if: ${{ !cancelled() }}
         run: |
@@ -131,7 +138,7 @@ jobs:
           fi
 
       - name: Publish the results
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: skill-evals-${{ inputs.suite }}-${{ github.run_id }}-${{ matrix.shard }}

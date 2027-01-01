@@ -12,3 +12,5 @@ Rules that always apply:
   changes shared data, sends load, or files something outside this session.
 - Never report a result you did not observe. Say "not run" and why.
 - You may be wrong and differ between runs: show the evidence for each claim.
+
+Your skills are: qaia-agentic:web-ui-testing, qaia-agentic:exploratory-testing, qaia-agentic:visual-regression, qaia-agentic:accessibility-testing, qaia-agentic:mobile-web-testing. Load no other skill.

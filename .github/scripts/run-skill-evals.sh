@@ -43,6 +43,17 @@ case "${SUITE:?}" in
 esac
 # agentic et compare ont des criteres fins : un juge plus fort les lit.
 case "$SUITE" in agentic|compare) judge=claude-sonnet-5-6 ;; *) judge=claude-haiku-5-5 ;; esac
+if [ -n "${ONLY:-}" ]; then
+  case "$SUITE" in
+    agentic) dir=agentic/evals ;;
+    compare) dir=agentic/compare ;;
+    *) echo "ONLY ne vaut que pour agentic et compare" >&2; exit 1 ;;
+  esac
+  for name in $ONLY; do
+    [ -d "$dir/$name" ] || { echo "element inconnu : $name" >&2; exit 1; }
+  done
+fi
+worst() { local rc=$?; [ "$rc" -le "$code" ] || code=$rc; }
 ablation=with-without
 [ "${BASELINE:-true}" = true ] || ablation=none
 
@@ -91,17 +102,19 @@ if [ "$SUITE" = compare ]; then
     only_case "$tmp/new" "$name" "$tmp/new-$name"
     grants=(Write Edit)
     if [ "${old[$name]}" = qaia-score ]; then
-      for py in python python3; do
-        scorer="$tmp/old-$name/scripts/structural_score.py"
-        grants+=("Bash($py \"$scorer\" *)" "Bash($py $scorer *)")
+      for scorer in "$tmp/old-$name/scripts/structural_score.py" \
+                    "$tmp/old-$name/skills/judge/../../scripts/structural_score.py"; do
+        for py in python python3; do
+          grants+=("Bash($py \"$scorer\" *)" "Bash($py $scorer *)")
+        done
       done
     fi
     plugin="$tmp/old-$name"
-    measure "$out/$name-ancien" || code=$?
+    measure "$out/$name-ancien" || worst
     # Le bras sans plugin vient d'etre mesure : inutile de le payer deux fois.
     plugin="$tmp/new-$name" ablation=none
     grants=(Write Edit)
-    measure "$out/$name-nouveau" || code=$?
+    measure "$out/$name-nouveau" || worst
     ablation=with-without
     [ "${BASELINE:-true}" = true ] || ablation=none
   done
@@ -114,17 +127,10 @@ elif [ "$SUITE" = agentic ]; then
     index=$((index + 1))
     (( index % ${SHARDS:-1} == ${SHARD:-0} )) || continue
     echo "== $name"
-    measure "$out/$name" --case "$name" || code=$?
+    measure "$out/$name" --case "$name" || worst
   done
 else
-  measure "$out" || code=$?
+  measure "$out" || worst
 fi
 
-# Les resultats portent les transcriptions et deviennent un artefact public, que GitHub ne masque
-# pas (il ne masque que les journaux). Une cle dedans : rien n'est publie.
-if [ -n "${ANTHROPIC_API_KEY:-}" ] && grep -rqF -- "$ANTHROPIC_API_KEY" "$out"; then
-  rm -rf "$out"
-  echo "::error::La cle API figure dans les resultats : rien n'est publie. Revoquer la cle." >&2
-  exit 1
-fi
 exit "$code"

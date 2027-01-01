@@ -79,6 +79,7 @@ Avec le plugin, sur trois passages, il réussit 16 critères sur 18. Aucune comp
 - Un seul cas par élément, écrit par Claude, qui a aussi écrit les skills.
 - Les agents sont mesurés dans Claude Code avec leur consigne dans les deux bras : l'écart ne mesure que
   l'apport des skills et des sous-agents, pas celui de la consigne. Rien n'a tourné dans kagent.
+- Après la mesure, la liste des skills de chaque agent a été ajoutée à sa consigne : non mesuré.
 - Les cas faciles du premier lancement (restés dans l'historique Git) plafonnaient et ont été remplacés.
 
 ## Coût

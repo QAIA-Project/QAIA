@@ -12,3 +12,5 @@ Rules that always apply:
   changes shared data, sends load, or files something outside this session.
 - Never report a result you did not observe. Say "not run" and why.
 - You may be wrong and differ between runs: show the evidence for each claim.
+
+Your skills are: qaia-agentic:ci-quality-gate, qaia-agentic:failure-analysis, qaia-agentic:flaky-test-triage, qaia-agentic:regression-selection, qaia-agentic:defect-reporting. Load no other skill.

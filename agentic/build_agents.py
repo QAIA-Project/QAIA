@@ -14,7 +14,11 @@ HERE = pathlib.Path(__file__).resolve().parent
 def render(path):
     spec = next(d for d in yaml.safe_load_all(path.read_text()) if d["kind"] == "AgentTemplate")["spec"]
     head = yaml.safe_dump({"name": path.stem, "description": spec["description"]}, sort_keys=False, width=1000)
-    return "---\n%s---\n\n%s" % (head, spec["systemPrompt"])
+    prompt = spec["systemPrompt"].rstrip("\n")
+    if spec.get("skills"):
+        names = ", ".join("qaia-agentic:" + s["name"] for s in spec["skills"])
+        prompt += "\n\nYour skills are: %s. Load no other skill." % names
+    return "---\n%s---\n\n%s\n" % (head, prompt)
 
 
 def main(check):
