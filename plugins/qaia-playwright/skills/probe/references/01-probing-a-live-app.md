@@ -1,8 +1,8 @@
-<!-- Absorbé le 2026-11-23 : cette page était la skill `contract-probe`.
-     Elle n'est plus une unité installable — elle est une page de `probe`.
-     Le contenu est DÉPLACÉ, pas récrit : ce qui a été éprouvé le reste. -->
+<!-- Absorbed on 2026-11-23: this page was the skill `contract-probe`.
+     It is no longer an installable unit: it is a page of `probe`.
+     The content was MOVED, not rewritten: what had been proven stays proven. -->
 
-> **Ce que cette page fait.** Probe a self-hosted or explicitly authorized app's real behavior against its own documented contract (README, help text, spec) with bounded, non-destructive adversarial inputs, judging deviation from what is promised rather than only crash-vs-no-crash - convert each confirmed defect into a tagged Gherkin regression scenario. Never applies a fix. Use for shift-right coverage complementary to the spec-first journey.
+> **What this page does.** Probe a self-hosted or explicitly authorized app's real behavior against its own documented contract (README, help text, spec) with bounded, non-destructive adversarial inputs, judging deviation from what is promised rather than only crash-vs-no-crash - convert each confirmed defect into a tagged Gherkin regression scenario. Never applies a fix. Use for shift-right coverage complementary to the spec-first journey.
 
 # contract-probe — adversarial contract probing
 

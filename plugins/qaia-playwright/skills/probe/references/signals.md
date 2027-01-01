@@ -1,9 +1,9 @@
-<!-- Absorbé le 2026-11-23 : cette page était la skill `signal-ingest`.
-     Elle vivait dans `qaia-core` ; elle suit `probe` dans `qaia-playwright`.
-     Elle n'est plus une unité installable — elle est une page de `probe`.
-     Le contenu est DÉPLACÉ, pas récrit : ce qui a été éprouvé le reste. -->
+<!-- Absorbed on 2026-11-23: this page was the skill `signal-ingest`.
+     It lived in `qaia-core`; it follows `probe` into `qaia-playwright`.
+     It is no longer an installable unit: it is a page of `probe`.
+     The content was MOVED, not rewritten: what had been proven stays proven. -->
 
-> **Ce que cette page fait.** Ingest an exported production signal - an access-log extract, an error-rate table, a status-code breakdown, an APM export or a HAR capture - and attach it as evidence to the open questions a test book already carries. Answers nothing on its own - it turns a blind open question into an informed one. Use when a test book has open questions that observed behaviour could inform, or when production data exists and nobody has connected it to the test design.
+> **What this page does.** Ingest an exported production signal - an access-log extract, an error-rate table, a status-code breakdown, an APM export or a HAR capture - and attach it as evidence to the open questions a test book already carries. Answers nothing on its own - it turns a blind open question into an informed one. Use when a test book has open questions that observed behaviour could inform, or when production data exists and nobody has connected it to the test design.
 
 # signal-ingest — observed behaviour as evidence, never as an answer
 

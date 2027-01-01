@@ -1,15 +1,14 @@
-# Éprouvé contre un ticket écrit par un humain
+# Tested against a ticket written by a human
 
-Une rubrique note un rapport contre des critères qu'on a soi-même choisis. Un **ticket humain
-existant, sur le même défaut**, est un étalon qu'on n'a pas fabriqué. C'est plus rare et ça vaut
-plus cher.
+A rubric scores a report against criteria we chose ourselves. An **existing human ticket, on the
+same defect**, is a yardstick we did not make. It is rarer, and worth more.
 
-Le défaut : `_dependent` dans `typicode/json-server`. Trouvé par QAIA le 2026-08-08 en générant
-depuis le seul README (`eval/external-application-2026-08-08/`), scénario `@QAIA-EXT-030`.
-Trouvé par un humain le 2024-05-29, [issue #1551](https://github.com/typicode/json-server/issues/1551),
-auteur `wll8`.
+The defect: `_dependent` in `typicode/json-server`. Found by QAIA on 2026-08-08 by generating from
+the README alone (`eval/external-application-2026-08-08/`), scenario `@QAIA-EXT-030`. Found by a
+human on 2024-05-29, [issue #1551](https://github.com/typicode/json-server/issues/1551), author
+`wll8`.
 
-## Le ticket humain, en entier
+## The human ticket, in full
 
 > **`_dependent` value error**
 >
@@ -17,55 +16,54 @@ auteur `wll8`.
 > is not retrieved correctly.
 >
 > - version 1.0.0-beta.0
-> - Document location *(lien vers la ligne 191 du README au commit 0f392e6)*
-> - Code location *(lien vers la ligne 113 de `src/app.ts` au même commit)*
-> - *(capture d'écran)*
+> - Document location *(link to line 191 of the README at commit 0f392e6)*
+> - Code location *(link to line 113 of `src/app.ts` at the same commit)*
+> - *(screenshot)*
 
-Quatre lignes. Elles suffisent.
+Four lines. They are enough.
 
-## Comparaison, poste par poste
+## Comparison, item by item
 
-| | Ticket humain (#1551) | Rapport QAIA |
+| | Human ticket (#1551) | QAIA report |
 |---|---|---|
-| Cause | **nommée exactement** — `dependent` vs `_dependent`, avec le lien vers la ligne | `non établie` |
-| Promesse | lien vers la ligne du README | citée **verbatim** avec sa position |
-| Version du SUT | `1.0.0-beta.0` | commit exact `8fb0f72` |
-| Reproduction | aucune — le lecteur doit la reconstruire | **test rejouable** `@QAIA-EXT-030` |
-| Attendu / obtenu | dans une capture d'écran | en texte, cité de la trace |
-| Sévérité | absente | Majeure, avec son argument |
-| Traçabilité vers une exigence | implicite | `@QAIA-EXT-030` → `.feature` → README gelé |
-| Longueur | 4 lignes | ~25 lignes |
+| Cause | **named exactly** — `dependent` vs `_dependent`, with the link to the line | `not established` |
+| Promise | link to the line of the README | quoted **verbatim** with its position |
+| SUT version | `1.0.0-beta.0` | exact commit `8fb0f72` |
+| Reproduction | none — the reader has to rebuild it | **replayable test** `@QAIA-EXT-030` |
+| Expected / observed | in a screenshot | in text, quoted from the trace |
+| Severity | absent | Major, with its argument |
+| Traceability to a requirement | implicit | `@QAIA-EXT-030` → `.feature` → frozen README |
+| Length | 4 lines | ~25 lines |
 
-## Ce que ça dit, et qui n'est pas flatteur
+## What it says, which is not flattering
 
-**Le ticket humain gagne sur le seul point qui fait gagner du temps au correcteur : la cause.**
-`wll8` a ouvert `src/app.ts`, vu la ligne, et donné au mainteneur la correction en une phrase. Le
-correctif `1b7c0fb` est arrivé cinq jours plus tard et c'est exactement ce que le ticket disait.
+**The human ticket wins on the only point that saves time for whoever fixes it: the cause.** `wll8`
+opened `src/app.ts`, saw the line, and gave the maintainer the correction in one sentence. The fix
+`1b7c0fb` arrived five days later, and it is exactly what the ticket said.
 
-QAIA ne pouvait pas faire ça : le protocole de la campagne lui interdisait d'ouvrir le code. Elle
-a donc écrit `Cause : non établie`, ce qui est honnête et **moins utile**.
+QAIA could not do that: the protocol of the campaign forbade it to open the code. So it wrote
+`Cause: not established`, which is honest and **less useful**.
 
-**Ce n'est pas une limite de la skill, c'est une limite du protocole de cette campagne-là.** Lire
-la source, c'est observer ; un rapport qui cite la ligne qu'il a lue respecte la règle « ne jamais
-affirmer une cause non observée ». La règle interdit de *deviner*, pas de *regarder*.
+**This is not a limit of the skill, it is a limit of that campaign's protocol.** Reading the source
+is observing; a report that quotes the line it read respects the rule "never assert a cause that was
+not observed". The rule forbids *guessing*, not *looking*.
 
-## Ce que QAIA apporte que le ticket humain n'a pas
+## What QAIA brings that the human ticket does not have
 
-- **Un test qui échoue à la demande.** `#1551` demande au mainteneur de reconstruire le cas.
-  `@QAIA-EXT-030` se rejoue en une commande et re-tombera au premier retour en arrière.
-- **La promesse citée, pas liée.** Un lien vers une ligne de README pointe vers un fichier qui
-  bouge — c'est précisément ce qui s'est passé ici : la section a changé depuis. Le README de
-  mai 2024 est gelé dans `sources/`, donc la citation reste vérifiable
-  (`check_requirement_drift.py`, D148).
-- **Attendu et obtenu en texte.** Une capture d'écran ne se cherche pas, ne se diffe pas, et ne
-  survit pas au lien qui l'héberge.
+- **A test that fails on demand.** `#1551` asks the maintainer to rebuild the case. `@QAIA-EXT-030`
+  replays in one command, and will go red again at the first regression.
+- **The promise quoted, not linked.** A link to a line of a README points at a file that moves —
+  precisely what happened here: the section has changed since. The May 2024 README is frozen in
+  `sources/`, so the quote stays checkable (`check_requirement_drift.py`, D148).
+- **Expected and observed in text.** A screenshot cannot be searched, cannot be diffed, and does not
+  survive the link that hosts it.
 
-## La conclusion, telle qu'elle est
+## The conclusion, as it is
 
-Ni l'un ni l'autre ne domine. L'humain est meilleur sur la cause parce qu'il a lu le code.
-La machine est meilleure sur la reproduction, la traçabilité et la forme — la moitié la moins
-intéressante et la plus fastidieuse, donc exactement celle qu'on veut automatiser.
+Neither dominates. The human is better on the cause because they read the code. The machine is
+better on reproduction, traceability and form — the less interesting and more tedious half, and
+therefore exactly the one worth automating.
 
-Le meilleur rapport possible est celui qui fait les deux : **partir du contrat pour trouver**,
-puis **ouvrir le code pour nommer**. C'est ce que la skill demande, et le protocole de la campagne
-externe interdisait volontairement la seconde moitié.
+The best possible report does both: **start from the contract to find**, then **open the code to
+name**. That is what the skill asks for, and the protocol of the external campaign deliberately
+forbade the second half.

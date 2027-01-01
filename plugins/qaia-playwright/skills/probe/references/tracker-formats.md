@@ -1,66 +1,66 @@
-# Écrire l'anomalie dans le format du tracker
+# Writing the defect in the tracker's format
 
-Le contenu ne change pas d'un tracker à l'autre. Seul le contenant change. Ce qui suit dit
-où va chaque champ du rapport, et ce qu'il ne faut pas perdre au passage.
+The content does not change from one tracker to another. Only the container does. What follows says
+where each field of the report goes, and what must not be lost on the way.
 
-## Le rapport, sous sa forme neutre
+## The report, in its neutral form
 
 ```
-Titre      une ligne : quelle promesse n'est pas tenue, où
-Sévérité   + une phrase d'argument
-Version    l'identifiant exact du SUT (commit, tag, build)
-Scénario   @QAIA-xxx, et le .feature où il vit
-Promesse   citation verbatim de l'exigence + sa position
-Étapes     reproduction minimale, numérotée, en termes d'utilisateur ou de client
-Attendu    déduit de la promesse
-Obtenu     relevé de l'exécution, cité de la preuve
-Preuves    fichiers nommés, chacun référencé plus haut
-Cause      « non établie » sauf observation. Si observée : dire ce qui a été observé.
-Portée     ce qui a été vérifié par ailleurs et trouvé intact
+Title      one line: which promise is not kept, where
+Severity   + one sentence of argument
+Version    the exact identifier of the SUT (commit, tag, build)
+Scenario   @QAIA-xxx, and the .feature it lives in
+Promise    verbatim quote of the requirement + its position
+Steps      minimal reproduction, numbered, in the words of a user or a client
+Expected   derived from the promise
+Observed   read from the run, quoted from the evidence
+Evidence   named files, each referenced above
+Cause      "not established" unless observed. If observed: say what was observed.
+Scope      what was checked besides, and found intact
 ```
 
 ## GitHub Issues
 
-Titre → titre. Le corps prend tout le reste en Markdown, dans l'ordre ci-dessus. Les preuves
-s'attachent par glisser-déposer ; **référencer chaque pièce par son nom dans le texte**, sinon
-personne ne fait le lien entre la capture en bas et l'affirmation en haut.
+Title → title. The body takes everything else in Markdown, in the order above. Evidence is attached
+by drag and drop; **reference each item by name in the text**, otherwise nobody makes the link
+between the screenshot at the bottom and the statement at the top.
 
-Sévérité et portée n'ont pas de champ dédié : les mettre en tête du corps, pas en labels — un
-label se change sans laisser de trace, une phrase argumentée non.
+Severity and scope have no dedicated field: put them at the top of the body, not in labels — a label
+changes without leaving a trace, an argued sentence does not.
 
-Le scénario `@QAIA-xxx` va dans le corps **et** dans le titre si le projet accepte les préfixes :
-c'est ce qui permet de retrouver l'anomalie depuis le cahier de tests des mois plus tard.
+The `@QAIA-xxx` scenario goes in the body **and** in the title if the project accepts prefixes: that
+is what lets someone find the defect again from the test book months later.
 
 ## Jira
 
-| Champ du rapport | Champ Jira |
+| Report field | Jira field |
 |---|---|
-| Titre | Summary |
-| Sévérité + argument | champ `Severity` s'il existe, sinon en tête de Description |
-| Version | `Affects Version/s` — le champ existe, s'en servir |
-| Étapes | `Steps to Reproduce` si le type Bug l'a, sinon Description |
-| Attendu / Obtenu | champs dédiés s'ils existent, sinon Description |
-| Scénario `@QAIA-xxx` | un label, **et** en clair dans la Description |
-| Preuves | pièces jointes |
+| Title | Summary |
+| Severity + argument | the `Severity` field if it exists, otherwise at the top of Description |
+| Version | `Affects Version/s` — the field exists, use it |
+| Steps | `Steps to Reproduce` if the Bug type has it, otherwise Description |
+| Expected / Observed | dedicated fields if they exist, otherwise Description |
+| `@QAIA-xxx` scenario | a label, **and** in plain text in the Description |
+| Evidence | attachments |
 
-Piège classique : Jira confond volontiers `Priority` et `Severity`. Ne pas remplir l'un à la place
-de l'autre. La sévérité est une conséquence, la priorité est une décision d'ordonnancement — et
-c'est le chef de projet qui décide de la seconde, pas le testeur.
+Classic trap: Jira readily confuses `Priority` and `Severity`. Do not fill one in place of the
+other. Severity is a consequence, priority is a scheduling decision — and the project manager
+decides the second, not the tester.
 
 ## Azure DevOps
 
-Type `Bug`. `Repro Steps` prend étapes, attendu et obtenu. `System Info` prend la version du SUT.
-La sévérité a son champ. Le scénario va dans les Tags.
+Type `Bug`. `Repro Steps` takes steps, expected and observed. `System Info` takes the version of the
+SUT. Severity has its own field. The scenario goes in Tags.
 
-## Ce qui ne doit jamais être perdu à la traduction
+## What must never be lost in translation
 
-Trois éléments disparaissent systématiquement quand on adapte un rapport à un formulaire :
+Three elements systematically disappear when a report is adapted to a form:
 
-1. **La citation verbatim de la promesse.** Sans elle, la discussion devient « c'est un bug » /
-   « c'est le comportement attendu », et elle se perd.
-2. **La ligne `Cause : non établie`.** Beaucoup de formulaires n'ont pas de champ pour ça, et
-   l'absence de cause se lit alors comme un oubli plutôt que comme une position tenue.
-3. **La ligne `Portée`.** C'est elle qui dit au correcteur ce qui n'a *pas* été vérifié.
+1. **The verbatim quote of the promise.** Without it, the discussion becomes "it is a bug" / "it is
+   the expected behaviour", and gets lost.
+2. **The `Cause: not established` line.** Many forms have no field for it, and the absence of a
+   cause then reads like an oversight rather than a position taken.
+3. **The `Scope` line.** It tells whoever fixes the defect what was *not* checked.
 
-Quand le formulaire n'a pas de champ, ces trois éléments vont en tête de la description. Jamais à
-la fin : personne ne lit la fin d'une anomalie.
+When the form has no field for them, these three elements go at the top of the description. Never at
+the end: nobody reads the end of a defect report.

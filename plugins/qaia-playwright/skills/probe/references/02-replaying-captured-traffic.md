@@ -1,8 +1,8 @@
-<!-- Absorbé le 2026-11-23 : cette page était la skill `traffic-replay`.
-     Elle n'est plus une unité installable — elle est une page de `probe`.
-     Le contenu est DÉPLACÉ, pas récrit : ce qui a été éprouvé le reste. -->
+<!-- Absorbed on 2026-11-23: this page was the skill `traffic-replay`.
+     It is no longer an installable unit: it is a page of `probe`.
+     The content was MOVED, not rewritten: what had been proven stays proven. -->
 
-> **Ce que cette page fait.** Ingest a user-provided HAR file (or equivalent captured HTTP traffic export) and derive non-regression test conditions -- observed status, response shape, significant headers, timing -- from real request/response pairs, with mandatory PII/secret masking before any write. Never captures live traffic, never runs a proxy, never sends a network request itself. Use when the user has a HAR export and wants what actually happened turned into regression conditions, not a coverage test book.
+> **What this page does.** Ingest a user-provided HAR file (or equivalent captured HTTP traffic export) and derive non-regression test conditions -- observed status, response shape, significant headers, timing -- from real request/response pairs, with mandatory PII/secret masking before any write. Never captures live traffic, never runs a proxy, never sends a network request itself. Use when the user has a HAR export and wants what actually happened turned into regression conditions, not a coverage test book.
 
 # traffic-replay — captured traffic → non-regression conditions
 

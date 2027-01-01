@@ -35,21 +35,19 @@ Usage: python3 structural_score.py <file.feature> [--acs AC1,AC2,...] [--source 
                                                   [--profile universal|qaia]
        python3 structural_score.py --batch <dir> [--profile universal|qaia] [--format json|md]
 
-  --batch <dir>        note chaque .feature sous <dir>, sous-dossiers compris ; `file` est alors le
-                       chemin relatif a <dir>. Laisses de cote, et annonces sur stderr :
-                       `node_modules`, et les copies conformes que l'export range dans `export/`.
-                       Un dossier atteint par un lien symbolique n'est pas suivi.
-  --acs, --source      decrivent UN cahier : refuses avec --batch, qui les ignorait sans le dire.
-  --format md          rapport lisible par un humain, trie par gravite (mode --batch). Sans lui,
-                       la sortie est du JSON, une ligne par fichier -- utilisable pour trois
-                       fichiers, illisible pour trois cents.
+  --batch <dir>        score every .feature under <dir>, subfolders included; `file` is then the
+                       path relative to <dir>. Left out, and announced on stderr: `node_modules`,
+                       and the identical copies the export stores in `export/`.
+                       A folder reached through a symbolic link is not followed.
+  --acs, --source      describe ONE book: refused with --batch.
+  --format md          a report for a human, sorted by severity (--batch mode). Without it, the
+                       output is JSON, one line per file.
 
-  --profile universal  (defaut) ne juge que ce qui est vrai de tout cahier, quel qu'en soit
-                       l'auteur. La tracabilite et le ratio negatif y sont DETECTES : mesures
-                       quand le cahier montre la convention, declares non evalues sinon.
-  --profile qaia       ajoute par-dessus les conventions de ce projet (tag de priorite, tag de
-                       technique). Elles n'existent pas en Gherkin : ne le demandez que pour un
-                       cahier qui les a adoptees.
+  --profile universal  (default) judges only what is true of any book, whoever wrote it.
+                       Traceability and the negative ratio are DETECTED: measured when the book
+                       shows the convention, declared not assessed otherwise.
+  --profile qaia       adds the conventions of this project (priority tag, technique tag). They do
+                       not exist in Gherkin: ask for it only on a book that adopted them.
 """
 import re
 import sys, os, json
@@ -212,7 +210,9 @@ def has_strict_assertion(t):
     return bool(_ASSERT_OUTSIDE_QUOTES_RE.search(outside_quotes) or _ASSERT_VALUE_NEAR_QUOTE_RE.search(t))
 
 # fabrication sniffer: technical literals that should trace to a source/oracle
-TECH_LITERAL_RE = re.compile(r"https?://\S+|\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[a-z0-9.-]+\.(?:com|net|org|io|local|internal)\b|:\d{2,5}\b|\b[A-Z]{2,}-\d+\b|\b\d+[.,]\d{2}\s?(?:€|EUR|\$|USD)\b", re.I)
+# Une URL s'arrete au guillemet et a la ponctuation qui la suivent : avec eux, elle n'etait jamais
+# retrouvee dans la source, et trois URL citees entre guillemets forcaient un FAIL (#203).
+TECH_LITERAL_RE = re.compile(r"https?://[^\s\"'`<>«»“”]+(?<![.,;:!?)\]])|\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[a-z0-9.-]+\.(?:com|net|org|io|local|internal)\b|:\d{2,5}\b|\b[A-Z]{2,}-\d+\b|\b\d+[.,]\d{2}\s?(?:€|EUR|\$|USD)\b", re.I)
 
 # Mots-cles de pas anglais et francais, liste officielle de Gherkin, chacun range sous son role.
 # UNE table : le motif de lecture et le rattachement du resultat attendu en tenaient chacun une,
@@ -342,6 +342,7 @@ def parse_scenarios(text):
     if cur: scen.append(cur)
     # Les pas du `Background:` prefixent chaque scenario : c'est ce qu'ils sont.
     for sc in scen:
+        sc["ownSteps"] = len(sc["steps"])
         blocks, sc["steps"], sc["docstrings"] = sc.pop("background") + [sc["steps"]], [], []
         for block in blocks:
             sc["docstrings"] += [(len(sc["steps"]) + rank, tuple(body))
@@ -466,7 +467,9 @@ def group_by_shape(scen):
     # partageaient la meme cle et passaient pour des copies conformes, penalite comprise.
     shape_groups = {}
     for s in scen:
-        shape_groups.setdefault(shape_key(s), []).append(s)
+        # Sans pas a lui, rien n'a ete copie ; le scenario est deja nomme sous la lisibilite (#203).
+        if s["ownSteps"]:
+            shape_groups.setdefault(shape_key(s), []).append(s)
     duplicate_groups, variant_groups = [], []
     for group in shape_groups.values():
         if len(group) < 2:
@@ -604,7 +607,7 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     except (IOError, OSError) as exc:
         # Convention du depot : « BROKEN », pas une trace Python. Une trace, dans une CI, se lit
         # comme un plantage de l'outil et non comme un chemin mal ecrit (B26).
-        print("BROKEN: %s illisible -- %s" % (path, exc), file=sys.stderr)
+        print("BROKEN: %s cannot be read -- %s" % (path, exc), file=sys.stderr)
         raise SystemExit(2)
     scen = parse_scenarios(text)
     findings = []
@@ -672,7 +675,7 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     #
     # Le raffinement « la reference pointe un critere d'acceptation » est une convention de ce
     # projet : il reste, mais sous le profil qui le revendique.
-    ac_linked = [s for s in scen if any(re.search(r"@AC[:_-]?\w+|@QAIA-\w+-\d+", t) for t in s["tags"])]
+    ac_linked = [s for s in scen if any(re.search(r"@AC[:_-]?\w+|@QAIA-\w+(?:-\w+)*-\d+", t) for t in s["tags"])]
 
     # fabrication sniffer: technical literals present in a step but not in the source (if given)
     sniffer_hits = []
@@ -696,7 +699,7 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
     technique_hits = tag_audit.get("technique_tag_violations")
 
     # --- deterministic /100 (explicit budget, like a real tg_scorer) ---
-    incomplete_i = [i for i, s in enumerate(scen) if not (s["name"] and s["steps"])]
+    incomplete_i = [i for i, s in enumerate(scen) if not (s["name"] and s["ownSteps"])]
     readability = 25 * ((n - len(incomplete_i)) / n)
     uncovered_i = set(i for i in range(n) if not covers_i(i))
     completeness_base = (n - len(uncovered_i)) / n
@@ -830,6 +833,16 @@ def score_feature(path, declared_acs=None, source_text=None, profile="universal"
         findings.append(f"missing priority tag (@P1/@P2/@P3): {no_priority}")
     if technique_hits:
         findings.append(f"technique tag count != 1 from the closed list: {technique_hits}")
+    # Une note, jamais une penalite (#149) : sur 4 050 scenarios tiers, 265 n'ont aucun `When`, et la
+    # plupart decrivent un etat ou rangent l'action dans un `Given`. Le `Background` compte, et un
+    # pas `*` peut etre une action : on ne dit rien de ce qu'on ne sait pas lire.
+    actionless = [cite(i) for i, s in enumerate(scen) if s["then"]
+                  and not {"when", "any"} & {step_role(kw) for kw, _ in s["steps"]}]
+    if actionless:
+        notes.append("no `When` step in %d scenario(s), Background included — reported and NOT "
+                     "penalised. The scenario may describe a state, or keep its action in a "
+                     "`Given`; if not, a reader cannot tell what to do before checking: %s"
+                     % (len(actionless), actionless[:3]))
     if not tag_audit["negativeRatioAssessed"]:
         notes.append("negative ratio NOT ASSESSED: no scenario carries the @negative tag, so "
                      "there is no negative-path convention to measure here. The ratio is null, "
@@ -884,12 +897,12 @@ def render_markdown(rows, where, profile):
     gates = {}
     for r in rows:
         gates[r["gate"]] = gates.get(r["gate"], 0) + 1
-    out = ["# Audit structurel — %d fichier(s)" % len(rows), ""]
-    out.append("Profil **%s**%s. Aucun LLM, aucun reseau : ce rapport est rejouable a "
-               "l'identique." % (profile,
-                                 " (le barème universel — rien ici n'exige une convention QAIA)"
+    out = ["# Structural audit — %d file(s)" % len(rows), ""]
+    out.append("Profile **%s**%s. No LLM, no network: running it again gives the same "
+               "report." % (profile,
+                                 " (the universal scale — nothing here requires a QAIA convention)"
                                  if profile == "universal" else
-                                 " (surcouche QAIA demandee explicitement)"))
+                                 " (QAIA overlay, asked for explicitly)"))
     out.append("")
     out.append("| | |")
     out.append("|---|---:|")
@@ -897,14 +910,14 @@ def render_markdown(rows, where, profile):
         if gates.get(g):
             out.append("| %s | %d |" % (g, gates[g]))
     if scored:
-        out.append("| score median | %d |" % scored[len(scored) // 2])
+        out.append("| median score | %d |" % scored[len(scored) // 2])
     total_findings = sum(len(r.get("findings", [])) for r in rows)
-    out.append("| constats | %d |" % total_findings)
+    out.append("| findings | %d |" % total_findings)
     out.append("")
 
     ordered = sorted(rows, key=lambda r: (GATE_ORDER.get(r["gate"], 9),
                                           r["score"] if r.get("score") is not None else -1))
-    out.append("| Fichier | Score | Porte | Pourquoi |")
+    out.append("| File | Score | Gate | Why |")
     out.append("|---|---:|---|---|")
     for r in ordered:
         out.append("| `%s` | %s | %s | %s |"
@@ -915,7 +928,7 @@ def render_markdown(rows, where, profile):
     problems = [r for r in ordered if r["gate"] in ("FAIL", "CONCERNS", "UNSCORED")
                 and r.get("findings")]
     if problems:
-        out.append("## Ce qu'il y a a corriger")
+        out.append("## What to fix")
         out.append("")
         for r in problems:
             out.append("### `%s` — %s" % (r["file"], r["gate"]))
@@ -923,22 +936,30 @@ def render_markdown(rows, where, profile):
                 out.append("- %s" % f)
             out.append("")
 
+    # Une note qui nomme des scenarios ne vaut que pour son fichier : sans lui, et dite une seule
+    # fois pour tout le lot, elle etait perdue pour les autres.
+    named = [(r["file"], n) for r in rows for n in r.get("notes", []) if n.endswith("]")]
+    if named:
+        out.append("## Worth a look, at no cost")
+        out.append("")
+        out += ["- `%s`: %s" % pair for pair in named]
+        out.append("")
+
     # Les etats se disent UNE FOIS, pas une fois par fichier. Repetes 247 fois sur un corpus de
     # 257, ils noient les constats reels -- la faute meme que l'inversion du barème a corrigee.
+    states = [n for r in rows for n in r.get("notes", []) if not n.endswith("]")]
     seen = []
-    for r in rows:
-        for n in r.get("notes", []):
-            key = n.split(":")[0]
-            if key not in seen:
-                seen.append(key)
+    for n in states:
+        key = n.split(":")[0]
+        if key not in seen:
+            seen.append(key)
     if seen:
-        out.append("## Ce qui n'a pas ete evalue, et pourquoi")
+        out.append("## What was not assessed, and why")
         out.append("")
-        for r in rows:
-            for n in r.get("notes", []):
-                if n.split(":")[0] in seen:
-                    out.append("- %s" % n)
-                    seen.remove(n.split(":")[0])
+        for n in states:
+            if n.split(":")[0] in seen:
+                out.append("- %s" % n)
+                seen.remove(n.split(":")[0])
         out.append("")
     return "\n".join(out)
 
@@ -1000,7 +1021,7 @@ def take_value(args, option, expected):
     i = args.index(option)
     value = args[i + 1] if len(args) > i + 1 else ""
     if not value or value.startswith("--"):
-        print("BROKEN: %s attend %s" % (option, expected), file=sys.stderr)
+        print("BROKEN: %s expects %s" % (option, expected), file=sys.stderr)
         raise SystemExit(2)
     del args[i:i + 2]
     return value
@@ -1009,8 +1030,8 @@ def take_value(args, option, expected):
 def refuse_leftovers(args):
     """Ce que l'outil n'applique pas, il le refuse au lieu de rendre une note sans le dire."""
     if args:
-        print("BROKEN: argument(s) non pris en charge ici : %s -- un seul cahier par appel, ou "
-              "--batch <dossier> sans --acs ni --source, qui decrivent un seul cahier"
+        print("BROKEN: argument(s) not applied here: %s -- one book per call, or --batch <folder> "
+              "without --acs or --source, which describe a single book"
               % " ".join(args), file=sys.stderr)
         raise SystemExit(2)
 
@@ -1041,32 +1062,32 @@ def main():
         sys.exit(0 if args else 1)
     fmt = "json"
     if "--format" in args:
-        fmt = take_value(args, "--format", "`json` ou `md`")
+        fmt = take_value(args, "--format", "`json` or `md`")
         if fmt not in ("json", "md"):
-            print("BROKEN: --format attend `json` ou `md`, pas %r" % fmt, file=sys.stderr)
+            print("BROKEN: --format expects `json` or `md`, not %r" % fmt, file=sys.stderr)
             raise SystemExit(2)
     profile = "universal"
     if "--profile" in args:
-        profile = take_value(args, "--profile", "`universal` ou `qaia`")
+        profile = take_value(args, "--profile", "`universal` or `qaia`")
         if profile not in ("universal", "qaia"):
-            print("BROKEN: --profile attend `universal` ou `qaia`, pas %r" % profile,
+            print("BROKEN: --profile expects `universal` or `qaia`, not %r" % profile,
                   file=sys.stderr)
             raise SystemExit(2)
     if "--third-party" in args:
         # Alias deprecie : ce qu'il demandait est devenu le defaut le 2026-08-24. Conserve pour
         # ne pas casser les appelants, et il le DIT -- un drapeau devenu sans effet qui reste
         # silencieux laisse croire a son lecteur qu'il fait encore quelque chose.
-        print("NOTE: --third-party est deprecie -- le barème universel est desormais le defaut. "
-              "Utilisez `--profile qaia` pour ajouter les conventions de ce projet.",
+        print("NOTE: --third-party is deprecated -- the universal scale is now the default. "
+              "Use `--profile qaia` to add the conventions of this project.",
               file=sys.stderr)
         args = [a for a in args if a != "--third-party"]
     if "--batch" in args:
-        root = take_value(args, "--batch", "un repertoire")
+        root = take_value(args, "--batch", "a folder")
         refuse_leftovers(args)
         paths, left_out = find_books(root)
         if left_out:
-            print("NOTE: %d fichier(s) .feature non note(s) (node_modules, ou copie conforme dans "
-                  "export/) : %s" % (len(left_out), ", ".join(
+            print("NOTE: %d .feature file(s) not scored (node_modules, or an identical copy in "
+                  "export/): %s" % (len(left_out), ", ".join(
                       os.path.relpath(p, root).replace(os.sep, "/") for p in left_out[:5])
                       + (", …" if len(left_out) > 5 else "")), file=sys.stderr)
         if not paths:
@@ -1076,8 +1097,8 @@ def main():
             # deja de noter un parse vide (UNSCORED, #105). La garde existait un niveau trop bas.
             # Releve par une relectrice en contexte vierge : « si je me trompe de chemin, et sous
             # Windows ca arrivera, je crois que tout va bien. »
-            print("BROKEN: aucun fichier .feature sous %s -- le perimetre est vide, ce n'est "
-                  "pas un succes" % root, file=sys.stderr)
+            print("BROKEN: no .feature file under %s -- nothing was checked, which is not a "
+                  "success" % root, file=sys.stderr)
             raise SystemExit(2)
         rows = [score_in_batch(f, root, profile) for f in paths]
         if fmt == "md":
@@ -1086,16 +1107,20 @@ def main():
             for r in rows: print(json.dumps(r, ensure_ascii=False))
         return exit_code(rows)
     declared = None; source = None
-    if "--acs" in args: declared = take_value(args, "--acs", "AC1,AC2,...").split(",")
+    if "--acs" in args:
+        declared = [ac.strip() for ac in take_value(args, "--acs", "AC1,AC2,...").split(",") if ac.strip()]
+        if not declared:
+            print("BROKEN: --acs expects AC1,AC2,...", file=sys.stderr)
+            raise SystemExit(2)
     if "--source" in args:
-        _src_path = take_value(args, "--source", "un fichier")
+        _src_path = take_value(args, "--source", "a file")
         try:
             source = read_text(_src_path)
         except (IOError, OSError, UnicodeDecodeError) as exc:
-            print("BROKEN: --source %s illisible -- %s" % (_src_path, exc), file=sys.stderr)
+            print("BROKEN: --source %s cannot be read -- %s" % (_src_path, exc), file=sys.stderr)
             raise SystemExit(2)
     if not args:
-        print("BROKEN: aucun fichier .feature a noter", file=sys.stderr)
+        print("BROKEN: no .feature file to score", file=sys.stderr)
         raise SystemExit(2)
     refuse_leftovers(args[1:])
     row = score_feature(args[0], declared, source, profile=profile)

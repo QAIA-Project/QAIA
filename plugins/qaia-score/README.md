@@ -2,7 +2,7 @@
 
 QAIA scoring plugin: **read-only** quality scoring and release-readiness gating of a QAIA test book or run. Applies the ISTQB-grounded 10-dimension rubric and a PASS/CONCERNS/FAIL/WAIVED release gate over the standardized run manifest (`./OUTPUT-CONTRACT.md`, D39). Scores only — never generates or edits test content (no producer scores itself, rule 3).
 
-**Status: 0.8.0, 1 skill.** Read-only over content: the only file `judge` writes is `.qaia/reports/<US-ID>/manifest.json`, and only its `structural` and `gate` blocks.
+**Status: 0.9.0, 1 skill.** Read-only over content: the only file `judge` writes is `.qaia/reports/<US-ID>/manifest.json`, and only its `structural` and `gate` blocks.
 
 ## Install
 
@@ -24,7 +24,7 @@ bodies were moved, not rewritten**, into `skills/judge/references/`: what had be
 proven. They were pipeline stages, not separate competences, and nothing was gained by making a
 reader discover five names to answer one question.
 
-| Ce que vous cherchiez | Où c'est maintenant |
+| What you were looking for | Where it is now |
 |---|---|
 | `testbook-score` | `judge` → `references/scoring-testbook.md` |
 | `automation-score` | `judge` → `references/scoring-automation.md` |

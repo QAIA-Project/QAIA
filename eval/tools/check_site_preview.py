@@ -42,6 +42,11 @@ RULES_RE = re.compile(r'(<script type="application/json" id="scorer-rules">)(.*?
 LOSERS = ("Scenario: t\n  When I leave\n  Then the customer smiles\n"
           "Scenario: u\n  When I come back\n  Then the customer waves\n")
 
+# Des scenarios sans pas, sous un `Background` qui porte tout : ni complets, ni copies (#203).
+HOLLOW_BOOK = ("Feature: f\n  Background:\n    Given a shop\n    Then the page shows 5\n"
+               "  Scenario: a\n    When I pay\n    Then the total is 5\n"
+               "  Scenario: b\n    When I leave\n    Then the total is 6\n")
+
 # (nom, cahier). Les trois premiers sont ceux de #137 ; les autres couvrent une regle chacun.
 WITNESSES = [
     ("plan du scénario", """Fonctionnalité: Remise
@@ -66,6 +71,9 @@ WITNESSES = [
     Alors la connexion est refusée
 """),
     ("aucun scénario", "Feature: vide\n"),
+    ("trois scénarios sans pas ne sont pas des copies", HOLLOW_BOOK + "  Scenario: x\n  Scenario: y\n  Scenario: z\n"),
+    ("cinq scénarios sans pas sont incomplets",
+     HOLLOW_BOOK + "".join("  Scenario: x%d\n" % i for i in range(5))),
     ("langue inconnue", "Funktionalität: X\n  Szenario: Y\n    Angenommen a\n    Dann b ist 5\n"),
     ("sans Then", "Scenario: a\n  Given x is ready\n  When I pay 5\n"),
     ("couverture creuse", "Scenario: a\n  When I open the page\n  Then the layout is as shown in the image\n"),

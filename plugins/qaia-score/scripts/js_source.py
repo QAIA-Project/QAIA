@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Lire un fichier de tests JavaScript ou TypeScript : ce qui est du code, et ou sont les tests.
+"""Read a JavaScript or TypeScript test file: what is code, and where the tests are.
 
-Partage par `automation_score.py` et `spec_suite_drift.py`, qui decoupaient chacun la suite a leur
-facon et perdaient les memes tests (#158). `judge` pre-approuve le second comme lecture seule : ce
-module ne lance donc rien, n'ecrit rien et n'ouvre pas le reseau, et
-`selfcheck_judge_read_only.py` le verifie. Il ne se lance pas seul.
+Shared by `automation_score.py` and `spec_suite_drift.py`, which each split the suite in their own way
+and lost the same tests (#158). `judge` pre-approves the second as read-only: this module therefore
+runs nothing, writes nothing and opens no network connection. It does not run on its own.
 
-Lecture par motifs, pas par un vrai analyseur : une forme inhabituelle peut echapper. Elle est alors
-rendue comme `non lue`, jamais tue.
+It reads by patterns, not with a real parser: an unusual form can be missed. It is then returned as
+`unread`, never silently dropped.
 """
 import re
 

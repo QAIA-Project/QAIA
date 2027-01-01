@@ -58,18 +58,18 @@ producer — fix the source, re-project the manifest, never hand-edit the manife
   "design": {                               // filled by qaia-core (the test book)
     "scenarios": { "total": 22, "byPriority": { "P1": 9, "P2": 8, "P3": 5 },
                    "negative": 9, "smoke": 1, "outlines": 3 },
-    // `total` = les CAS EXECUTABLES : un `Scenario Outline` a N lignes d'`Examples` en vaut N,
-    // ce qu'un lanceur executera et ce que l'export (etape 9 de `generate`) projette deja en N lignes.
-    // `outlines` = le nombre de blocs `Scenario Outline`, non eclates.
-    // La convention est nommee ici parce qu'elle ne l'etait pas : le scoreur comptait les blocs,
-    // l'export comptait les cas, et la porte de release (`aptitude-gate`, aujourd'hui `judge`) decidait d'une release sur le premier des
-    // deux sans que rien ne dise lequel (2026-08-10). Un cahier de 10 Outlines a 6 exemples fait
-    // 60 et non 10 ; tout ratio (negatif, confiance) se calcule sur ce denominateur.
+    // `total` = EXECUTABLE CASES: a `Scenario Outline` with N `Examples` rows counts for N, which is
+    // what a runner will execute and what the export (step 9 of `generate`) already projects as N rows.
+    // `outlines` = the number of `Scenario Outline` blocks, not expanded.
+    // The convention is named because it once was not: the scorer counted blocks, the export counted
+    // cases, and the release gate (`aptitude-gate`, now `judge`) decided on the first of the two
+    // without anything saying which (2026-08-10). A book of 10 Outlines with 6 examples each makes
+    // 60, not 10; every ratio (negative, confidence) is computed on that denominator.
     "byLevel": { "e2e": 14, "api": 8 },     // 1.1 — ADR 0008, the level DESIGNED per scenario
-    // Cles fermees : `e2e` | `api`, rien d'autre. Somme == `scenarios.total`, meme denominateur
-    // que ci-dessus (un Outline a N exemples compte N). C'est le pendant conception de
-    // `execution.byType` : sans lui, byType est le rangement de l'automaticien et ne se compare
-    // a aucune intention. Optionnel en 1.1 pour ne pas invalider les manifestes 1.0 existants.
+    // Closed keys: `e2e` | `api`, nothing else. Sum == `scenarios.total`, same denominator as above
+    // (an Outline with N examples counts N). It is the design counterpart of `execution.byType`:
+    // without it, byType is the automation engineer's filing and compares to no intention.
+    // Optional in 1.1 so as not to invalidate existing 1.0 manifests.
     "coverage": { "acTotal": 6, "acCovered": 6,
                   "reqNegTotal": 7, "reqNegCovered": 7,   // ADR 0001 — the real gate
                   "negativeRatio": 0.41 },                 // D20 — reported signal, not a gate

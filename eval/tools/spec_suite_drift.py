@@ -1,71 +1,55 @@
 #!/usr/bin/env python3
 """Compare a specification against the test suite that claims to cover it. Pure text.
 
-## Pourquoi ce fichier existe
+## Why this file exists
 
-Le 2026-08-09, en marchant les phases du SDLC sur `realworld-apps/realworld`, un constat est
-apparu qu'aucune des deux sources ne montre seule :
+On 2026-08-09, walking the SDLC phases on `realworld-apps/realworld`, something appeared that
+neither source shows on its own:
 
-- `specs/api/openapi.yml` promet un **409 Conflict** sur `POST /users` et `POST /articles` ;
-- `specs/e2e/error-handling.spec.ts:50` mocke ce cas exact -- `email: ['is already taken']` --
-  en **400** ;
-- et **aucun** des 150 comportements de la suite n'exerce le 409.
+- `specs/api/openapi.yml` promises a **409 Conflict** on `POST /users` and `POST /articles`;
+- `specs/e2e/error-handling.spec.ts:50` mocks that exact case -- `email: ['is already taken']` --
+  as **400**;
+- and **none** of the 150 behaviours of the suite exercises the 409.
 
-Pour un projet dont le but est que N implementations respectent un contrat, les deux ne peuvent
-pas avoir raison. Chaque moitie est pourtant coherente vue de l'interieur : c'est exactement la
-classe de defaut qu'un scan de la couche automatisation ne peut pas produire.
+Each half is consistent when read alone. This tool compares the **suite** with the documentation:
+text against text, no running application, no credential, no network.
 
-`contract-probe` compare une **application** a sa documentation. Il manquait l'autre moitie :
-comparer la **suite** a la documentation. C'est du texte contre du texte -- ni application qui
-tourne, ni credential, ni reseau -- donc c'est executable a chaque commit.
+## What is checked
 
-C'est la **boucle B** de `eval/sdlc-realworld-2026-08-09/REPORT.md`, et la raison de la batir
-avant les trois autres : elle est la seule dont le retour soit mecanique. Les boucles qui passent
-par un jugement humain sont toutes a l'arret depuis qu'elles existent.
+- **R1 `undeclared-status`** -- the suite simulates or expects a code that the specification **does
+  not declare** for that path.
+- **R2 `unexercised-status`** -- the specification declares an error code that **no** test mentions
+  anywhere.
+- **R3 `path-not-in-spec`** -- the suite calls an API path absent from the specification.
 
-## Ce qui est verifie
+## What is NOT checked, and why
 
-- **R1 `undeclared-status`** -- la suite simule ou attend un code que la specification **ne
-  declare pas** pour ce chemin. La suite teste une promesse qui n'existe pas, ou la
-  specification a oublie un cas reel.
-- **R2 `unexercised-status`** -- la specification declare un code d'erreur qu'**aucun** test ne
-  mentionne nulle part. Une promesse non eprouvee.
-- **R3 `path-not-in-spec`** -- la suite appelle un chemin d'API absent de la specification.
+Linking a path to a code is a **proximity heuristic**: within a test block, the codes are paired
+with the path cited in that same block, and **only when the block cites a single one**. A block that
+cites two paths is left aside rather than guessed.
 
-## Ce qui n'est PAS verifie, et pourquoi
+**What the specification says other than in full** (#161, #162, #163):
 
-La correspondance chemin -> code est une **heuristique de proximite** : dans un bloc de test, les
-codes sont apparies au chemin cite dans ce meme bloc, et **uniquement quand le bloc n'en cite
-qu'un seul**. Un bloc citant deux chemins est laisse de cote plutot que devine -- 490 constats
-faux ont ete produits en deux jours par des regles qui preferaient repondre a se taire.
+- `4XX` covers every code of its hundred. `default` covers all the others, but that link is less
+  precise -- the specification does not name the code -- and each such pairing goes to `notes`.
+- The base path of each `servers` entry, or `basePath` in Swagger 2, is removed from the paths of
+  the suite. A prefix nothing declares is still reported.
+- A `$ref` is followed in the specification and in the files of **its folder**, never elsewhere: no
+  download, no file outside the folder. A path with a reference that could not be read goes to
+  `excludedPaths` and leaves the comparison: not having read it does not prove it is absent.
 
-**Ce que la specification dit autrement qu'en toutes lettres** (#161, #162, #163) :
+2xx codes never trigger R2: a nominal test exercises the happy path without ever writing `200`. 5xx
+codes never trigger R1: a suite that simulates a 500 injects a failure to check how the client
+degrades, it asserts nothing about the contract.
 
-- `4XX` couvre tout code de sa centaine. `default` couvre tous les autres, mais ce lien est moins
-  precis -- la specification ne nomme pas le code -- et chaque appariement de ce genre est rendu
-  dans `notes`.
-- Le chemin de base de chaque `servers`, ou `basePath` en Swagger 2, est retire des chemins de la
-  suite. Un prefixe que rien ne declare reste signale.
-- Un `$ref` est suivi dans la specification et dans les fichiers de **son dossier**, jamais
-  ailleurs : ni telechargement, ni fichier hors du dossier. Un chemin dont une reference n'a pas
-  pu etre lue est rendu dans `excludedPaths` et sort de la comparaison : ne pas l'avoir lu ne
-  prouve pas qu'il est absent.
-
-Les codes 2xx ne declenchent jamais R2 : un test nominal exerce le chemin heureux sans jamais
-ecrire `200`. Les codes 5xx ne declenchent jamais R1 : une suite qui simule un 500 injecte une
-panne pour verifier la degradation du client, elle n'affirme rien sur le contrat.
-
-**Limite connue, non corrigee, et dite plutot que tue : la specification est agregee PAR CHEMIN,
-toutes methodes confondues.** `/articles` se voit donc crediter l'union des codes de `GET` et de
-`POST`. Aucun constat emis n'est donc conscient de la methode, et un code legitime pour l'une
-peut masquer son absence pour l'autre. La corriger demanderait de connaitre la methode du cote
-**suite**, ce que l'heuristique de proximite ne sait pas faire de facon fiable ; une correction a
-moitie serait pire qu'une limite ecrite. Trouve par une revue adversariale le 2026-08-09.
+**Known limit, not fixed: the specification is aggregated PER PATH, all methods together.**
+`/articles` is credited with the union of the codes of `GET` and `POST`, so a code legitimate for
+one can hide its absence for the other.
 
 Run:
-  python eval/tools/spec_suite_drift.py --spec openapi.yml --tests-dir specs/e2e
+  python spec_suite_drift.py --spec openapi.yml --tests-dir specs/e2e
 
-Exit 0 aucun ecart, 1 ecart trouve, 2 entree illisible, 3 comparaison impossible (UNCOMPARABLE).
+Exit 0 no gap, 1 gap found, 2 unreadable input, 3 comparison impossible (UNCOMPARABLE).
 """
 import argparse
 import io
@@ -197,23 +181,26 @@ class Refs:
     def target(self, ref, base):
         """`(fichier, pointeur)` designe par `ref`, ecrit dans le fichier `base`."""
         if not isinstance(ref, str):
-            raise Unresolved("reference illisible")
+            raise Unresolved("unreadable reference")
         name, _, pointer = ref.partition("#")
         if re.match(r"[a-zA-Z][a-zA-Z0-9+.\-]*:|//", name):
-            raise Unresolved("reference distante, jamais telechargee : %s" % ref)
+            raise Unresolved("remote reference, never downloaded: %s" % ref)
         if not name:
             return base, unescape(pointer)
+        # La specification elle-meme, deja lue, meme quand on y est arrive par un lien symbolique.
+        if os.path.normpath(os.path.join(os.path.dirname(base), unescape(name))) == self.main:
+            return self.main, unescape(pointer)
         # `realpath` d'abord : un `..` ou un lien symbolique se juge sur le fichier qu'il atteint.
         path = os.path.realpath(os.path.join(os.path.dirname(base), unescape(name).replace("\0", "")))
         if not path.startswith(self.root.rstrip(os.sep) + os.sep):
-            raise Unresolved("reference hors du dossier de la specification, non lue : %s" % ref)
+            raise Unresolved("reference outside the folder of the specification, not read: %s" % ref)
         if path not in self.docs:
             if not os.path.isfile(path):
-                raise Unresolved("reference introuvable : %s" % ref)
+                raise Unresolved("reference not found: %s" % ref)
             try:
                 self.docs[path] = parse(path)
             except Exception:
-                raise Unresolved("reference vers un fichier illisible : %s" % ref)
+                raise Unresolved("reference to an unreadable file: %s" % ref)
         return path, unescape(pointer)
 
     def follow(self, node, base):
@@ -224,14 +211,14 @@ class Refs:
             siblings = {**node, **siblings}
             place = self.target(ref, base)
             if place in seen:
-                raise Unresolved("reference circulaire : %s" % ref)
+                raise Unresolved("circular reference: %s" % ref)
             seen.add(place)
             base, pointer = place
             node = self.docs[base]
             for key in [k for k in pointer.split("/") if k]:
                 key = key.replace("~1", "/").replace("~0", "~")
                 if not isinstance(node, dict) or key not in node:
-                    raise Unresolved("reference introuvable : %s" % ref)
+                    raise Unresolved("reference not found: %s" % ref)
                 node = node[key]
         if siblings and isinstance(node, dict):
             node = {**node, **{k: v for k, v in siblings.items() if k != "$ref"}}
@@ -282,24 +269,24 @@ def load_spec(path):
     try:
         import yaml  # noqa: F401
     except ImportError:
-        print("BROKEN: PyYAML absent -- pip install pyyaml", file=sys.stderr)
+        print("BROKEN: PyYAML is missing -- pip install pyyaml", file=sys.stderr)
         return None
     try:
         d = parse(path)
     except Exception as e:
-        print("BROKEN: specification illisible (%s)" % e, file=sys.stderr)
+        print("BROKEN: unreadable specification (%s)" % e, file=sys.stderr)
         return None
     if not isinstance(d, dict) or "paths" not in d:
-        print("BROKEN: pas de bloc `paths` -- est-ce bien une specification OpenAPI ?", file=sys.stderr)
+        print("BROKEN: no `paths` block -- is this an OpenAPI specification?", file=sys.stderr)
         return None
     refs = Refs(path, d)
     try:
         paths, paths_file = refs.follow(d["paths"] or {}, refs.main)
     except Unresolved as e:
-        print("BROKEN: bloc `paths` illisible (%s)" % e, file=sys.stderr)
+        print("BROKEN: unreadable `paths` block (%s)" % e, file=sys.stderr)
         return None
     if not isinstance(paths, dict):
-        print("BROKEN: le bloc `paths` n'est pas une table de chemins", file=sys.stderr)
+        print("BROKEN: the `paths` block is not a table of paths", file=sys.stderr)
         return None
 
     declared, excluded, bases = {}, {}, server_bases(d)
@@ -323,7 +310,7 @@ def load_spec(path):
                     codes |= {str(c).upper() for c in responses if not str(c).startswith("x-")}
                 bases |= server_bases(op)
             if not codes:
-                raise Unresolved("aucune reponse declaree pour ce chemin")
+                raise Unresolved("no response declared for this path")
             bases |= server_bases(item)
             declared.setdefault(key, set()).update(codes)
         except Unresolved as e:
@@ -349,7 +336,18 @@ def locate(path, spec):
             template = resolve(path[len(base):], known)
             if template is not None:
                 return template
-    return resolve(path, known)
+    found = resolve(path, known)
+    if found is not None:
+        return found
+    # Une variable de serveur sans valeur connue laisse un segment `{}` dans le prefixe (#203). Il
+    # absorbe n'importe quoi, donc il passe en dernier.
+    for base in sorted(spec["bases"], key=lambda b: (-b.count("/"), b)):
+        head, parts = base.strip("/").split("/"), path.strip("/").split("/")
+        if "{}" in head and len(parts) > len(head) and all(h in ("{}", p) for h, p in zip(head, parts)):
+            found = resolve("/" + "/".join(parts[len(head):]), known)
+            if found is not None:
+                return found
+    return None
 
 
 def coverage(status, codes):
@@ -463,15 +461,15 @@ def compare(spec, pairs, seen_paths, all_status):
             notes.append({
                 "rule": "covered-by-default", "path": template, "status": status,
                 "file": rel, "line": ln, "test": title[:110],
-                "detail": "%s sur %s n'est couvert que par la reponse `default` : lien moins "
-                          "precis, la specification ne nomme pas ce code" % (status, template),
+                "detail": "%s on %s is only covered by the `default` response: a less precise "
+                          "link, the specification does not name this code" % (status, template),
             })
         elif how is None:
             shown = path if path == template else "%s (%s)" % (path, template)
             findings.append({
                 "rule": "undeclared-status", "path": template, "status": status,
                 "file": rel, "line": ln, "test": title[:110],
-                "detail": "la suite utilise %s sur %s ; la specification y declare %s"
+                "detail": "the suite uses %s on %s; the specification declares %s there"
                           % (status, shown, ", ".join(sorted(declared[template]))),
             })
 
@@ -491,8 +489,8 @@ def compare(spec, pairs, seen_paths, all_status):
         findings.append({
             "rule": "unexercised-status", "path": ", ".join(paths), "status": status,
             "file": "<suite>", "line": 0, "test": "",
-            "detail": "la specification promet %s sur %d chemin(s) -- %s -- ; aucun test ne "
-                      "mentionne ce code" % (status, len(paths), ", ".join(paths)),
+            "detail": "the specification promises %s on %d path(s) -- %s --; no test mentions "
+                      "this code" % (status, len(paths), ", ".join(paths)),
         })
 
     for path in sorted(seen_paths):
@@ -500,7 +498,7 @@ def compare(spec, pairs, seen_paths, all_status):
             findings.append({
                 "rule": "path-not-in-spec", "path": path, "status": "",
                 "file": "<suite>", "line": 0, "test": "",
-                "detail": "la suite appelle %s ; la specification ne le declare pas" % path,
+                "detail": "the suite calls %s; the specification does not declare it" % path,
             })
 
     return dedupe(findings), dedupe(notes)
@@ -528,15 +526,15 @@ class Parser(argparse.ArgumentParser):
 def main():
     ap = Parser(description=__doc__.split(NL)[0],
                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--spec", required=True, help="OpenAPI/Swagger, .yml ou .json")
-    ap.add_argument("--tests-dir", required=True, help="repertoire de la suite de tests")
+    ap.add_argument("--spec", required=True, help="OpenAPI/Swagger, .yml or .json")
+    ap.add_argument("--tests-dir", required=True, help="folder of the test suite")
     args = ap.parse_args()
 
     if not os.path.isfile(args.spec):
-        print("BROKEN: specification introuvable : %s" % args.spec, file=sys.stderr)
+        print("BROKEN: specification not found: %s" % args.spec, file=sys.stderr)
         return 2
     if not os.path.isdir(args.tests_dir):
-        print("BROKEN: repertoire de tests introuvable : %s" % args.tests_dir, file=sys.stderr)
+        print("BROKEN: test folder not found: %s" % args.tests_dir, file=sys.stderr)
         return 2
 
     spec = load_spec(args.spec)
@@ -558,13 +556,12 @@ def main():
     # qui a servi a l'ecrire.
     unreadable = None
     if files_read == 0:
-        unreadable = ("aucun fichier de test lisible par cet outil (%d ignore(s) : il ne lit "
-                      "que le JS/TS nomme .spec./.test./.e2e. ; %d impossible(s) a ouvrir)"
+        unreadable = ("no test file this tool can read (%d skipped: it only reads JS/TS named "
+                      ".spec./.test./.e2e.; %d could not be opened)"
                       % (files_skipped, len(UNREADABLE)))
     elif not all_status:
-        unreadable = ("%d fichier(s) lu(s), mais AUCUN code HTTP reconnu : la suite emploie "
-                      "vraisemblablement une autre facon d'affirmer un statut que celles que "
-                      "cet outil sait lire" % files_read)
+        unreadable = ("%d file(s) read, but NO HTTP code recognised: the suite probably asserts a "
+                      "status in a way this tool cannot read" % files_read)
     elif not pairs:
         # Le seuil etait pose sur `all_status` -- « au moins un code HTTP vu QUELQUE PART ».
         # Une passe de refutation a montre que c'etait le mauvais seuil : le seul depot declare
@@ -576,20 +573,19 @@ def main():
         # besoin, et R2 n'a de sens que si la suite exerce reellement l'API. Un seuil franchi
         # par du bruit lexical n'est pas une preuve d'exercice. Verdict correct sur les quatre
         # depots de la campagne : quatre UNCOMPARABLE, zero constat.
-        unreadable = ("%d fichier(s) lu(s) et %d code(s) HTTP reconnu(s), mais AUCUNE paire "
-                      "chemin<->code : rien ne rattache ces codes a un point d'entree de la "
-                      "specification. Des litteraux de statut dans un test unitaire ne prouvent "
-                      "pas que la suite exerce l'API" % (files_read, len(all_status)))
+        unreadable = ("%d file(s) read and %d HTTP code(s) recognised, but NO path<->code pair: "
+                      "nothing ties these codes to an endpoint of the specification. Status "
+                      "literals in a unit test do not prove that the suite exercises the API" % (files_read, len(all_status)))
 
     elif all(locate(p[0], spec) in spec["excluded"] for p in pairs):
-        unreadable = ("les %d paire(s) chemin<->code de la suite portent toutes sur des chemins "
-                      "exclus, dont la description n'a pas pu etre lue" % len(pairs))
+        unreadable = ("all %d path<->code pair(s) of the suite are about excluded paths, whose "
+                      "description could not be read" % len(pairs))
 
     findings, notes = ([], []) if unreadable else compare(spec, pairs, seen_paths, all_status)
     if unread:
         notes.append({"rule": "unread-test-calls", "detail":
-                      "%d appel(s) `test(` ou aucun test n'est reconnu, dont les codes restent au "
-                      "bloc precedent : %s" % (len(unread), ", ".join(unread))})
+                      "%d `test(` call(s) where no test is recognised, whose codes stay with the "
+                      "previous block: %s" % (len(unread), ", ".join(unread))})
 
     result = {
         "tool": "spec_suite_drift", "version": 1,
@@ -617,26 +613,26 @@ def main():
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
     for e in result["excludedPaths"]:
-        print("EXCLU de la comparaison : %s -- %s" % (e["path"], e["reason"]), file=sys.stderr)
+        print("EXCLUDED from the comparison: %s -- %s" % (e["path"], e["reason"]), file=sys.stderr)
     for e in result["unreadableFiles"]:
-        print("NON LU, absent de la comparaison : %s -- %s" % (e["path"], e["reason"]), file=sys.stderr)
+        print("NOT READ, absent from the comparison: %s -- %s" % (e["path"], e["reason"]), file=sys.stderr)
     for n in notes:
-        print("note : " + n["detail"], file=sys.stderr)
+        print("note: " + n["detail"], file=sys.stderr)
 
     if unreadable:
-        print(NL + "UNCOMPARABLE : %s." % unreadable, file=sys.stderr)
-        print("Aucun ecart n'est rendu -- un verdict ici mesurerait la cecite de l'outil, pas "
-              "la suite.", file=sys.stderr)
+        print(NL + "UNCOMPARABLE: %s." % unreadable, file=sys.stderr)
+        print("No gap is reported -- a verdict here would measure what the tool cannot see, not "
+              "the suite.", file=sys.stderr)
         return 3
 
     if findings:
-        print(NL + "%d ecart(s) entre la specification et la suite :" % len(findings), file=sys.stderr)
+        print(NL + "%d gap(s) between the specification and the suite:" % len(findings), file=sys.stderr)
         for f in findings:
             where = "%s:%s" % (f["file"], f["line"]) if f["line"] else f["file"]
             print("  %-20s %-28s %s" % (f["rule"], where, f["detail"]), file=sys.stderr)
         return 1
-    print(NL + "aucun ecart%s : chaque code declare est exerce, chaque code utilise est declare."
-          % (" sur ce qui a pu etre lu" if spec["excluded"] or UNREADABLE else ""), file=sys.stderr)
+    print(NL + "no gap%s: every declared code is exercised, every code used is declared."
+          % (" in what could be read" if spec["excluded"] or UNREADABLE else ""), file=sys.stderr)
     return 0
 
 

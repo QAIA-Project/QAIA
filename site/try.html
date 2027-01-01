@@ -87,7 +87,7 @@
   .reason{margin:14px 0 6px;font-size:15px;color:var(--fg)}
   .findings{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:8px}
   .findings li{font-size:14px;padding:10px 12px;border-radius:9px;border-left:3px solid var(--bad);
-    background:var(--bad-soft);color:var(--fg)}
+    background:var(--bad-soft);color:var(--fg);overflow-wrap:anywhere}
   .findings li.ok{border-left-color:var(--ok);background:var(--ok-soft)}
   .findings li.warn{border-left-color:var(--warn);background:var(--warn-soft)}
   .src-tag{font-size:12px;color:var(--muted);margin-top:auto;padding-top:14px}
@@ -493,7 +493,8 @@ function preview(text){
   const lost=new Set(), broken=new Set(); let stop=false, truncated=false, traced=0, named=0;
   scen.forEach(s=>{
     const steps=s.steps.map(x=>x.text), then=s.then;
-    if(s.name && steps.length) named++;
+    if(s.name && s.own.length) named++;
+    else say("warn",s,"no title or no steps.","il manque le titre ou les pas.");
     if(s.tags.some(t=>new RegExp("^(?:"+RX.requirement[0].source+")","u").test(t))) traced++;
     if(steps.some(t=>/(…|\.\.\.|,|-)$/.test(t))){ truncated=true; broken.add(s);
       say("warn",s,"a step looks truncated.","un pas semble tronqué."); }
@@ -516,7 +517,7 @@ function preview(text){
     if(markers>=3) stop=true; }
   // copies : memes pas, docstrings et lignes d'Examples, comme `group_by_shape`
   const flat=t=>t.replace(/\s+/g," ").trim().toLowerCase(), shapes={};
-  scen.forEach(s=>{ let inThen=false; const shape=[];
+  scen.filter(s=>s.own.length).forEach(s=>{ let inThen=false; const shape=[];
     s.steps.forEach(x=>{ if(x.role==="then") inThen=true; else if(x.role==="given"||x.role==="when") inThen=false;
       if(!inThen) shape.push([x.role, flat(x.text.replace(/"[^"]*"|'[^']*'/g,"<val>").replace(/\d+/g,"<num>"))]); });
     const k=JSON.stringify(shape), g=shapes[k]=shapes[k]||{texts:{}};

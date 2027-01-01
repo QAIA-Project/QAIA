@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Validates a QAIA run manifest against docs/schemas/output-contract-v1.schema.json.
+"""Validates a QAIA run manifest against the rules of OUTPUT-CONTRACT.md.
 
-Origin: Gemini external audit (2026-07-28, plan d'action Phase 1 -- "Formaliser les schemas
-de validation ... permettant de valider programmatiquement les sorties via un linter CI local
-avant tout commit"). D104. Complements structural_score.py (which scores .feature content);
-this validates the manifest.json envelope itself (docs/OUTPUT-CONTRACT.md, D39).
+Complements structural_score.py (which scores .feature content): this validates the
+manifest.json envelope itself, against OUTPUT-CONTRACT.md, shipped at the root of the plugin.
 
 NO LLM, NO network, NO third-party package (mirrors structural_score.py/second_judge.py:
 stdlib only; shipped in `qaia-score` by ship_scorers.py since #166) -- deliberately hand-rolled
 against the documented contract rather than a generic JSON Schema engine, since the contract
-itself already lives as prose in docs/OUTPUT-CONTRACT.md; this is a second, executable copy of
+itself already lives as prose in OUTPUT-CONTRACT.md; this is a second, executable copy of
 the same rules, not a new source of truth.
 
 Usage: python3 validate_manifest.py <manifest.json> [<manifest2.json> ...]
@@ -125,8 +123,8 @@ def check_scorer_is_not_a_producer(scored_by, producers, path, errors):
         same_plugin = plugin is None or str(p.get("plugin", "")).strip() == plugin.strip()
         if same_skill and same_plugin:
             err(errors, f"{path}.scoredBy",
-                "regle 3 violee : %r figure dans producers[%d] et n'est pas une skill de "
-                "controle -- un producteur ne peut pas noter sa propre sortie"
+                "rule 3 broken: %r is listed in producers[%d] and is not a checking skill "
+                "-- a producer cannot score its own output"
                 % (scored_by, i))
             return
 

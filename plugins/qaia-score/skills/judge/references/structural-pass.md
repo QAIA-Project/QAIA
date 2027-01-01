@@ -33,21 +33,17 @@ value, or an argument it does not apply.
 If `qaia-score` is not installed, say so and offer the one-line install rather than rebuilding the
 algorithm from this page.
 
-> **Correction du 2026-08-24.** Cette page disait « materialize a throwaway script implementing
-> the algorithm below » et « the script is never shipped ». Les deux ont cessé d'être vrais le
-> 2026-08-09 (ADR 0002) : les trois scoreurs sont livrés dans `plugins/qaia-score/scripts/` et une
-> porte les y maintient identiques à leur source. Un lecteur qui suivait cette page obtenait donc
-> **un scoreur réinventé par le modèle à chaque exécution** — c'est-à-dire exactement la
-> non-reproductibilité que la décision de livrer le code avait été prise pour supprimer. Quinze
-> jours sans que rien ne le voie, parce qu'aucune garde ne reliait la couche prompt au noyau
-> qu'elle pilote. Cette garde existe désormais :
+> **Corrected on 2026-08-24.** This page used to say "materialize a throwaway script implementing the
+> algorithm below". The scorers have shipped in `plugins/qaia-score/scripts/` since 2026-08-09
+> (ADR 0002), so a reader who followed it got **a scorer reinvented by the model on every run**: the
+> very thing shipping the code was meant to remove. A check now ties the pages to the tools:
 > [`check_skill_cli_claims.py`](https://github.com/QAIA-Project/QAIA/blob/main/eval/tools/check_skill_cli_claims.py).
 
-L'implémentation de référence et la preuve qu'elle discrimine :
+The reference implementation, and the proof that it discriminates:
 [`eval/tools/structural_score.py`](https://github.com/QAIA-Project/QAIA/blob/main/eval/tools/structural_score.py)
-et [`eval/baselines/structural-score.md`](https://github.com/QAIA-Project/QAIA/blob/main/eval/baselines/structural-score.md).
-**L'algorithme décrit plus bas documente ce que fait le scoreur ; ce n'est pas une spécification à
-ré-implémenter.**
+and [`eval/baselines/structural-score.md`](https://github.com/QAIA-Project/QAIA/blob/main/eval/baselines/structural-score.md).
+**The algorithm described below documents what the scorer does; it is not a specification to
+re-implement.**
 
 **Without code execution**: execute the algorithm step by step and **say so** — reproducible by
 construction of the prompt, and weaker than running the code.
@@ -76,6 +72,18 @@ A `Then` whose only evidence is an image, table or screenshot reference. **Not c
 
 A `Then` that is empty, or that only restates success — "works", "responds correctly" — with no
 verifiable value, state or status. That is a question, not a test.
+
+**What it lets through, so read for it yourself**: a digit or a quoted text anywhere in the `Then`
+counts as concrete. `I like 3 kinds of tea`, `step 2 begins` and `"the thing" happens nicely` all pass
+without a finding. No rule tried so far tells them from `the API responds 201`
+([measure](https://github.com/QAIA-Project/QAIA/blob/main/eval/vague-literals-2027-01-01/REPORT.md)).
+Name such a `Then` in the checklist review; the structural number will not.
+
+### No action (a note, at no cost)
+
+A scenario with an expected result and no `When`, `Background` included, is named in `notes`. It may
+describe a state, or keep its action in a `Given`. If it does neither, tell the user that a reader
+cannot know what to do before checking.
 
 ### Fabrication sniffer
 
