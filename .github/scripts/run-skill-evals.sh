@@ -68,12 +68,9 @@ if [ "$SUITE" = agentic ]; then
   mapfile -t cases < <(cd "$plugin/evals" && printf '%s\n' * | LC_ALL=C sort)
   index=0
   for name in "${cases[@]}"; do
+    [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $name "* ]] || continue
     index=$((index + 1))
-    if [ -n "${ONLY:-}" ]; then
-      [[ " $ONLY " == *" $name "* ]] || continue
-    else
-      (( index % ${SHARDS:-1} == ${SHARD:-0} )) || continue
-    fi
+    (( index % ${SHARDS:-1} == ${SHARD:-0} )) || continue
     echo "== $name"
     measure "$out/$name" --case "$name" || code=$?
   done
