@@ -1,5 +1,7 @@
 # ADR 0007 — Le périmètre est Delivery et Maintenance, et on l'assume
 
+> **Remplacée le 2027-01-01 par [ADR 0010](0010-all-qa-domains.md).**
+
 - Statut : **Accepté**
 - Date : 2026-08-08
 - Décidé par : le fondateur, après une revue d'architecture menée sur le dépôt

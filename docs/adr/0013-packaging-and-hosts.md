@@ -1,6 +1,6 @@
 # ADR 0013 — Un seul plugin, avec ses agents, pour Claude d'abord
 
-- Statut : **Proposé**
+- Statut : **Accepté** (fondateur, 2027-01-01)
 - Date : 2027-01-01
 - Remplace : [ADR 0002](0002-code-and-optin-tier.md) pour les agents, et
   [ADR 0003](0003-mcp-bridge-scoping.md)

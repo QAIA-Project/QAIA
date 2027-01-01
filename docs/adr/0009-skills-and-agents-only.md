@@ -1,6 +1,6 @@
 # ADR 0009 — Le produit n'est fait que de skills et d'agents
 
-- Statut : **Proposé**
+- Statut : **Accepté** (fondateur, 2027-01-01)
 - Date : 2027-01-01
 - Demandé par : le fondateur (« en enlevant toutes les couches déterministes, uniquement avec des
   skills et des agents », puis « uniquement du texte, afin de se décharger de toute maintenance

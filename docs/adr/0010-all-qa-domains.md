@@ -1,6 +1,6 @@
 # ADR 0010 — Tous les domaines de la QA sont dans le périmètre
 
-- Statut : **Proposé**
+- Statut : **Accepté** (fondateur, 2027-01-01)
 - Date : 2027-01-01
 - Remplace : [ADR 0004](0004-test-level-boundary.md), [ADR 0007](0007-scope-delivery-and-maintenance.md),
   et le choix « web d'abord, natif exclu » (D100)

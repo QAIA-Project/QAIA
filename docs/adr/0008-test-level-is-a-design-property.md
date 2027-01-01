@@ -1,5 +1,7 @@
 # ADR 0008 — Le niveau de test est une propriété de la condition, pas du script
 
+> **Modifiée le 2027-01-01 par [ADR 0010](0010-all-qa-domains.md)** : la liste des niveaux s'ouvre, le contrôle automatique devient une consigne.
+
 - Statut : **Accepté**
 - Date : 2026-08-11
 - Ouvre : sprint S38 de [`EPIC-NIVEAUX-ET-LN.md`](../archive/EPIC-NIVEAUX-ET-LN.md)

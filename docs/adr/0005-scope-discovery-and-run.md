@@ -1,5 +1,7 @@
 # ADR 0005 — Le périmètre s'étend à Discovery et à Run
 
+> **Toujours annulée. [ADR 0010](0010-all-qa-domains.md) reprend son intention le 2027-01-01.**
+
 - Statut : **REMPLACÉE le 2026-08-08 par [ADR 0007](0007-scope-delivery-and-maintenance.md)**
 - Date : 2026-08-08
 - Décidé par : le fondateur, arbitrage explicite

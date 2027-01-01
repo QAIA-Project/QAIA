@@ -1,6 +1,6 @@
 # ADR 0012 — Une skill est prouvée quand elle bat Claude seul
 
-- Statut : **Proposé**
+- Statut : **Accepté** (fondateur, 2027-01-01)
 - Date : 2027-01-01
 
 ## Contexte

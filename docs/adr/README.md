@@ -1,14 +1,15 @@
 # Décisions d'architecture
 
-**Revue du 2027-01-01 : proposition, en attente de la validation du fondateur.** Les ADR 0001 à
-0008 restent en vigueur et intactes tant que les ADR 0009 à 0013 ne sont pas acceptées.
+**Revue du 2027-01-01, acceptée par le fondateur le jour même.** Les ADR 0009 à 0013 fixent la
+direction. Le texte des ADR 0001 à 0008 est conservé, avec leur nouveau statut en tête. Le code et
+les contrôles d'avant restent en place, et s'appliquent, jusqu'à la PR qui les retire.
 
 La trajectoire demandée : des skills, des agents et des commandes, excellents sur tous les domaines
 de la QA, sans couche déterministe, et qui peuvent être très longs.
 
 ## Ce que deviennent les huit ADR validées
 
-| ADR | Ce qu'elle disait | Verdict proposé | Ce qu'on en garde |
+| ADR | Ce qu'elle disait | Verdict | Ce qu'on en garde |
 |---|---|---|---|
 | [0001](0001-negative-coverage-gate.md) | Une porte bloque si un chemin de refus n'est pas testé | **Modifiée** par [0009](0009-skills-and-agents-only.md) | L'exigence devient une consigne de skill. Le ratio de tests négatifs n'est toujours pas un but. |
 | [0002](0002-code-and-optin-tier.md) | Du Python pour noter, les agents à part et après un pilote | **Remplacée** par [0009](0009-skills-and-agents-only.md) et [0013](0013-packaging-and-hosts.md) | Rien ne s'exécute tout seul chez celui qui installe. |
@@ -23,7 +24,7 @@ La [refonte du 24 août](../superpowers/specs/2026-08-24-qaia-refonte-design.md)
 mais sa thèse (« le noyau déterministe est le produit ») est l'inverse de cette trajectoire. L'ADR
 0009 la remplace aussi.
 
-## Les cinq ADR proposées
+## Les cinq nouvelles ADR
 
 | ADR | Décision en une phrase |
 |---|---|
@@ -33,7 +34,6 @@ mais sa thèse (« le noyau déterministe est le produit ») est l'inverse de ce
 | [0012](0012-proof-by-evaluation.md) | Une skill est « prouvée » quand elle fait mieux que Claude seul sur des cas durs. |
 | [0013](0013-packaging-and-hosts.md) | Un seul plugin avec skills, commandes et agents, pour Claude uniquement au départ. |
 
-## Une fois acceptées
+## La suite
 
-Les statuts des huit ADR sont mis à jour, puis les travaux suivent l'ordre de l'ADR 0009. Accepter
-ces ADR ne supprime aucun code : chaque suppression a sa propre PR.
+Les travaux suivent l'ordre de l'ADR 0009. Chaque suppression de code a sa propre PR.

@@ -1,6 +1,6 @@
 # ADR 0011 — Des skills et des agents très longs, mais suivis jusqu'au bout
 
-- Statut : **Proposé**
+- Statut : **Accepté** (fondateur, 2027-01-01)
 - Date : 2027-01-01
 
 ## Contexte

@@ -166,7 +166,7 @@ Honest state: [`docs/STATUS-en.md`](docs/STATUS-en.md) (two numbers that do not 
 | [`docs/STATUS.md`](docs/STATUS.md) | **Dashboard** — PASS rate on foreign test books, number of real users |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | **Work order** (start here to continue the work) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Every architectural decision up to D203, with its rationale and reservations — frozen since 2026-11-23 |
-| [`docs/adr/`](docs/adr/) | The ADRs that fix the scope boundaries, and their ongoing review |
+| [`docs/adr/`](docs/adr/) | The ADRs that fix the scope boundaries, and their 2027 review |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed in each plugin version |
 | [`docs/COMPETITIVE-ANALYSIS.md`](docs/COMPETITIVE-ANALYSIS.md) | Landscape review and QAIA's blind spots |
 | [`docs/OUTPUT-CONTRACT.md`](docs/OUTPUT-CONTRACT.md) | The run manifest every plugin shares |
