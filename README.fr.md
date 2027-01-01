@@ -175,7 +175,7 @@ de 15 minutes sur une histoire toute prête, et la seule chose demandée en reto
 | [`docs/STATUS.md`](docs/STATUS.md) | **Tableau de bord** — taux de PASS sur cahiers étrangers, nombre d'utilisateurs réels |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | **Ordre des travaux** (à lire pour reprendre le travail) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Chaque décision d'architecture jusqu'à D203, avec sa raison et ses réserves — gelé depuis le 2026-11-23 |
-| [`docs/adr/`](docs/adr/) | Les huit ADR qui fixent les frontières de périmètre |
+| [`docs/adr/`](docs/adr/) | Les ADR qui fixent les frontières de périmètre, et leur revue en cours |
 | [`CHANGELOG.md`](CHANGELOG.md) | Ce qui a changé à chaque version des plugins |
 | [`docs/COMPETITIVE-ANALYSIS.md`](docs/COMPETITIVE-ANALYSIS.md) | Revue du paysage et angles morts de QAIA |
 | [`docs/OUTPUT-CONTRACT.md`](docs/OUTPUT-CONTRACT.md) | Le manifeste de run partagé par tous les plugins |
