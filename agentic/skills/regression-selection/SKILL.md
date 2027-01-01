@@ -27,7 +27,7 @@ Follow the change to the behaviours it can reach, then choose, then say what you
 | Shared function (money, dates, text) | Invoices, exports, e-mails, documents |
 | Column type or constraint | Existing rows that do not fit, comparison, sort, import |
 | Time limit, size limit | Long forms, uploads, slow users |
-| Flag turned on | The new path **and** the way back to the old |
+| Flag turned on | The new path first. The old one, if its code did not change, comes after every changed behaviour |
 | View, report query, template | Seen by no coverage tool: needs the real database and a look at the result |
 | Permissions | Each role, both ways |
 
