@@ -29,6 +29,11 @@ case "${SUITE:?}" in
   generate)
     plugin=plugins/qaia-core
     grants=(Write Edit) ;;
+  agentic)
+    # Reponses en texte seul : aucun droit au-dela de la lecture.
+    plugin="$(mktemp -d)/qaia-agentic"
+    python3 agentic/build_eval_plugin.py "$plugin"
+    grants=() ;;
   *) echo "SUITE inconnue : $SUITE" >&2; exit 1 ;;
 esac
 ablation=with-without
@@ -36,21 +41,45 @@ ablation=with-without
 
 # Un passage a la fois : le plafond est verifie avant chaque passage, donc le depassement
 # possible est celui d'un seul passage.
+measure() { # dossier-de-sortie [options]
+  local dest="$1"
+  shift
+  mkdir -p "$dest"
+  claude plugin eval "$plugin" \
+    --trust-plugin \
+    --scaffold \
+    --no-publish \
+    --concurrency 1 \
+    --runs "${RUNS:?}" \
+    --model "${MODEL:?}" \
+    --judge-model "${JUDGE_MODEL:-claude-haiku-5-5}" \
+    --ablation "$ablation" \
+    --threshold "${THRESHOLD:-0.8}" \
+    --max-cost-usd "${MAX_COST_USD:?}" \
+    --output-dir "$dest" \
+    --json "$dest/results.json" \
+    "$@" \
+    ${grants[@]+--allow-tools "${grants[@]}"}
+}
+
 code=0
-claude plugin eval "$plugin" \
-  --trust-plugin \
-  --scaffold \
-  --no-publish \
-  --concurrency 1 \
-  --runs "${RUNS:?}" \
-  --model "${MODEL:?}" \
-  --judge-model "${JUDGE_MODEL:-claude-haiku-5-5}" \
-  --ablation "$ablation" \
-  --threshold "${THRESHOLD:-0.8}" \
-  --max-cost-usd "${MAX_COST_USD:?}" \
-  --output-dir "$out" \
-  --json "$out/results.json" \
-  --allow-tools "${grants[@]}" || code=$?
+if [ "$SUITE" = agentic ]; then
+  # Un lancement par element, donc un plafond par element.
+  mapfile -t cases < <(cd "$plugin/evals" && printf '%s\n' * | LC_ALL=C sort)
+  index=0
+  for name in "${cases[@]}"; do
+    index=$((index + 1))
+    if [ -n "${ONLY:-}" ]; then
+      [[ " $ONLY " == *" $name "* ]] || continue
+    else
+      (( index % ${SHARDS:-1} == ${SHARD:-0} )) || continue
+    fi
+    echo "== $name"
+    measure "$out/$name" --case "$name" || code=$?
+  done
+else
+  measure "$out" || code=$?
+fi
 
 # Les resultats portent les transcriptions et deviennent un artefact public, que GitHub ne masque
 # pas (il ne masque que les journaux). Une cle dedans : rien n'est publie.
