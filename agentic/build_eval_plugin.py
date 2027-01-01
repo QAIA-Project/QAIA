@@ -17,7 +17,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 
 def main(out):
     out = pathlib.Path(out)
-    for name in (".claude-plugin", "skills", "agents", "evals"):
+    for name in (".claude-plugin", "skills", "agents", "evals", "triggers"):
         shutil.copytree(HERE / name, out / name, ignore=shutil.ignore_patterns("results"))
     for path in sorted((HERE / "kagent").glob("*.yaml")):
         name = path.stem

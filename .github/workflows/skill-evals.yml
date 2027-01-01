@@ -16,7 +16,7 @@ on:
       suite:
         description: Skill a mesurer
         type: choice
-        options: [judge, generate, agentic, compare]
+        options: [judge, generate, agentic, triggers, compare]
         default: judge
       model:
         description: Modele mesure (Opus coute le double de Sonnet)
@@ -37,7 +37,7 @@ on:
         type: string
         default: ''
       max_cost_usd:
-        description: "Plafond en dollars. judge, generate : du lancement. agentic : par element (x30). compare : par tache et par version (x10)"
+        description: "Plafond en dollars. judge, generate, triggers : du lancement. agentic : par element (x30). compare : par tache et par version (x10)"
         type: choice
         options: ['1', '2', '3', '5', '10']
         default: '5'
