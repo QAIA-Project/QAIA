@@ -20,6 +20,20 @@ run on a cluster, and the skills have not been evaluated.
 
 Each is a `SKILL.md` folder, so it can also be copied into any agent that reads that format.
 
+## Use it in Claude Code
+
+```
+/plugin marketplace add QAIA-Project/QAIA
+/plugin install qaia-agentic@qaia
+/reload-plugins
+```
+
+- A skill: `/qaia-agentic:test-design <your requirement>`, or just ask.
+- An agent: `Use the qaia-agentic:qa-api agent on openapi.yaml`.
+- The whole team: `claude --agent qaia-agentic:qa-lead`, which delegates to the specialists.
+
+`agents/` is generated from `kagent/` by `python agentic/build_agents.py`; edit the templates.
+
 ## Agents for kagent 1.x
 
 `qa-lead` sends each request to one of seven specialists: `qa-design`, `qa-api`, `qa-web`,

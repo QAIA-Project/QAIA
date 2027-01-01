@@ -37,6 +37,17 @@
       "license": "MIT",
       "category": "testing",
       "homepage": "https://github.com/QAIA-Project/QAIA"
+    },
+    {
+      "name": "qaia-agentic",
+      "source": "./agentic",
+      "description": "QAIA agentic (experimental): 22 model-driven QA skills and 8 agents led by qa-lead. No deterministic scorer: two runs can differ.",
+      "author": {
+        "name": "Cédric Moretti and QAIA contributors"
+      },
+      "license": "MIT",
+      "category": "testing",
+      "homepage": "https://github.com/QAIA-Project/QAIA"
     }
   ]
 }
