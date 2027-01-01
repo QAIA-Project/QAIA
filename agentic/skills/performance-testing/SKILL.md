@@ -24,7 +24,8 @@ Check every line. Each one can reverse the conclusion.
 7. **Data and machine**: same volume, same size, same network as production?
 8. **The generator** itself: its processor, its network.
 
-Then state what the result proves, what it does not, and **the next single change to try**. Adding servers helps only when they are the limit; each one
+Then state the highest load that met the target and the lowest that missed it: the limit lies between, not measured. Say what the result proves,
+what it does not, and **the next single change to try**, measured with the same steps as before. Adding servers helps only when they are the limit; each one
 also brings its connections to what is behind.
 
 ## Prepare a test

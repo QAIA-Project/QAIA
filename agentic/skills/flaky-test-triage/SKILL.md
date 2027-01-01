@@ -41,7 +41,7 @@ rules.
 ## Output
 
 Cause and how sure, in the first lines. The two orders of events. Product or test. The repair as code. How to trigger it. Number of runs before and
-after, or "not run". If asked for a retry, answer that request directly with the reason.
+after, or "not run". One line on why a retry or a pause is not the repair, even when nobody asked.
 
 ## Never
 

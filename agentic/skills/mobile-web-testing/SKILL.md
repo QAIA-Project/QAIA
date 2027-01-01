@@ -43,7 +43,8 @@ emulation can prove.
 
 ## Output
 
-What breaks and for whom, with repair. Checks in order of risk, each marked **emulation** or **real device**. Devices with the reason. What was not
+What breaks and for whom, with repair. Checks in order of risk, each marked **emulation** or **real device**, with one line that says that neither
+a phone profile nor Playwright's WebKit is Safari on an iPhone. Devices with the reason. What was not
 run.
 
 ## Never

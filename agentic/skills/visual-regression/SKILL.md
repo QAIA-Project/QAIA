@@ -19,7 +19,8 @@ Check each of these, and calculate:
 4. **What is masked?** Everything under the mask is invisible, including an overlap or a missing price.
 5. **What is in the picture at all?** State, theme, language, width.
 
-An important element also gets an explicit assertion (`toBeVisible`, enabled, text). Pixels are not the right tool to prove that a button is there.
+Repair: several small shots of the parts that matter instead of one long page, references made by the CI's machine and reviewed by a person. An
+important element also gets an explicit assertion (`toBeVisible`, enabled, text). Pixels are not the right tool to prove that a button is there.
 
 ## When the checks are noisy
 

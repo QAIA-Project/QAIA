@@ -20,6 +20,8 @@ def main(out):
         shutil.copytree(HERE / name, out / name, ignore=shutil.ignore_patterns("results"))
     for path in sorted((out / "agents").glob("*.md")):
         prompt = path.read_text().split("---\n", 2)[2].lstrip("\n")
+        # `claude plugin eval` ends the front matter at the first `---`, even inside a table.
+        prompt = prompt.replace("---", "-")
         for case in sorted((out / "evals").glob("agent-" + path.stem + "*/prompt.md")):
             _, front, body = case.read_text().split("---\n", 2)
             data = yaml.safe_load(front)

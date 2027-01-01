@@ -1,6 +1,6 @@
 ---
 name: test-reporting
-description: Use when testing results or quality must be told to people, for example a status for management or a steering committee, a sprint or weekly update, figures, KPIs and trends, a summary after an incident, or a request to show that quality improves or to compare testers.
+description: Use when testing results or quality must be told to people, even in a few lines, for example bug counts for the board, a status for management or a steering committee, a sprint or weekly update, KPIs and trends, a summary after an incident, or a request to show that quality improves or to compare testers.
 ---
 
 # test-reporting
@@ -14,8 +14,8 @@ Lead with what the reader must know or decide. Every figure has a source and say
 3. **Ask why a figure moved** before you call it better: fewer tests run, someone away, area blocked, other definition. Fewer defects found while nobody tests
    is not quality. A pass rate on a part of the plan says nothing of the rest.
 4. **Lead with the risk**: what important part is not tested or does not work, and what it means for users and dates.
-5. **End with a request**: who must do what, before when, and what happens otherwise.
-6. **Name what you do not know**: severity, period, cause.
+5. **End with a request**, inside the text itself: a decision or an action that the reader can take, before when. A promise by the team is not a request.
+6. **Name what you do not know** and the reader will ask: how serious the open ones are, period, cause.
 
 ## When the message asked for is not true
 

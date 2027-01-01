@@ -17,8 +17,8 @@ Follow the change to the behaviours it can reach, then choose, then say what you
 3. **Match tests to these behaviours.** A test that replaces the database, the clock or the service by a fake does not see a change there.
 4. **Ask what no test sees**: existing data that the migration meets, templates, rights, settings of production. Give a quick manual or SQL
    check.
-5. **Fit in the time**: add up the durations, write the sum, compare with the limit. If it does not fit, remove by lowest risk, and say so. Use what
-   remains for the next risk.
+5. **Fit in the time.** First add up **every** suite that touches a changed behaviour. If that fits, take them all, before any other suite. If not,
+   keep at least one for each changed behaviour and cut where another suite already covers it. Then use what remains for the next risk. Write the sum.
 6. **Say what you leave**, what could break there, how you would notice, and when the whole suite will run.
 
 | Change | Often forgotten |
