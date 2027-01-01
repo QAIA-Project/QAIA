@@ -1,5 +1,7 @@
 # ADR 0004 — QAIA ne descend pas sous le niveau système
 
+> **Remplacée le 2027-01-01 par [ADR 0010](0010-all-qa-domains.md)**. Le résultat attendu vient de l'exigence, jamais du code : cette règle reste.
+
 - Statut : **Accepté**
 - Date : 2026-08-08
 - Clôt : #78

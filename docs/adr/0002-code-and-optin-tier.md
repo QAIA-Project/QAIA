@@ -1,5 +1,7 @@
 # ADR 0002 — Un peu de code, et un tier opt-in pour hooks/MCP/agents
 
+> **Remplacée le 2027-01-01 par [ADR 0009](0009-skills-and-agents-only.md) et [ADR 0013](0013-packaging-and-hosts.md)**. Rien ne s'exécute tout seul chez celui qui installe : cette règle reste.
+
 - **Statut :** accepté (demande du fondateur, 2026-07-24 : « prends le meilleur d'IATS » +
   « tu peux faire un peu de Python et mettre des MCP, des hooks, des commands, des agents »)
 - **Révise :** D14 (qui interdisait hooks/MCP/agents dans les plugins)

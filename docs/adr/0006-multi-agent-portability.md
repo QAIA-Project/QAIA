@@ -1,5 +1,7 @@
 # ADR 0006 — QAIA doit tourner dans l'agent que l'utilisateur a déjà
 
+> **Mise en attente le 2027-01-01 par [ADR 0013](0013-packaging-and-hosts.md)** : Claude seulement pour l'instant.
+
 - Statut : **Accepté**
 - Date : 2026-08-08
 - Décidé par : le fondateur, arbitrage explicite

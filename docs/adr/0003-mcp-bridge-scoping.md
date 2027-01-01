@@ -1,5 +1,7 @@
 # ADR 0003 — Note de cadrage : bridge MCP optionnel pour Cursor/Copilot (#42)
 
+> **Remplacée le 2027-01-01 par [ADR 0013](0013-packaging-and-hosts.md)** : le pont MCP sera retiré.
+
 - *État au 2026-12-30 : le pont sert les `SKILL.md` et, par `get_skill_page`, les pages auxquelles
   ils renvoient (#122). Le client choisit dans une liste, il ne fournit jamais de chemin.*
 - **Statut : accepté (D116, 2026-07-28) — option "Go, Option A+B, construit maintenant".** Le

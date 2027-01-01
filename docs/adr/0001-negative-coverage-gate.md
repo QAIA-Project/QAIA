@@ -1,5 +1,7 @@
 # ADR 0001 — Replace the negative-ratio gate with a refusal-path coverage gate
 
+> **Modifiée le 2027-01-01 par [ADR 0009](0009-skills-and-agents-only.md)** : la porte devient une consigne de skill.
+
 - Status: **Accepted**
 - Date: 2026-07-23
 - Closes: #4 · Supersedes the hard part of decision D20
