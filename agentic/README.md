@@ -3,8 +3,9 @@
 QA skills and agents that are **model-driven only**: no scorer, no script, no gate in code.
 Two runs can give different answers. The plugins under [`plugins/`](../plugins) are unchanged.
 
-Status: **experimental**. The manifests are checked against the kagent schemas. They have not been
-run on a cluster, and the skills have not been evaluated.
+Status: **experimental**. The manifests are checked against the kagent schemas but have not been
+run on a cluster. A [first measurement](../eval/agentic-evals-2027-01-01/REPORT.md) shows a clear gain
+on few tasks, and several skills that often do not trigger.
 
 ## Skills
 
@@ -19,6 +20,20 @@ run on a cluster, and the skills have not been evaluated.
 | Release | `release-readiness`, `test-reporting` |
 
 Each is a `SKILL.md` folder, so it can also be copied into any agent that reads that format.
+
+## Use it in Claude Code
+
+```
+/plugin marketplace add QAIA-Project/QAIA
+/plugin install qaia-agentic@qaia
+/reload-plugins
+```
+
+- A skill: `/qaia-agentic:test-design <your requirement>`, or just ask.
+- An agent: `Use the qaia-agentic:qa-api agent on openapi.yaml`.
+- The whole team: `claude --agent qaia-agentic:qa-lead`, which delegates to the specialists.
+
+`agents/` is generated from `kagent/` by `python agentic/build_agents.py`; edit the templates.
 
 ## Agents for kagent 1.x
 

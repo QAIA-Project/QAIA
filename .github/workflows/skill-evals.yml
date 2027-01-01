@@ -16,7 +16,7 @@ on:
       suite:
         description: Skill a mesurer
         type: choice
-        options: [judge, generate]
+        options: [judge, generate, agentic, compare]
         default: judge
       model:
         description: Modele mesure (Opus coute le double de Sonnet)
@@ -32,10 +32,14 @@ on:
         description: Mesurer aussi sans le plugin (double le nombre de passages)
         type: boolean
         default: true
+      only:
+        description: "agentic : mesurer ces seuls elements (noms separes par des espaces)"
+        type: string
+        default: ''
       max_cost_usd:
-        description: Plafond de depense de ce lancement, en dollars
+        description: "Plafond en dollars. judge, generate : du lancement. agentic : par element (x30). compare : par tache et par version (x10)"
         type: choice
-        options: ['1', '2', '5', '10']
+        options: ['1', '2', '3', '5', '10']
         default: '5'
 
 permissions:
@@ -47,12 +51,17 @@ concurrency:
 
 jobs:
   eval:
-    name: ${{ inputs.suite }} (${{ inputs.model }}, max ${{ inputs.max_cost_usd }} $)
+    name: ${{ inputs.suite }} (${{ inputs.model }}, max ${{ inputs.max_cost_usd }} $), lot ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     # Y mettre une approbation obligatoire suffit a bloquer chaque depense
     # (Settings > Environments > skill-evals > Required reviewers).
     environment: skill-evals
+    # `agentic` : 30 elements en dix lots (trois par lot, sous la limite de l'etape) ; `compare` en cinq.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.suite == 'agentic' && '[0,1,2,3,4,5,6,7,8,9]' || inputs.suite == 'compare' && '[0,1,2,3,4]' || '[0]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,7 +79,7 @@ jobs:
       # `judge` lance son scoreur : `claude plugin eval` exige alors un bac a sable, et Ubuntu
       # 24.04 l'interdit sans ce profil. L'essai final echoue AVANT toute depense.
       - name: Shell sandbox
-        if: inputs.suite == 'judge'
+        if: inputs.suite == 'judge' || inputs.suite == 'compare'
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq bubblewrap socat
@@ -86,7 +95,7 @@ jobs:
           sudo apparmor_parser -r /etc/apparmor.d/bwrap
           bwrap --ro-bind / / --proc /proc --dev /dev --unshare-all true
 
-      # Seule etape qui voit la cle. Sa limite est plus courte que celle du job, et au-dessus du pire
+      # Avec la verification qui suit, seules etapes qui voient la cle. Sa limite est plus courte que celle du job, et au-dessus du pire
       # cas des suites (270 min) : une mesure payee est toujours resumee et publiee.
       - name: Run the evals
         timeout-minutes: 300
@@ -97,6 +106,9 @@ jobs:
           MODEL: ${{ inputs.model }}
           RUNS: ${{ inputs.runs }}
           BASELINE: ${{ inputs.baseline }}
+          ONLY: ${{ inputs.only }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
           MAX_COST_USD: ${{ inputs.max_cost_usd }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
@@ -105,21 +117,31 @@ jobs:
           fi
           bash .github/scripts/run-skill-evals.sh "$RUNNER_TEMP/skill-evals"
 
+      - name: Check the results for the key
+        id: scan
+        if: ${{ !cancelled() }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: bash .github/scripts/scan-skill-evals.sh "$RUNNER_TEMP/skill-evals"
+
       - name: Summary with the cost
         if: ${{ !cancelled() }}
         run: |
-          results="$RUNNER_TEMP/skill-evals/results.json"
-          if [ -f "$results" ]; then
+          found=0
+          for results in "$RUNNER_TEMP"/skill-evals/results.json "$RUNNER_TEMP"/skill-evals/*/results.json; do
+            [ -f "$results" ] || continue
+            found=1
             python3 .github/scripts/summarize-skill-evals.py "$results" | tee -a "$GITHUB_STEP_SUMMARY"
-          else
+          done
+          if [ "$found" = 0 ]; then
             echo "Aucun resultat : la mesure n'a pas demarre." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Publish the results
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: skill-evals-${{ inputs.suite }}-${{ github.run_id }}
+          name: skill-evals-${{ inputs.suite }}-${{ github.run_id }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/skill-evals/
           retention-days: 90
           if-no-files-found: ignore

@@ -110,7 +110,8 @@ QAIA, all verifiable by a stranger in five minutes:
   you can read, diff or refuse** — not an algorithm the model rebuilds from prose each run. A score
   that is not reproducible is not a score ([ADR 0002](docs/adr/0002-code-and-optin-tier.md)).
 - **Zero API key, nothing that auto-executes.** Skills are Markdown, invoked on demand. Installing
-  QAIA registers no hook, no agent, no MCP server. The scorers run only when you invoke the scoring
+  the three plugins registers no hook, no agent, no MCP server. The optional, experimental
+  [`qaia-agentic`](agentic/) plugin adds 8 agents (instructions only, no hook, no MCP server). The scorers run only when you invoke the scoring
   skill, with your permissions.
 - **The failures are published too.** A generated suite runs on a GitHub Actions runner with **no
   Claude session and no skill loaded** ([run 30702503888](https://github.com/QAIA-Project/QAIA/actions/runs/30702503888));
@@ -159,6 +160,7 @@ Honest state: [`docs/STATUS-en.md`](docs/STATUS-en.md) (two numbers that do not 
 | Path | Content |
 |---|---|
 | [`plugins/`](plugins/) | The three plugins — core, playwright, score |
+| [`agentic/`](agentic/) | Experimental `qaia-agentic` plugin: 22 model-driven skills and 8 agents, also for kagent |
 | [`examples/`](examples/) | Three demo applications with their test suites (`expense-demo`, `medibook`, `booking-api-demo`) and five illustrations of one step each (`jira-demo`, `oracle-demo`, `rag-demo`, `scoring-demo`, `carpool-demo`) |
 | [`eval/`](eval/) | Evaluation harness: gold set, rubric, scored baselines, robustness campaigns |
 | [`docs/STATUS.md`](docs/STATUS.md) | **Dashboard** — PASS rate on foreign test books, number of real users |

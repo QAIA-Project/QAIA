@@ -115,7 +115,7 @@ le distinguent réellement, toutes vérifiables par un inconnu en cinq minutes :
   chaque invocation. Une note non reproductible n'est pas une note
   ([ADR 0002](docs/adr/0002-code-and-optin-tier.md)).
 - **Zéro clé API, rien qui s'auto-exécute.** Les skills sont du Markdown, invoqué à la demande.
-  Installer QAIA n'enregistre ni hook, ni agent, ni serveur MCP. Les scoreurs ne tournent que
+  Installer les trois plugins n'enregistre ni hook, ni agent, ni serveur MCP ; le plugin expérimental `qaia-agentic` ajoute 8 agents (des consignes seulement). Les scoreurs ne tournent que
   lorsque vous invoquez la skill de score, sous vos droits.
 - **Les échecs sont publiés aussi.** Une suite générée s'exécute sur un runner GitHub Actions
   **sans session Claude ni skill chargée**
@@ -169,6 +169,7 @@ de 15 minutes sur une histoire toute prête, et la seule chose demandée en reto
 | Chemin | Contenu |
 |---|---|
 | [`plugins/`](plugins/) | Les trois plugins — core, playwright, score |
+| [`agentic/`](agentic/) | Plugin expérimental `qaia-agentic` : 22 skills et 8 agents sans rien de déterministe, aussi pour kagent |
 | [`examples/`](examples/) | Trois applications de démonstration avec leurs suites de tests (`expense-demo`, `medibook`, `booking-api-demo`) et cinq illustrations d'une seule étape (`jira-demo`, `oracle-demo`, `rag-demo`, `scoring-demo`, `carpool-demo`) |
 | [`eval/`](eval/) | Harnais d'évaluation : gold set, rubrique, baselines notées, campagnes |
 | [`docs/STATUS.md`](docs/STATUS.md) | **Tableau de bord** — taux de PASS sur cahiers étrangers, nombre d'utilisateurs réels |
