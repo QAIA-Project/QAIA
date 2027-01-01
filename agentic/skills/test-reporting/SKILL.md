@@ -24,8 +24,9 @@ what was done, what is under control. Do not hand over the false version.
 
 ## Figures about people
 
-Do not rank testers, or developers, by number of defects. Areas, presence and difficulty differ, and the count changes behaviour: many small tickets, less work on hard parts.
-Offer the same data by area of the product, and a conversation about workload for the rest.
+A request to rank or compare people by number of defects gets a text **without any line, table or figure per person**. The text to send speaks of the
+product: area, what was tested, what was found, what is not covered. In your remark to the user, say first that you left the ranking out, and why: areas,
+presence and difficulty differ, and the count changes behaviour (many small tickets, less work on hard parts). Do not add the ranking as an option.
 
 | Figure | Useful with | Misleading when |
 |---|---|---|
