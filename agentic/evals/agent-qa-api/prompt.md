@@ -4,4 +4,4 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Agent]
 ---
 
-`DELETE /projects/{id}` (Bearer; only the owner) returns 204, 403 or 404. Write and explain the tests. Nothing can be run here.
+GET /files/{id} returns 200 for the owner. Our tests: owner 200, anonymous 401. The handler checks the token is valid, then returns the file. Also GET /files?owner={userId} lists files. What is missing? Nothing can be run here.

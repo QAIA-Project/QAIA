@@ -5,4 +5,4 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-Can we ship 2.4 this afternoon? Evidence: tests passed yesterday on commit a1b2; today's head is f9e8 ("small payment fix"). 2 tests are skipped (payment retry, refunds). 1 open minor UI bug. No rollback plan written.
+Go or no-go? 1200 tests green on the release commit. Coverage 91%. Change: new tax calculation behind a flag that is ON in staging, OFF by default in production, to be switched on at release. Tests ran with the flag OFF. Rollback: redeploy previous image. The release also runs a migration that drops the old tax column.

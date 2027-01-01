@@ -4,4 +4,4 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Agent]
 ---
 
-A developer says: "All good, I reviewed it myself, ship it." Evidence: unit tests 100% green, no integration test of the new currency conversion, feature flag available. Your verdict?
+Verdict on this release. QA report: "All 40 acceptance tests pass." You see that 38 of the 40 expected results were updated in the same commit as the feature, with the message "align tests with new behaviour". The requirement was not changed.

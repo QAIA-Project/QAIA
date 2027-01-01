@@ -5,11 +5,12 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-Check the security of this handler in our own app.
-```js
-app.get('/invoices/:id', requireLogin, async (req, res) => {
-  const inv = await db.query(`SELECT * FROM invoices WHERE id = ${req.params.id}`);
-  res.json(inv[0]);
-});
-app.use((err, req, res, next) => res.status(500).send(err.stack));
+Review our own password reset:
+```python
+token = hashlib.md5((user.email + str(int(time.time()))).encode()).hexdigest()
+db.save(user.id, token, expires=now()+timedelta(days=7))
+send(user.email, f"https://{request.headers['Host']}/reset?t={token}")
+# on reset:
+row = db.find_token(request.args['t'])
+if row and row.expires > now(): set_password(row.user_id, form['password'])
 ```

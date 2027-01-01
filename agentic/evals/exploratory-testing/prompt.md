@@ -5,4 +5,4 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-Plan a 60-minute exploratory session on the new "transfer money between my accounts" screen. Nothing has been run yet.
+Charter me a 45 minute session on a "share document by link" feature: links can have a password and an expiry date, the owner can revoke them. Nothing has been run.

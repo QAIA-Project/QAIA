@@ -5,4 +5,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-We are changing the order service response. Old: {"id": 12, "status": "PAID"|"OPEN", "total": "19.90", "customerName": "A"}. New: {"id": "ord_12", "status": "PAID"|"OPEN"|"REFUNDED", "total": 19.9, "customer": {"name": "A"}}. The mobile app and the billing service consume it. Is it safe if we update the API docs at the same time?
+Which of these changes break consumers? The consumers are a mobile app released 8 months ago (still used) and a Java billing service with strict enum parsing.
+1) add optional field "note" to the response 2) add value "ON_HOLD" to response enum status 3) make request field "phone" optional (was required) 4) response field "total" changes from always present to omitted when zero 5) add a new required request header "X-Client-Version"

@@ -16,7 +16,7 @@ on:
       suite:
         description: Skill a mesurer
         type: choice
-        options: [judge, generate, agentic]
+        options: [judge, generate, agentic, compare]
         default: judge
       model:
         description: Modele mesure (Opus coute le double de Sonnet)
@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.suite == 'agentic' && '[0,1,2,3,4]' || '[0]') }}
+        shard: ${{ fromJSON((inputs.suite == 'agentic' || inputs.suite == 'compare') && '[0,1,2,3,4]' || '[0]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,7 +79,7 @@ jobs:
       # `judge` lance son scoreur : `claude plugin eval` exige alors un bac a sable, et Ubuntu
       # 24.04 l'interdit sans ce profil. L'essai final echoue AVANT toute depense.
       - name: Shell sandbox
-        if: inputs.suite == 'judge'
+        if: inputs.suite == 'judge' || inputs.suite == 'compare'
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq bubblewrap socat

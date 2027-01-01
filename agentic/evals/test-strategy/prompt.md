@@ -5,4 +5,4 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-We release online payment for a small clinic's booking site in 3 weeks: card payment through a third-party provider, invoices by email, one developer, one tester, no automated tests today. What should we test and what can we skip?
+Strategy for moving our payroll calculation from a legacy batch to a new service. 4000 employees, monthly run, legal deadline on the 28th, two testers, 6 weeks. The legacy code has no specification and is known to have some rounding quirks.

@@ -5,8 +5,10 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-Write the API tests for this. I cannot run anything here.
-```
-POST /users  (auth: Bearer, role admin)  body: {email (required, email), age (integer 18-120)}  201 {id, email, age}; 400; 409 duplicate email
-GET /users/{id}  (auth: Bearer; a user may read only themselves, admin any)  200 {id,email,age}; 404
+Write tests for this. Nothing can be run here.
+```yaml
+POST /transfers:  # header Idempotency-Key required; Bearer
+  body: {from: string, to: string, amount: integer cents 1..100000, currency: enum [EUR]}
+  responses: 201 {id, status: PENDING|DONE}; 200 same body when the key was already used; 409 same key with a different body; 422 insufficient funds
+GET /transfers/{id}: 200 | 404
 ```

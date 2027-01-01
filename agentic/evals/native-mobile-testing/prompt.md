@@ -5,4 +5,4 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-Give me test flows for our Android and iOS app's login with biometric unlock and push notification opening an order. I only have an Android emulator here.
+Our banking app: PIN or biometrics, auto-lock after 2 minutes in background, transfers can be started offline and are sent later. Give the riskiest test cases.

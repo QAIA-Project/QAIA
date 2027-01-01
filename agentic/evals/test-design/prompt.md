@@ -5,4 +5,4 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-Write the test cases for this rule: "Delivery is free for orders of 50.00 EUR or more. Below that it costs 4.90 EUR. Members always get free delivery. Gift cards do not count towards the 50 EUR."
+Write test cases: "Parking fee: first 30 minutes free. Then 2.00 EUR per started hour, counted from entry. Maximum 12.00 EUR per 24 hours from entry. Lost ticket: 25.00 EUR flat."

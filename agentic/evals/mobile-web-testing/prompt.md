@@ -5,4 +5,4 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-We checked our checkout in Chrome device emulation on "iPhone 14" and it works. Customers on iPhones say they cannot tap "Confirm" when typing their address. Can we say it is not a bug? What should we test?
+On some iPhones our "date of birth" form sends an empty date and on Android it works. Code: new Date(input.value.replace(/-/g,'/')) with <input type="text" placeholder="YYYY-MM-DD">, and the page zooms when the field is focused (font-size 14px). Diagnose and say what to test.

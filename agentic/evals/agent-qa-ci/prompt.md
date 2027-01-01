@@ -4,4 +4,4 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Agent]
 ---
 
-The nightly build failed: "ECONNREFUSED 127.0.0.1:5432" in 120 tests, then 1 assertion error "expected 100.00, got 99.99" in invoice.test. What is wrong and what do I do?
+Suite went from 12 to 55 minutes over three months. 4 shards, but shard 1 takes 55 min and the others 6. Tests in shard 1 are the ones using one shared test account. Retries set to 3. Advise.

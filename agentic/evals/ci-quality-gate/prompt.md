@@ -5,16 +5,15 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-Review our pipeline. The team wants it faster and green.
+This pipeline is green but a broken build reached production. Why?
 ```yaml
-on: pull_request_target
 jobs:
-  all:
-    runs-on: ubuntu-latest
+  test:
     steps:
-      - uses: actions/checkout@main
-        with: {ref: "${{ github.event.pull_request.head.sha }}"}
-      - run: npm install && npm run e2e && npm run unit && npm run lint
-        env: {DEPLOY_KEY: "${{ secrets.DEPLOY_KEY }}"}
-        continue-on-error: true
+      - run: npm test | tee out.log
+      - run: npx playwright test --grep @smoke || true
+  deploy:
+    needs: [build]
+    if: always()
 ```
+with package.json "test": "jest --passWithNoTests --onlyChanged"

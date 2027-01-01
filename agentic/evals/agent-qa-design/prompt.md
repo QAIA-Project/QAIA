@@ -4,4 +4,4 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Agent]
 ---
 
-Story: "Users can export their data as CSV. Large exports are sent by email." Challenge it and give me the test cases.
+Spec: "Doctors can see patient files of their department. In an emergency any doctor can open any file by giving a reason." Challenge and give test cases.

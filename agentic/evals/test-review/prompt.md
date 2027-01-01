@@ -5,9 +5,11 @@ allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent]
 ---
 
-Are these tests good enough? Rule: "A password must be at least 12 characters and contain a digit. After 5 failed logins the account locks for 15 minutes."
+Review these tests. Rule: "Transfer: amount > 0 and <= balance. Daily limit 1000 EUR per account, across all transfers of the calendar day."
 ```js
-test('password ok', async () => { const r = await register('abcdefghijk1'); expect(r).toBeDefined(); });
-test('short password', async () => { try { await register('abc1'); } catch (e) { expect(e).toBeTruthy(); } });
-test('login', async () => { for (let i = 0; i < 3; i++) await login('bob', 'wrong'); expect(true).toBe(true); });
+beforeAll(() => db.seed({ a: 5000, b: 0 }));
+test('transfers', async () => { await transfer('a','b',600); expect(balance('b')).toBe(600); });
+test('daily limit', async () => { await expect(transfer('a','b',600)).rejects.toThrow(); });
+test('no overdraft', async () => { await expect(transfer('b','a',10000)).rejects.toThrow(); });
+test('negative', async () => { expect(transfer('a','b',-5)).rejects.toThrow(); });
 ```

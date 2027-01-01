@@ -4,4 +4,4 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Agent]
 ---
 
-Our installed app lets users take a photo of a receipt and upload it. What do you test? No device is available here.
+Delivery app: drivers' positions are sent every 10 s in the background; they mark "delivered" with a photo, often in basements. No device available. What do you test?
