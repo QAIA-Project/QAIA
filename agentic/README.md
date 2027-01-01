@@ -1,11 +1,10 @@
 # QAIA agentic
 
-QA skills and agents that are **model-driven only**: no scorer, no script, no gate in code.
-Two runs can give different answers. The plugins under [`plugins/`](../plugins) are unchanged.
+22 QA skills and 8 agents for Claude Code. **Text only**: no scorer, no script, no gate in code.
+Two runs can give different answers.
 
-Status: **experimental**. The manifests are checked against the kagent schemas but have not been
-run on a cluster. A [first measurement](../eval/agentic-evals-2027-01-01/REPORT.md) shows a clear gain
-on few tasks, and several skills that often do not trigger.
+Status: **experimental**. What is measured, and what is not, is in the
+[audit of 1 January 2027](../eval/skills-audit-2027-01-01/REPORT.md).
 
 ## Skills
 
@@ -19,7 +18,12 @@ on few tasks, and several skills that often do not trigger.
 | Delivery | `ci-quality-gate`, `failure-analysis`, `flaky-test-triage`, `regression-selection`, `defect-reporting` |
 | Release | `release-readiness`, `test-reporting` |
 
-Each is a `SKILL.md` folder, so it can also be copied into any agent that reads that format.
+Each skill is a `SKILL.md` with the method, and one page in `references/` that Claude opens when it needs the depth.
+
+## Agents
+
+`qa-lead` answers alone, or shares the work between `qa-design`, `qa-api`, `qa-web`, `qa-mobile`, `qa-nonfunctional`,
+`qa-ci` and `qa-release`. `qa-release` judges and has no right to edit.
 
 ## Use it in Claude Code
 
@@ -29,35 +33,27 @@ Each is a `SKILL.md` folder, so it can also be copied into any agent that reads 
 /reload-plugins
 ```
 
-- A skill: `/qaia-agentic:test-design <your requirement>`, or just ask.
-- An agent: `Use the qaia-agentic:qa-api agent on openapi.yaml`.
-- The whole team: `claude --agent qaia-agentic:qa-lead`, which delegates to the specialists.
+- Just ask, in your own words. Claude chooses the skill.
+- Name a skill: `/qaia-agentic:test-design <your requirement>`.
+- Name an agent: `Use the qaia-agentic:qa-api agent on openapi.yaml`.
+- The whole team: `claude --agent qaia-agentic:qa-lead`.
 
-`agents/` is generated from `kagent/` by `python agentic/build_agents.py`; edit the templates.
+Install either this plugin or the older `qaia-core`, `qaia-playwright` and `qaia-score`, not both: their skills answer the
+same requests (`generate` and `test-design`, `judge` and `test-review`), and Claude would have to guess.
 
-## Agents for kagent 1.x
+## Change a skill or an agent
 
-`qa-lead` sends each request to one of seven specialists: `qa-design`, `qa-api`, `qa-web`,
-`qa-mobile`, `qa-nonfunctional`, `qa-ci`, `qa-release`.
+Edit the text. There is nothing to build.
 
-You need kagent 1.x with its `kagent-default` Harness and `default-model-config`, Docker with
-buildx, and a registry the cluster can pull from over HTTPS.
-
-```bash
-./deploy.sh ghcr.io/<you>/qaia-skills
-```
-
-The cluster must be allowed to pull the image: a new GitHub package is private, so make it public
-or give the kagent node pool credentials for your registry.
-
-The script builds one image holding all skills, pushes it, and applies the manifests pinned to
-its digest. An OCI source is used because kagent's documentation says git skill sources do not
-become ready yet.
+1. **The description decides whether the skill is used.** It starts with "Use when", says what people really type, and names the
+   neighbour skill when two are close. Avoid a colon followed by a space in it:
+   Claude Code copes, stricter YAML readers refuse the file.
+2. **`SKILL.md` holds what must never be lost**, `references/` the depth.
+3. **Measure.** `evals/` holds the hard cases, `triggers/` the short requests that check which skill is chosen. Add a case
+   before you correct a failure. Run them with the "Skill evals" workflow (paid, manual).
 
 ## Limits
 
-- The agents get no MCP server. On the `kagent` Harness they have its built-in file and `bash`
-  tools. That image has no Python, Node or browser: running Playwright, k6 or Maestro needs a
-  custom Harness image or an MCP server you add under `tools`.
-- Nothing here makes a verdict reproducible. Use `qaia-score` when you need that.
-- The approval rules are instructions to the model, not a permission system.
+- The agents use the tools you have. Without a browser, k6 or Maestro, they say "not run".
+- The approval rules are instructions to the model. Claude Code's permissions are the real barrier.
+- `kagent/` is set aside and not maintained.
