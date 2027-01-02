@@ -10,6 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 written on 2026-11-23 and reconstructed from the git history for earlier versions; versions before
 the redesign of 2026-08-24 are summarised rather than itemised.
 
+## 2027-01-02 — `qaia-agentic` 0.3.0
+
+### `qaia-agentic` 0.3.0
+- **What `generate`, `automate`, `probe` and `judge` knew is now in the new skills** (#240, step 2 of
+  ADR 0009): ten new pages under `references/`, in seven skills, and two existing pages completed. Each
+  `SKILL.md` says when to open them. Nothing is removed from the older plugins. The page-by-page table,
+  with what was left out and why, is in
+  [`docs/reprise-anciennes-skills.md`](docs/reprise-anciennes-skills.md).
+- Not measured: an evaluation is paid and needs the founder's agreement.
+- Two values of the former oracle library change on the way: an IBAN in lower case and a date at `24:00`
+  are questions to ask, no longer plain refusals.
+
 ## 2027-01-01 — `qaia-score` 0.9.0 · `qaia-core` 0.8.2 · `qaia-playwright` 0.4.2
 
 ### All three plugins

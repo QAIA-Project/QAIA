@@ -33,6 +33,7 @@ Judge what the tests would miss, not how they look. For each test ask: **which r
 
 Read [references/hollow-tests.md](references/hollow-tests.md) for examples in several languages with the repaired version,
 and for reviewing Gherkin.
+Read [references/suites-and-books.md](references/suites-and-books.md) for a whole suite or test book, a mark, or to prove that assertions can fail.
 
 ## Output
 

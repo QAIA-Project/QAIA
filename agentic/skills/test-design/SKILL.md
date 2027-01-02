@@ -31,6 +31,9 @@ Every case traces to a rule, has its own data, and could fail.
 
 Read [references/techniques.md](references/techniques.md) for a worked decision table, transitions, overlaps, pairwise
 and time, and for the Gherkin form.
+Read [references/test-book.md](references/test-book.md) when the cases will be kept, automated or written again after a change. Read
+[references/standards.md](references/standards.md) for cards, dates, e-mails, HTTP codes, currencies, countries and IBAN. Read
+[references/exports.md](references/exports.md) for Xray, TestRail or a spreadsheet.
 
 ## Output
 

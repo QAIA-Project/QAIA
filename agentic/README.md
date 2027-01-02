@@ -23,7 +23,8 @@ Status: **experimental**. What is measured, and what is not, is in the
 `web-ui-testing`. They are not called "proven" yet: the same author wrote the cases and then the skills, and no case of theirs
 comes from a real project.
 
-Each skill is a `SKILL.md` with the method, and one page in `references/` that Claude opens when it needs the depth.
+Each skill is a `SKILL.md` with the method, and one or more pages in `references/` that Claude opens when it needs the depth.
+Ten pages were added on 2 January 2027 from the older plugins. **Their effect has not been measured.**
 
 ## Agents
 

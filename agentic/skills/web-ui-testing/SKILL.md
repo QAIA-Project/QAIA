@@ -43,6 +43,7 @@ Then say which of these explains the symptom given, and deliver the repaired tes
 
 Read [references/playwright-recipes.md](references/playwright-recipes.md) for several tabs and users, uploads, downloads, dialogs, background
 work, pictures, tables, login state, mocks, time, and Gherkin to tests.
+Read [references/cases-to-suite.md](references/cases-to-suite.md) to automate a set of cases or a Gherkin book, to structure a suite, or to choose browsers.
 
 ## Output
 
