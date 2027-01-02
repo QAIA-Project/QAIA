@@ -35,6 +35,8 @@ Find what two competent readers would build differently, before anyone builds it
 
 Read [references/gap-patterns.md](references/gap-patterns.md) for money, points, bookings, approvals, promotions and
 notifications: the gaps that come back in each of these domains, with a worked example.
+Read [references/from-source-to-questions.md](references/from-source-to-questions.md) when the text comes from a ticket, a page or a file, when it feeds a
+test book, or when production figures exist.
 
 ## Output
 

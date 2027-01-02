@@ -1,6 +1,6 @@
 {
   "name": "qaia-agentic",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "QAIA agentic: model-driven QA skills, no deterministic scorer. Experimental.",
   "author": {"name": "Cédric Moretti and QAIA contributors"},
   "license": "MIT"

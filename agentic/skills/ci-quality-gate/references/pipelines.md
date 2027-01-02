@@ -65,6 +65,24 @@ a pipe, gives an empty list, and an empty list gives success. Count, print, refu
 `allow_failure: true` and `when: manual` do not block. `rules:` can leave a pipeline empty. Option "pipelines must succeed" in the project. With bash
 the runner sets `pipefail`; with plain `sh` it may not: write it, or avoid the pipe.
 
+Browser tests, with the image of the **same version** as `@playwright/test` in the lock file (otherwise no browser starts):
+
+```yaml
+e2e:
+  image: mcr.microsoft.com/playwright:v<version in the lock file>-noble
+  timeout: 20 minutes
+  script:
+    - npm ci
+    - npx playwright test --grep-invert "@quarantine"
+  artifacts:
+    when: always
+    paths: [playwright-report/]
+    reports: { junit: results.xml }     # written by the junit reporter of the project
+```
+Do not write `BASE_URL: "$BASE_URL"` under `variables:`. When it is not set, the tests can receive that text instead of their default.
+Tests put aside as unstable are **excluded above** and run in a second job, in a later stage, with `when: always`, `allow_failure: true` and its own report files:
+`npx playwright test --grep "@quarantine" --pass-with-no-tests`.
+
 ## Jenkins
 
 `sh 'a | b'` loses `a`. `catchError` and `unstable` do not fail the build. JUnit with `allowEmptyResults: true` accepts no result.

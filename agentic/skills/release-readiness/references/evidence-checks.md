@@ -35,6 +35,13 @@ State the risk in their words: "If we ship tonight, customers whose bank is slow
 quickest safe way: smaller content, flag off, Tuesday morning, a build with only the repair. The person decides, and the accepted risk is
 written with their name.
 
+## Accepting a known problem
+
+Only a person can do it, and never you. Write who, why and when, next to the finding. The finding stays, and your recommendation too: acceptance does not repair anything. Before you ask, separate two kinds:
+a question that nobody answered (five minutes of someone's time, not a risk to accept), and a refusal that nobody tested (a real risk).
+
+Add up again every total that decides, from its parts.
+
 ## Signs of weak evidence
 
 - Expected values changed in the same commit as the code, without a changed requirement.

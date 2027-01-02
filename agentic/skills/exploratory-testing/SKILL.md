@@ -38,6 +38,7 @@ For testers working together, give each one a role (one changes, the other delet
 
 Read [references/tours.md](references/tours.md) for ideas for forms, lists, imports, sharing, offline work, payments and search, and a debrief
 example.
+Read [references/documented-promises.md](references/documented-promises.md) to check a running product against its README, its help or its API reference.
 
 ## Output
 

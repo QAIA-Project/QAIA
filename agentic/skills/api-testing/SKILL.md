@@ -35,6 +35,8 @@ The description is the promise. Check the whole answer, the effect behind it, an
 
 Read [references/api-cases.md](references/api-cases.md) when the API has webhooks or events, idempotency keys, pagination,
 file transfer, asynchronous work, GraphQL or gRPC, or when you write the test code: it has a worked example.
+Read [references/from-a-specification.md](references/from-a-specification.md) when there is an OpenAPI or JSON Schema file, or a suite to compare with it. Read
+[references/captured-traffic.md](references/captured-traffic.md) before you quote anything from a HAR file.
 
 ## When the description is silent
 

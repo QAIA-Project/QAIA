@@ -39,6 +39,7 @@ To check: hypotheses, marked as not verified
 
 Read [references/evidence.md](references/evidence.md) for reading network and log evidence, intermittent defects, duplicates and severity,
 with a report before and after.
+Read [references/trackers.md](references/trackers.md) for the fields of GitHub, Jira and Azure DevOps, and to remove what the evidence does not show.
 
 ## Output
 
